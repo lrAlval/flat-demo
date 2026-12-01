@@ -1,14 +1,14 @@
-// Throwaway UX prototype for #12 (ADR 0002-0004 behaviour). Dev only: open /prototype/plan-editor.html.
+// Throwaway UX prototype for #12 (ADR 0002-0004 behaviour), served at /prototype/plan-editor/.
 // shortcut: edits mutate the imported measurements in memory and remount the 3D scene; the real editor needs a draft store.
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import '../src/style.css';
-import './plan-editor.css';
-import { apartment } from '../src/apartment-model';
-import { ApartmentScene } from '../src/scene';
-import { visibility } from '../src/view-mode';
+import '../../src/style.css';
+import './style.css';
+import { apartment } from '../../src/apartment-model';
+import { ApartmentScene } from '../../src/scene';
+import { visibility } from '../../src/view-mode';
 
 const data = apartment.measurements;
 const V = data.vertices as Record<string, number[]>;
