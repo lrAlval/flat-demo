@@ -1,0 +1,121 @@
+import { createApartmentModel, polygonArea, polygonContains, type Measurements, type XZ } from './apartment-model.ts';
+import { devices, type DeviceRecord } from './devices.ts';
+
+// validateMeasurements: one pure judgement of a Space, shared by the editor, the save
+// middleware and `npm run validate` (ADR 0004). Errors block saving; warnings do not.
+export type Finding = { id: string; message: string };
+export type Validation = { errors: Finding[]; warnings: Finding[]; stats: ReturnType<typeof stats> | null };
+
+/** The printed total area on the source plan, a fixed reference the trace is compared with. */
+export const PRINTED_AREA = 41.64;
+const AREA_DRIFT = .2, EPS = 1e-8;
+const PROVENANCE = ['estimated', 'edited', 'verified'];
+/** Rooms a resident must be able to reach from the entrance through doors. */
+const MUST_REACH = ['living', 'bedroom', 'bathroom', 'balcony'];
+
+const cross = (a: XZ, b: XZ, c: XZ) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+const intersect = (a: XZ, b: XZ, c: XZ, e: XZ) => cross(a, b, c) * cross(a, b, e) < -1e-9 && cross(c, e, a) * cross(c, e, b) < -1e-9;
+const edges = (ps: XZ[]) => ps.map((p, i): [XZ, XZ] => [p, ps[(i + 1) % ps.length]]);
+
+function stats(data: Measurements, area: (ids: string[]) => number) {
+  const gross = area(data.perimeter), sum = data.rooms.reduce((s, r) => s + area(r.polygon), 0);
+  return { perimeterArea: gross, roomAreaSum: sum, printedArea: PRINTED_AREA, differencePercent: 100 * (gross / PRINTED_AREA - 1),
+    rooms: data.rooms.map(r => ({ id: r.id, area: area(r.polygon) })) };
+}
+
+export function validateMeasurements(data: Measurements, deviceRecords: DeviceRecord[] = devices.records): Validation {
+  const errors: Finding[] = [], warnings: Finding[] = [];
+  const error = (id: string, message: string) => { errors.push({ id, message }); };
+  const warn = (id: string, message: string) => { warnings.push({ id, message }); };
+  const model = createApartmentModel(data);
+  // Unknown vertex ids make every later geometric check meaningless, so stop at them.
+  const vertexRefs = [...data.perimeter.map(v => ['perimeter', v]), ...data.rooms.flatMap(r => r.polygon.map(v => [r.id, v])),
+    ...data.walls.flatMap(w => [[w.id, w.a], [w.id, w.b]]), ...data.soffits.flatMap(s => [[s.id, s.a], [s.id, s.b]])];
+  for (const [id, v] of vertexRefs) if (!(v in data.vertices)) error(id, `${id} references unknown vertex ${v}`);
+  if (errors.length) return { errors, warnings, stats: null };
+  const area = (ids: string[]) => polygonArea(model.polygon(ids));
+  const provenance = (id: string, what: string, status: string, source: unknown) => {
+    if (!PROVENANCE.includes(status)) error(id, `${what} status ${status} is not one of ${PROVENANCE.join(', ')}`);
+    else if (!source && status === 'edited') warn(id, `${what} was edited without a source`);
+    else if (!source) error(id, `${what} needs a source`);
+  };
+
+  for (const r of [...data.rooms, { id: 'perimeter', polygon: data.perimeter }]) {
+    if (!(area(r.polygon) > 0)) error(r.id, `${r.id} polygon has no area`);
+    const es = edges(model.polygon(r.polygon));
+    for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++)
+      if (intersect(...es[i], ...es[j])) { error(r.id, `${r.id} polygon intersects itself`); break; }
+  }
+  for (let i = 0; i < data.rooms.length; i++) for (let j = i + 1; j < data.rooms.length; j++) {
+    const a = data.rooms[i], b = data.rooms[j];
+    if (edges(model.polygon(a.polygon)).some(e => edges(model.polygon(b.polygon)).some(f => intersect(...e, ...f))))
+      error(a.id, `Rooms ${a.id} and ${b.id} cross`);
+  }
+  for (const r of data.rooms) {
+    if (!(Number.isFinite(r.ceiling.height) && r.ceiling.height > 0)) error(r.id, `${r.id} ceiling height must be a positive number`);
+    provenance(r.id, `${r.id} ceiling`, r.ceiling.status, r.ceiling.source);
+  }
+  for (const s of data.soffits) {
+    const room = data.rooms.find(r => r.id === s.room);
+    if (!room) { error(s.id, `Soffit ${s.id} is in unknown room ${s.room}`); continue; }
+    const a = model.point(s.a), b = model.point(s.b);
+    if (!(Number.isFinite(s.depth) && s.depth > 0 && a[1] === b[1] && b[0] > a[0])) error(s.id, `Soffit ${s.id} footprint is invalid`);
+    if (!(Number.isFinite(s.underside) && s.underside > 0 && s.underside < room.ceiling.height)) error(s.id, `Soffit ${s.id} underside must be between the floor and its ceiling`);
+    // shortcut: soffits support horizontal rectangular bands only; extend when measured footprints need other shapes.
+    if (![a, b, [a[0], a[1] + s.depth], [b[0], b[1] + s.depth]].every(q => polygonContains(model.polygon(room.polygon), q as XZ)))
+      error(s.id, `Soffit ${s.id} is outside room ${s.room}`);
+    provenance(s.id, `Soffit ${s.id}`, s.status, s.source);
+  }
+  if (!(data.defaults.frameWidth > 0 && data.defaults.frameDepth > 0)) error('defaults', 'Frame width and depth must be positive');
+
+  for (const w of data.walls) {
+    if (w.heightRooms) {
+      const heights = w.heightRooms.map(id => data.rooms.find(r => r.id === id)?.ceiling.height);
+      if (heights.some(h => h === undefined)) error(w.id, `Wall ${w.id} takes its height from an unknown room`);
+      else if (w.height !== Math.max(...heights as number[])) error(w.id, `Wall ${w.id} height ${w.height} does not match its rooms' ceiling`);
+    }
+    const length = model.wallAxis(w).length;
+    if (!(length > 0)) error(w.id, `Wall ${w.id} has no length`);
+    let end = 0;
+    for (const o of model.openingsOf(w)) {
+      if (o.offset < end - EPS) error(o.id, `Opening ${o.id} overlaps the previous opening on ${w.id}`);
+      if (o.offset < -EPS || o.offset + o.width > length + EPS) error(o.id, `Opening ${o.id} runs past wall ${w.id}`);
+      if (o.sill + o.height > w.height + EPS) error(o.id, `Opening ${o.id} is taller than wall ${w.id}`);
+      end = o.offset + o.width;
+    }
+  }
+  for (const o of data.openings) {
+    const wall = data.walls.find(w => w.id === o.wall);
+    if (!wall) { error(o.id, `Opening ${o.id} is on unknown wall ${o.wall}`); continue; }
+    if (!(Number.isFinite(o.width) && o.width > 2 * data.defaults.frameWidth)) error(o.id, `Opening ${o.id} is too narrow for its frame`);
+    if (o.operation === 'sliding' && o.panels !== 2) error(o.id, `Opening ${o.id} must have 2 sliding panels`);
+    const center = model.wallAxis(wall).at(o.offset + o.width / 2);
+    for (const s of data.soffits) {
+      if (!data.rooms.some(r => r.id === s.room)) continue;
+      const { min, max } = model.soffitBox(s);
+      const under = center[0] >= min[0] - EPS && center[0] <= max[0] + EPS && center[1] >= min[2] - EPS && center[1] <= max[2] + EPS;
+      if (under && o.sill + o.height > s.underside + EPS) error(o.id, `Soffit ${s.id} blocks opening ${o.id}`);
+    }
+  }
+
+  const result = stats(data, area);
+  if (Math.abs(result.roomAreaSum - result.perimeterArea) > 1e-6) error('perimeter', 'Room polygons must partition the perimeter');
+  if (Math.abs(result.perimeterArea - PRINTED_AREA) / PRINTED_AREA > AREA_DRIFT)
+    warn('perimeter', `Traced area ${result.perimeterArea.toFixed(2)} m2 is more than ${AREA_DRIFT * 100}% off the printed ${PRINTED_AREA} m2`);
+  const reached = new Set(['outside']);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const o of data.openings) if (o.connects?.some(r => reached.has(r))) for (const r of o.connects) if (!reached.has(r)) { reached.add(r); changed = true; }
+  }
+  for (const r of MUST_REACH) if (data.rooms.some(room => room.id === r) && !reached.has(r)) warn(r, `${r} cannot be reached through doors`);
+
+  for (const d of deviceRecords) {
+    const room = data.rooms.find(r => r.id === d.room);
+    if (!room) { error(d.id, `Device ${d.id} is in unknown room ${d.room}`); continue; }
+    for (const id of d.openings ?? []) if (!data.openings.some(o => o.id === id)) error(d.id, `Device ${d.id} covers missing opening ${id}`);
+    const p = d.position;
+    if (p && !polygonContains(model.polygon(room.polygon), [p[0], p[2]])) warn(d.id, `Device ${d.id} is outside room ${d.room}`);
+    if (p && (p[1] < 0 || p[1] > room.ceiling.height)) warn(d.id, `Device ${d.id} height ${p[1]} is outside 0-${room.ceiling.height}`);
+  }
+  return { errors, warnings, stats: result };
+}
