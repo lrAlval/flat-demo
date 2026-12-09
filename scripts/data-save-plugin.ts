@@ -57,6 +57,9 @@ export function dataSaveApi({ dataDir }: { dataDir: string }): Plugin {
   return {
     name: 'data-save-api',
     apply: 'serve',
+    // A save must not reload the page under the editor: the editor already holds what it wrote.
+    // shortcut: hand edits to measurements.json now need a manual browser refresh; watch again if that bites.
+    config: () => ({ server: { watch: { ignored: [join(dataDir, 'measurements.json').replace(/\\/g, '/')] } } }),
     configureServer(server: ViteDevServer) {
       server.middlewares.use((req, res, next) => {
         if (req.url === STATUS_PATH) return req.method === 'GET' ? send(res, 200, { saveApi: 1 }) : send(res, 405, { error: 'GET only' });

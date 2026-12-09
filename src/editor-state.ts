@@ -2,16 +2,27 @@ import { createApartmentModel, polygonArea, type Measurements, type XZ } from '.
 import { validateMeasurements } from './validate-measurements.ts';
 
 // Editor state for the structure editor (ADR 0005): the draft Space and the single selection.
-// Pure: components render it and send events; edit operations join in later slices.
+// Pure: components render it and send events. Undo history holds whole drafts; the Space is small.
 export type ItemKind = 'vertex' | 'wall' | 'opening' | 'room' | 'soffit';
 export type Selection = { kind: ItemKind; id: string } | null;
 /** `saved` is the Space on disk; the draft is unsaved while it differs. `notice` reports a refused edit. */
-export type EditorState = { saved: Measurements; draft: Measurements; selection: Selection; notice: string | null };
-export type EditorEvent = { type: 'SELECT'; selection: Selection } | { type: 'SET_DRAFT'; draft: Measurements; notice?: string };
+export type EditorState = {
+  saved: Measurements; draft: Measurements; selection: Selection; notice: string | null;
+  past: Measurements[]; future: Measurements[];
+};
+export type EditorEvent =
+  | { type: 'SELECT'; selection: Selection }
+  /** Show a draft without recording it: drag previews and refused edits. */
+  | { type: 'SET_DRAFT'; draft: Measurements; notice?: string }
+  /** Record an edit; `from` is the draft it started from (a drag's start), default the current draft. */
+  | { type: 'COMMIT'; draft: Measurements; from?: Measurements }
+  | { type: 'UNDO' } | { type: 'REDO' }
+  /** The draft was written to disk and is the new baseline. */
+  | { type: 'SAVED'; draft: Measurements };
 
 export const initialEditor = (data: Measurements): EditorState => {
   const saved = structuredClone(data);
-  return { saved, draft: saved, selection: null, notice: null };
+  return { saved, draft: saved, selection: null, notice: null, past: [], future: [] };
 };
 export const isDirty = (state: EditorState) => state.draft !== state.saved;
 
@@ -22,6 +33,18 @@ export function reduceEditor(state: EditorState, event: EditorEvent): EditorStat
       return { ...state, selection: event.selection };
     case 'SET_DRAFT':
       return { ...state, draft: event.draft, notice: event.notice ?? null };
+    case 'COMMIT':
+      return { ...state, draft: event.draft, notice: null, past: [...state.past, event.from ?? state.draft], future: [] };
+    case 'UNDO': case 'REDO': {
+      const [from, to] = event.type === 'UNDO' ? ['past', 'future'] as const : ['future', 'past'] as const;
+      const stack = state[from];
+      if (!stack.length) return state;
+      const draft = stack[stack.length - 1];
+      return { ...state, draft, notice: null, [from]: stack.slice(0, -1), [to]: [...state[to], state.draft],
+        selection: state.selection && findItem(draft, state.selection.id) ? state.selection : null };
+    }
+    case 'SAVED':
+      return { ...state, saved: event.draft, draft: event.draft };
   }
 }
 
@@ -54,7 +77,7 @@ export function inspectorFields(data: Measurements, selection: Selection): { tit
     return { title: `Wall ${w.a}–${w.b}`, fields: [
       field('length', 'Length', model.wallAxis(w).length, w.status, undefined, { derived: true }),
       field('thickness', 'Thickness', w.thickness, w.status),
-      field('height', 'Height', w.height, w.status)] };
+      field('height', 'Height', w.height, w.status, undefined, { derived: Boolean(w.heightRooms) })] };
   }
   if (kind === 'opening') {
     const o = data.openings.find(o => o.id === id)!;
@@ -113,4 +136,27 @@ export function dragVertices(start: Measurements, ids: string[], delta: XZ, { fr
 export function dragRefusal(start: Measurements, draft: Measurements) {
   const before = new Set(validateMeasurements(start).errors.map(f => f.message));
   return validateMeasurements(draft).errors.find(f => !before.has(f.message))?.message ?? null;
+}
+
+/** The draft with one inspector field set, rounded to 1 cm and marked `edited` (ADR 0004). */
+export function editField(draft: Measurements, selection: NonNullable<Selection>, key: string, value: number): Measurements {
+  const v = toGrid(value), { kind, id } = selection;
+  if (kind === 'vertex') {
+    const [x, z] = (draft.vertices as Record<string, number[]>)[id];
+    return dragVertices(draft, [id], key === 'x' ? [v - x, 0] : [0, v - z], { free: true }).draft;
+  }
+  const next = structuredClone(draft);
+  const lists = { wall: next.walls, opening: next.openings, room: next.rooms, soffit: next.soffits };
+  const item = (lists[kind] as { id: string }[]).find(i => i.id === id) as unknown as Record<string, unknown> & { status: string };
+  if (kind === 'room' && key === 'ceiling') {
+    const ceiling = item.ceiling as { height: number; status: string };
+    ceiling.height = v; ceiling.status = 'edited';
+    // Walls take their height from their rooms' ceilings, so they follow the edit.
+    for (const w of next.walls) if (w.heightRooms?.includes(id))
+      w.height = Math.max(...w.heightRooms.map(r => next.rooms.find(room => room.id === r)!.ceiling.height));
+  } else {
+    if (typeof item[key] !== 'number') throw new Error(`${kind} ${id} has no editable ${key}`);
+    item[key] = v; item.status = 'edited';
+  }
+  return next;
 }

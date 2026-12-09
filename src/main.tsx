@@ -6,7 +6,8 @@ import './style.css';
 import { apartment, createApartmentModel } from './apartment-model';
 import { AutomationBridge } from './automation';
 import { EditPanel } from './edit-panel';
-import { initialEditor, isDirty, reduceEditor } from './editor-state';
+import { dragRefusal, editField, initialEditor, isDirty, reduceEditor } from './editor-state';
+import { saveSpace } from './save-client';
 import { PlanView } from './plan-view';
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
@@ -31,17 +32,46 @@ function App() {
   const [layers, setLayers] = useState<Layers>({ ceiling: false, labels: true, measurements: false });
   const [editor, sendEditor] = useReducer(reduceEditor, apartment.measurements, initialEditor);
   const [preview, setPreview] = useState(true);
+  const [saving, setSaving] = useState(false);
   const validation = useMemo(() => validateMeasurements(editor.draft), [editor.draft]);
   const model = useMemo(() => createApartmentModel(editor.draft), [editor.draft]), dirty = isDirty(editor);
   const flagged = useMemo(() => new Set(validation.errors.map(f => f.id)), [validation]);
   const view = viewOf(snapshot), visible = visibility(view, layers), live = twin.mode === 'live';
   const select = (selection: typeof editor.selection) => sendEditor({ type: 'SELECT', selection });
+  const save = async () => {
+    if (saving || validation.errors.length || !dirty) return;
+    setSaving(true);
+    try {
+      const draft = editor.draft;
+      await saveSpace(draft);
+      sendEditor({ type: 'SAVED', draft });
+    } catch (error) {
+      sendEditor({ type: 'SET_DRAFT', draft: editor.draft, notice: `Not saved: ${(error as Error).message}` });
+    } finally { setSaving(false); }
+  };
+  const edit = (key: string, value: number) => {
+    const draft = editField(editor.draft, editor.selection!, key, value), refused = dragRefusal(editor.draft, draft);
+    sendEditor(refused ? { type: 'SET_DRAFT', draft: editor.draft, notice: `Edit refused: ${refused}` } : { type: 'COMMIT', draft });
+  };
   useEffect(() => {
     if (live) return;
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') select(null); };
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'escape') select(null);
+      else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); sendEditor({ type: e.shiftKey ? 'REDO' : 'UNDO' }); }
+      else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); sendEditor({ type: 'REDO' }); }
+      else if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); void save(); }
+    };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [live]);
+  });
+  useEffect(() => {
+    if (!dirty) return;
+    const leave = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', leave);
+    return () => removeEventListener('beforeunload', leave);
+  }, [dirty]);
   return <main className={view === 'walk' ? 'walking' : live ? undefined : 'editing'}>
     {/* Live opens the dollhouse with devices and moods; Edit shows the structure on the plan, without them. */}
     <Sidebar mode={twin.mode} view={view} layers={layers}
@@ -49,12 +79,15 @@ function App() {
       onSelect={next => send({ type: next === '2d' ? 'SELECT_2D' : next === 'dollhouse' ? 'SELECT_DOLLHOUSE' : 'SELECT_3D' })}
       onWalk={() => send({ type: 'ENTER_WALK', overview: captureOverview.current?.() })}
       onLayer={(layer, on) => setLayers(current => ({ ...current, [layer]: on }))}>
-      <EditPanel draft={editor.draft} selection={editor.selection} validation={validation} onSelect={select} />
+      <EditPanel draft={editor.draft} selection={editor.selection} validation={validation} onSelect={select} onEdit={edit}
+        history={{ canUndo: editor.past.length > 0, canRedo: editor.future.length > 0, dirty, saving,
+          onUndo: () => sendEditor({ type: 'UNDO' }), onRedo: () => sendEditor({ type: 'REDO' }), onSave: () => void save() }} />
     </Sidebar>
     {!live && <section className="plan-pane" aria-label="Plan editor">
       <div className="plan-toolbar"><b>PLAN / EDIT</b><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
       <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select}
-        onDraft={(draft, notice) => sendEditor({ type: 'SET_DRAFT', draft, notice })} />
+        onDraft={(draft, notice) => sendEditor({ type: 'SET_DRAFT', draft, notice })}
+        onCommit={(draft, from) => sendEditor({ type: 'COMMIT', draft, from })} />
       {editor.notice && <div className="plan-notice" role="alert">{editor.notice}</div>}
     </section>}
     <section className={'viewport' + (!live && !preview ? ' collapsed' : '')} aria-label="Interactive apartment model">
