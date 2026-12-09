@@ -6,5 +6,5 @@
 - **View mode** - the single active view: `3d` (orbit perspective), `2d` (floor plan) or `walk` (eye-level walkthrough). `src/view-mode.ts` derives what each view shows from the user's layer choices: walking forces the ceiling on and hides labels and measurements; the plan draws low walls with no ceiling, soffits or fixtures.
 - **Twin contract** - the only interface between the 3D scene and the UI for the smart-home twin: `TwinState` and `TwinEvent` in `src/twin-contract.ts`. `reduceTwin` applies events and throws on invalid ones; agents send them through `window.apartment.send`.
 - **Mode** - `live` (the twin: cutaway, devices, moods) or `edit` (the structure editor). Separate from the view mode.
-- **Device** - a simulated smart-home device (light, speaker, TV, blinds) whose state lives in the twin contract.
+- **Device** - a simulated smart-home device (light, speaker, TV, blinds) whose state lives in the twin contract. Records live in `data/devices.json` (positions `estimated`; blinds reference the openings they cover) and are checked by `src/devices.ts`; a real bridge would send the same `SET_DEVICE` events.
 - **Mood** - a named preset (reading, work, movie, evening) that sets devices and a camera focus in one event; later device changes keep the mood.
