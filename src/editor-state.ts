@@ -132,8 +132,8 @@ export function dragVertices(start: Measurements, ids: string[], delta: XZ, { fr
   return { draft, snapTo };
 }
 
-/** Why a drag result must be refused: it adds blocking errors to the Space it started from. */
-export function dragRefusal(start: Measurements, draft: Measurements) {
+/** Why an edit must be refused: it adds blocking errors to the Space it started from. */
+export function editRefusal(start: Measurements, draft: Measurements) {
   const before = new Set(validateMeasurements(start).errors.map(f => f.message));
   return validateMeasurements(draft).errors.find(f => !before.has(f.message))?.message ?? null;
 }

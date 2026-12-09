@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../data/measurements.json' with { type: 'json' };
 import { createApartmentModel } from '../src/apartment-model.ts';
-import { dragRefusal, dragVertices } from '../src/editor-state.ts';
+import { editRefusal, dragVertices } from '../src/editor-state.ts';
 
 const at = (d, id) => d.vertices[id];
 
@@ -26,8 +26,8 @@ test('ending within 2 cm of another vertex snaps onto it without merging ids', (
 test('a move that makes rooms overlap is refused; a harmless one is not', () => {
   const [ux, uz] = raw.vertices.U;
   const crossing = dragVertices(raw, ['R'], [ux - raw.vertices.R[0] + .5, uz - raw.vertices.R[1] + .5]).draft;
-  assert(dragRefusal(raw, crossing));
-  assert.equal(dragRefusal(raw, dragVertices(raw, ['H'], [0, .1]).draft), null);
+  assert(editRefusal(raw, crossing));
+  assert.equal(editRefusal(raw, dragVertices(raw, ['H'], [0, .1]).draft), null);
 });
 
 test('shortening a wall below an opening clamps the opening to it', () => {

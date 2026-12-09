@@ -1,8 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { createApartmentModel, type Measurements, type XZ } from './apartment-model';
-import { dragRefusal, dragVertices, type ItemKind, type Selection } from './editor-state';
+import { editRefusal, dragVertices, type ItemKind, type Selection } from './editor-state';
 
 const SCALE = 70, PAD = .6;
+export type Tool = 'select' | 'wall' | 'door' | 'window';
+/** Where a tool was used: a vertex (Wall tool) or a point on a wall (Door and Window tools). */
+export type ToolTarget = { vertex: string } | { wall: string; at: XZ };
 type Drag = { ids: string[]; start: Measurements; origin: XZ; snapTo: string | null; refused: string | null };
 
 /**
@@ -10,8 +13,8 @@ type Drag = { ids: string[]; start: Measurements; origin: XZ; snapTo: string | n
  * vertex handles over openings over walls over soffits over room floors.
  * Vertices and walls drag on the 1 cm grid; a move that breaks the Space snaps back (ADR 0003).
  */
-export function PlanView({ draft, selection, flagged, onSelect, onDraft, onCommit }: {
-  draft: Measurements; selection: Selection; flagged: Set<string>;
+export function PlanView({ draft, selection, flagged, tool, chain, onTool, onSelect, onDraft, onCommit }: {
+  draft: Measurements; selection: Selection; flagged: Set<string>; tool: Tool; chain: string | null; onTool(target: ToolTarget): void;
   onSelect(selection: Selection): void; onDraft(draft: Measurements, notice?: string): void;
   onCommit(draft: Measurements, from: Measurements): void;
 }) {
@@ -32,6 +35,11 @@ export function PlanView({ draft, selection, flagged, onSelect, onDraft, onCommi
     `${base}${selection?.kind === kind && selection.id === id ? ' selected' : ''}${flagged.has(id) ? ' flagged' : ''}`;
   const pick = (kind: ItemKind, id: string, ids?: string[]) => (e: React.PointerEvent) => {
     e.stopPropagation();
+    if (tool !== 'select') {
+      if (kind === 'vertex' && tool === 'wall') onTool({ vertex: id });
+      else if (kind === 'wall' && tool !== 'wall') onTool({ wall: id, at: world(e) });
+      return;
+    }
     onSelect({ kind, id });
     if (!ids) return;
     svg.current!.setPointerCapture(e.pointerId);
@@ -41,7 +49,7 @@ export function PlanView({ draft, selection, flagged, onSelect, onDraft, onCommi
     if (!drag) return;
     const [x, z] = world(e);
     const { draft: next, snapTo } = dragVertices(drag.start, drag.ids, [x - drag.origin[0], z - drag.origin[1]], { free: e.altKey, angle: e.shiftKey });
-    setDrag({ ...drag, snapTo, refused: dragRefusal(drag.start, next) });
+    setDrag({ ...drag, snapTo, refused: editRefusal(drag.start, next) });
     onDraft(next);
   };
   const drop = () => {
@@ -52,8 +60,8 @@ export function PlanView({ draft, selection, flagged, onSelect, onDraft, onCommi
   };
   const moving = drag ? draft.walls.filter(w => drag.ids.includes(w.a) || drag.ids.includes(w.b)) : [];
 
-  return <svg ref={svg} className={'plan-view' + (drag?.refused ? ' refused' : '')} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Editable floor plan"
-    onPointerDown={() => onSelect(null)} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
+  return <svg ref={svg} className={`plan-view tool-${tool}` + (drag?.refused ? ' refused' : '')} viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Editable floor plan"
+    onPointerDown={() => tool === 'select' && onSelect(null)} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
     {draft.rooms.map(r => <polygon key={r.id} data-id={r.id} className={cls('room', r.id, 'room')} fill={r.color}
       points={model.polygon(r.polygon).map(p => px(p).join(',')).join(' ')} onPointerDown={pick('room', r.id)} />)}
     {draft.soffits.map(s => {
@@ -78,7 +86,7 @@ export function PlanView({ draft, selection, flagged, onSelect, onDraft, onCommi
     {Object.keys(draft.vertices).map(id => {
       const [x, y] = px(model.point(id));
       return <g key={id}>
-        <rect data-id={id} className={cls('vertex', id, 'handle') + (drag?.snapTo === id ? ' snap' : '')} x={x - 6} y={y - 6} width={12} height={12}
+        <rect data-id={id} className={cls('vertex', id, 'handle') + (drag?.snapTo === id || chain === id ? ' snap' : '')} x={x - 6} y={y - 6} width={12} height={12}
           onPointerDown={pick('vertex', id, [id])} />
         <text className="vertex-id" x={x + 9} y={y - 8}>{id}</text>
       </g>;

@@ -6,9 +6,10 @@ import './style.css';
 import { apartment, createApartmentModel } from './apartment-model';
 import { AutomationBridge } from './automation';
 import { EditPanel } from './edit-panel';
-import { dragRefusal, editField, initialEditor, isDirty, reduceEditor } from './editor-state';
+import { editRefusal, editField, initialEditor, isDirty, reduceEditor } from './editor-state';
 import { saveSpace } from './save-client';
-import { PlanView } from './plan-view';
+import { PlanView, type Tool, type ToolTarget } from './plan-view';
+import { addOpening, addWall, deleteOpening, deleteWall } from './structure-ops';
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
 import { DevicesScene, MoodLighting } from './devices-scene';
@@ -21,6 +22,8 @@ import { DEFAULT_PALETTE, initialTwin, reduceTwin } from './twin-contract';
 import { viewMachine, viewOf, visibility, type Layers } from './view-mode';
 import { newWalkInput, WalkPanel } from './walkthrough';
 
+const TOOLS: [Tool, string, string][] = [['select', 'V', 'Select'], ['wall', 'W', 'Wall'], ['door', 'D', 'Door'], ['window', 'N', 'Window']];
+const TOOL_KEYS = Object.fromEntries(TOOLS.map(([t, key]) => [key.toLowerCase(), t])) as Record<string, Tool>;
 const HEADINGS = { walk: 'WALK / EYE LEVEL', '2d': 'PLAN / XZ', '3d': 'PERSPECTIVE', dollhouse: 'DOLLHOUSE / CUT 1 M' };
 
 function App() {
@@ -33,6 +36,8 @@ function App() {
   const [editor, sendEditor] = useReducer(reduceEditor, apartment.measurements, initialEditor);
   const [preview, setPreview] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [tool, setTool] = useState<Tool>('select');
+  const [chain, setChain] = useState<string | null>(null);
   const validation = useMemo(() => validateMeasurements(editor.draft), [editor.draft]);
   const model = useMemo(() => createApartmentModel(editor.draft), [editor.draft]), dirty = isDirty(editor);
   const flagged = useMemo(() => new Set(validation.errors.map(f => f.id)), [validation]);
@@ -49,16 +54,38 @@ function App() {
       sendEditor({ type: 'SET_DRAFT', draft: editor.draft, notice: `Not saved: ${(error as Error).message}` });
     } finally { setSaving(false); }
   };
-  const edit = (key: string, value: number) => {
-    const draft = editField(editor.draft, editor.selection!, key, value), refused = dragRefusal(editor.draft, draft);
+  /** Apply a structural edit: refused with a notice when it throws or adds blocking errors, otherwise one undo step. */
+  const apply = (change: () => ReturnType<typeof editField>) => {
+    let draft;
+    try { draft = change(); } catch (error) { sendEditor({ type: 'SET_DRAFT', draft: editor.draft, notice: (error as Error).message }); return false; }
+    const refused = editRefusal(editor.draft, draft);
     sendEditor(refused ? { type: 'SET_DRAFT', draft: editor.draft, notice: `Edit refused: ${refused}` } : { type: 'COMMIT', draft });
+    return !refused;
+  };
+  const edit = (key: string, value: number) => apply(() => editField(editor.draft, editor.selection!, key, value));
+  const pickTool = (next: Tool) => { setTool(next); setChain(null); };
+  // The Wall tool chains: each wall starts where the last one ended, until Esc.
+  const useTool = (target: ToolTarget) => {
+    if ('vertex' in target) {
+      if (!chain) return setChain(target.vertex);
+      if (apply(() => addWall(editor.draft, chain, target.vertex))) setChain(target.vertex);
+    } else if (tool === 'door' || tool === 'window') apply(() => addOpening(editor.draft, target.wall, tool, target.at));
+  };
+  const remove = () => {
+    const sel = editor.selection;
+    if (sel?.kind === 'opening') apply(() => deleteOpening(editor.draft, sel.id));
+    else if (sel?.kind === 'wall' && confirm('Delete this wall and merge the rooms on either side?')) {
+      if (apply(() => deleteWall(editor.draft, sel.id))) select(null);
+    } else if (sel) sendEditor({ type: 'SET_DRAFT', draft: editor.draft, notice: `A ${sel.kind} cannot be deleted; select a wall, door or window` });
   };
   useEffect(() => {
     if (live) return;
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
       const k = e.key.toLowerCase();
-      if (k === 'escape') select(null);
+      if (k === 'escape') { if (chain) setChain(null); else { select(null); pickTool('select'); } }
+      else if (k === 'delete' || k === 'backspace') remove();
+      else if (!e.ctrlKey && !e.metaKey && TOOL_KEYS[k]) pickTool(TOOL_KEYS[k]);
       else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); sendEditor({ type: e.shiftKey ? 'REDO' : 'UNDO' }); }
       else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); sendEditor({ type: 'REDO' }); }
       else if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); void save(); }
@@ -84,8 +111,10 @@ function App() {
           onUndo: () => sendEditor({ type: 'UNDO' }), onRedo: () => sendEditor({ type: 'REDO' }), onSave: () => void save() }} />
     </Sidebar>
     {!live && <section className="plan-pane" aria-label="Plan editor">
-      <div className="plan-toolbar"><b>PLAN / EDIT</b><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
-      <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select}
+      <div className="plan-toolbar"><b>PLAN / EDIT</b>
+        <div className="tools" role="group" aria-label="Tools">{TOOLS.map(([t, key, label]) =>
+          <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
+      <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onTool={useTool}
         onDraft={(draft, notice) => sendEditor({ type: 'SET_DRAFT', draft, notice })}
         onCommit={(draft, from) => sendEditor({ type: 'COMMIT', draft, from })} />
       {editor.notice && <div className="plan-notice" role="alert">{editor.notice}</div>}
