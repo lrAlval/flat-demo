@@ -81,6 +81,14 @@ export async function runSmoke({ url, out, headed, createClient }) {
           const state = await client.camera([10, 8, 10]);
           assert(state.camera.position.every((v, i) => Math.abs(v - [10, 8, 10][i]) < 0.05));
         });
+        await check('twin contract events reach state and invalid ones are refused', async () => {
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
+          await client.wait("window.apartment.getState().twin.mode === 'edit'");
+          const refused = await client.evaluate("(() => { try { window.apartment.send({ type: 'SET_DEVICE', id: 'none', patch: {} }); return null; } catch (e) { return e.message; } })()");
+          assert.equal(refused, 'No device none');
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
+          await client.wait("window.apartment.getState().twin.mode === 'live'");
+        });
         await client.browser('scrollintoview', 'canvas');
         const bounds = await client.evaluate('(() => { const r = document.querySelector("canvas").getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; })()');
         const x = bounds.x + bounds.width * 0.65, y = bounds.y + bounds.height * 0.55;

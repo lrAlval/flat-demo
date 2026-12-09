@@ -3,16 +3,19 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { apartment } from './apartment-model';
 import type { View } from './view-mode';
+import { reduceTwin, type TwinEvent, type TwinState } from './twin-contract';
 const data = apartment.measurements;
 
 type Collection = 'rooms' | 'walls' | 'openings' | 'soffits' | 'fixtures';
 type ViewState = {
   view: View;
   layers: { ceiling: boolean; labels: boolean; measurements: boolean };
+  twin: TwinState;
+  sendTwin(event: TwinEvent): void;
 };
 
 // A small, versioned in-page interface shared by agents and CI. No server needed.
-export function AutomationBridge(state: ViewState) {
+export function AutomationBridge({ sendTwin, ...state }: ViewState) {
   const { gl, scene, camera, controls, invalidate } = useThree();
   const frames = useRef(0);
   useFrame(() => { frames.current++; });
@@ -46,6 +49,8 @@ export function AutomationBridge(state: ViewState) {
           horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
         };
       },
+      /** Sends a twin contract event; invalid events throw instead of reaching the app. */
+      send: (event: TwinEvent) => { reduceTwin(state.twin, event); sendTwin(event); },
       find: (collection: Collection, id: string) => {
         const record = (data[collection] as { id: string }[] | undefined)?.find(r => r.id === id);
         if (!record) throw new Error(`No ${collection} record ${id}`);
@@ -65,7 +70,7 @@ export function AutomationBridge(state: ViewState) {
     };
     window.apartment = api;
     return () => { if (window.apartment === api) delete window.apartment; };
-  }, [state.view, state.layers.ceiling, state.layers.labels, state.layers.measurements, gl, scene, camera, controls, invalidate]);
+  }, [state.view, state.layers.ceiling, state.layers.labels, state.layers.measurements, state.twin, sendTwin, gl, scene, camera, controls, invalidate]);
   return null;
 }
 
@@ -74,6 +79,7 @@ declare global {
     apartment?: {
       version: number;
       getState(): unknown;
+      send(event: TwinEvent): void;
       find(collection: Collection, id: string): unknown;
       setCamera(position: number[]): void;
     };
