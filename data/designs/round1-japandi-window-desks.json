@@ -1,0 +1,169 @@
+{
+  "id": "round1-japandi-window-desks",
+  "name": "Japandi: twin desks by the glazing",
+  "status": "proposed",
+  "style": "japandi",
+  "notes": "Round 1, strategy A. Both desks side by side along the west glazing, so the work zone has daylight and the living core stays open. The sofa faces the TV wall, which is the focal point. A drop-leaf table with two folding chairs on the east wall is the dining zone. The bed head is on the south wall so the bed faces the window. Small-space moves: fold-away dining, low furniture, warm cream walls with oak floor, charcoal-green accent, negative space (Ma).",
+  "palette": {
+    "dominant": "#ece6dc",
+    "secondary": "#8a7a66",
+    "accent": "#2f3a33",
+    "floor": "#b89b7a",
+    "walls": "#ece6dc"
+  },
+  "moods": {
+    "reading": {
+      "palette": {
+        "sky": "#2a2019",
+        "fill": "#ffc98f"
+      },
+      "ambient": 0.35
+    },
+    "work": {
+      "palette": {
+        "sky": "#e8e4dc",
+        "fill": "#f8f4ec"
+      },
+      "ambient": 1
+    },
+    "evening": {
+      "palette": {
+        "sky": "#2c2420",
+        "fill": "#ffbe82"
+      },
+      "ambient": 0.45
+    },
+    "movie": {
+      "palette": {
+        "sky": "#121212",
+        "fill": "#6f7f99"
+      },
+      "ambient": 0.12
+    }
+  },
+  "placements": [
+    {
+      "id": "tv-stand",
+      "item": "sideboard",
+      "room": "living",
+      "position": [
+        4.4,
+        0.29
+      ],
+      "rotation": 0,
+      "focal": true
+    },
+    {
+      "id": "desk-1",
+      "item": "desk-100",
+      "room": "living",
+      "position": [
+        2.3,
+        0.6
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "chair-1",
+      "item": "desk-chair",
+      "room": "living",
+      "position": [
+        2.86,
+        0.6
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "desk-2",
+      "item": "desk-100",
+      "room": "living",
+      "position": [
+        2.3,
+        1.58
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "chair-2",
+      "item": "desk-chair",
+      "room": "living",
+      "position": [
+        2.86,
+        1.58
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "sofa",
+      "item": "sofa-2",
+      "room": "living",
+      "position": [
+        4.6,
+        1.65
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "dining",
+      "item": "table-drop-leaf",
+      "room": "living",
+      "position": [
+        6.74,
+        1.2
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "dining-chair-1",
+      "item": "folding-chair",
+      "room": "living",
+      "position": [
+        6.3,
+        0.95
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "dining-chair-2",
+      "item": "folding-chair",
+      "room": "living",
+      "position": [
+        6.3,
+        1.45
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "bed",
+      "item": "bed-double-140-storage",
+      "room": "bedroom",
+      "position": [
+        1.375,
+        4.81
+      ],
+      "rotation": 180,
+      "focal": true
+    },
+    {
+      "id": "wardrobe",
+      "item": "wardrobe-120",
+      "room": "bedroom",
+      "position": [
+        3.3,
+        5.485
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "balcony-table",
+      "item": "balcony-fold-table",
+      "room": "balcony",
+      "position": [
+        1.42,
+        1.2
+      ],
+      "rotation": 270,
+      "focal": true
+    }
+  ]
+}
