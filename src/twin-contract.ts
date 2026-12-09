@@ -14,6 +14,12 @@ export type Device = Light | Speaker | Tv | Blinds;
 /** Settable fields of a device; `kind` is fixed once the device exists. */
 export type DevicePatch = Partial<Omit<Light, 'kind'> & Omit<Speaker, 'kind'> & Omit<Tv, 'kind'> & Omit<Blinds, 'kind'>>;
 
+/** Mood colours: `sky` is the background, `fill` tints the room-wide ambient and sun light. */
+export type Palette = { sky: string; fill: string };
+/** Today's daylight study look, used until a mood sets its own palette. */
+export const DEFAULT_PALETTE: Palette = { sky: '#eeede8', fill: '#ffffff' };
+const HEX = /^#[0-9a-f]{6}$/i;
+
 export type TwinState = {
   mode: Mode;
   mood: MoodId | null;
@@ -21,6 +27,7 @@ export type TwinState = {
   focus: Pose | null;
   /** Room-wide fill light, 0-1 of the default; moods lower it so device lights read. */
   ambient: number;
+  palette: Palette;
   /** Device whose controls are open, picked in the scene or the overlay. */
   selected: string | null;
   devices: Record<string, Device>;
@@ -29,11 +36,11 @@ export type TwinState = {
 export type TwinEvent =
   | { type: 'SET_MODE'; mode: Mode }
   | { type: 'SET_DEVICE'; id: string; patch: DevicePatch }
-  | { type: 'APPLY_MOOD'; mood: MoodId; devices: Record<string, DevicePatch>; focus?: Pose; ambient?: number }
+  | { type: 'APPLY_MOOD'; mood: MoodId; devices: Record<string, DevicePatch>; focus?: Pose; ambient?: number; palette?: Palette }
   | { type: 'SELECT_DEVICE'; id: string | null };
 
 export const initialTwin = (devices: Record<string, Device> = {}): TwinState =>
-  ({ mode: 'live', mood: null, focus: null, ambient: 1, selected: null, devices });
+  ({ mode: 'live', mood: null, focus: null, ambient: 1, palette: DEFAULT_PALETTE, selected: null, devices });
 
 const RANGES: Record<string, [number, number]> = { brightness: [0, 1], volume: [0, 1], kelvin: [1800, 6500] };
 
@@ -62,8 +69,11 @@ export function reduceTwin(state: TwinState, event: TwinEvent): TwinState {
       for (const [id, patch] of Object.entries(event.devices)) devices[id] = patched(id, devices[id], patch);
       const ambient = event.ambient ?? 1;
       if (!(Number.isFinite(ambient) && ambient >= 0 && ambient <= 1)) throw new Error(`Mood ${event.mood} ambient must be within 0-1`);
+      const palette = event.palette ?? DEFAULT_PALETTE;
+      for (const key of ['sky', 'fill'] as const)
+        if (!HEX.test(palette[key] ?? '')) throw new Error(`Mood ${event.mood} palette.${key} must be a #rrggbb colour`);
       // A fresh focus object, so reapplying a mood moves the camera again.
-      return { ...state, mood: event.mood, focus: event.focus ? { ...event.focus } : null, ambient, devices };
+      return { ...state, mood: event.mood, focus: event.focus ? { ...event.focus } : null, ambient, palette: { sky: palette.sky, fill: palette.fill }, devices };
     }
     case 'SELECT_DEVICE': {
       if (event.id !== null && !state.devices[event.id]) throw new Error(`No device ${event.id}`);

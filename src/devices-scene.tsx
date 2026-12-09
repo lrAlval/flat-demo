@@ -1,21 +1,25 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DAYLIGHT_INTENSITY, devices, lightIntensity, openingFrame } from './devices';
-import type { Blinds, Device, Light, Speaker, Tv } from './twin-contract';
+import type { Blinds, Device, Light, Palette, Speaker, Tv } from './twin-contract';
 
 type Vec3 = [number, number, number];
 const WARM = new THREE.Color('#ffb46b'), COOL = new THREE.Color('#eef3ff');
 /** Light color between 1800 K (warm) and 6500 K (cool). */
 const kelvinColor = (k: number) => WARM.clone().lerp(COOL, (k - 1800) / (6500 - 1800));
 
-const DAY_BACKGROUND = new THREE.Color('#eeede8'), NIGHT_BACKGROUND = new THREE.Color('#15171c');
+const GRID_NEUTRAL = new THREE.Color('#808080');
+/** Grid lines sit a step from the sky toward grey, so they stay quiet on light and dark skies alike. */
+const gridLine = (sky: THREE.Color, step: number) => sky.clone().lerp(GRID_NEUTRAL, step);
 
-/** Room-wide fill and sky for the twin's ambient level (1 = the default daylight study look). */
-export function MoodLighting({ ambient }: { ambient: number }) {
+/** The mood's sky, tinted fill light and floor grid (default palette = the daylight study look). */
+export function MoodLighting({ ambient, palette, grid }: { ambient: number; palette: Palette; grid: boolean }) {
+  const sky = new THREE.Color(palette.sky);
   return <>
-    <color attach="background" args={[NIGHT_BACKGROUND.clone().lerp(DAY_BACKGROUND, ambient)]} />
-    <ambientLight intensity={1.4 * ambient} />
-    <directionalLight position={[2, 10, 4]} intensity={2 * ambient} />
+    <color attach="background" args={[sky]} />
+    <ambientLight color={palette.fill} intensity={1.4 * ambient} />
+    <directionalLight color={palette.fill} position={[2, 10, 4]} intensity={2 * ambient} />
+    {grid && <gridHelper args={[20, 20, gridLine(sky, .24), gridLine(sky, .12)]} position={[4, -.05, 3]} />}
   </>;
 }
 

@@ -55,3 +55,10 @@ test('moods set ambient within 0-1, and selection names an existing device or no
   assert.equal(reduceTwin(picked, { type: 'SELECT_DEVICE', id: null }).selected, null);
   assert.throws(() => reduceTwin(seeded(), { type: 'SELECT_DEVICE', id: 'fan' }), /No device fan/);
 });
+
+test('the default palette is the daylight study look and a mood without one returns to it', () => {
+  assert.deepEqual(seeded().palette, { sky: '#eeede8', fill: '#ffffff' });
+  const dark = reduceTwin(seeded(), { type: 'APPLY_MOOD', mood: 'x', devices: {}, palette: { sky: '#000000', fill: '#112233' } });
+  assert.equal(dark.palette.sky, '#000000');
+  assert.deepEqual(reduceTwin(dark, { type: 'APPLY_MOOD', mood: 'y', devices: {} }).palette, seeded().palette);
+});

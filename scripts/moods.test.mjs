@@ -27,10 +27,19 @@ test('a device change after a mood keeps the mood', () => {
 });
 
 test('a new mood is data only, and bad moods fail naming the mood', () => {
-  const extra = { id: 'nap', label: 'Nap', ambient: 0.1, focus: { position: [1, 5, 9], target: [2, 0, 4] }, devices: { 'bedroom-light': { on: false } } };
+  const extra = { id: 'nap', label: 'Nap', ambient: 0.1, palette: { sky: '#101820', fill: '#ffd9a8' }, focus: { position: [1, 5, 9], target: [2, 0, 4] }, devices: { 'bedroom-light': { on: false } } };
   assert.equal(reduceTwin(initialTwin(devices.states), createMoods([extra]).moodEvent('nap')).mood, 'nap');
   assert.throws(() => createMoods([{ ...extra, devices: { fan: {} } }]), /Mood nap: No device fan/);
   assert.throws(() => createMoods([{ ...extra, ambient: 3 }]), /Mood nap: .*ambient/);
   assert.throws(() => createMoods([extra, extra]), /duplicate id/);
   assert.throws(() => moods.moodEvent('party'), /No mood party/);
+});
+
+test('each mood carries a palette into the twin, and bad palettes fail naming the mood', () => {
+  const movie = apply(initialTwin(devices.states), 'movie');
+  assert.match(movie.palette.sky, /^#[0-9a-f]{6}$/i);
+  assert.notDeepEqual(movie.palette, initialTwin().palette);
+  const base = moods.records[0];
+  assert.throws(() => createMoods([{ ...base, palette: { sky: 'blue', fill: '#ffffff' } }]), /Mood reading: .*palette.sky must be a #rrggbb colour/);
+  assert.throws(() => createMoods([{ ...base, palette: undefined }]), /Mood reading: palette needs sky and fill/);
 });
