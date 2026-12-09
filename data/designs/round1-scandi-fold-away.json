@@ -1,9 +1,9 @@
 {
   "id": "round1-scandi-fold-away",
-  "name": "Scandinavian: fold-away desks by the glazing",
+  "name": "Scandinavian: fold-away north wall",
   "status": "proposed",
   "style": "scandinavian",
-  "notes": "Round 1, strategy C. Two fold-down desks sit on the west glazing; folded up after work, they leave the room free for the sofa and guests. The sofa faces the north wall. A drop-leaf table with two folding chairs on the east wall is the dining zone. Small-space moves: fold-away desks and table, a cool white and pale-oak palette that reflects light, a terracotta accent on the sofa, nothing tall in the middle of the room.",
+  "notes": "Round 1, strategy C. Two fold-down desks sit side by side on the north wall, west of the TV; folded up after work, they leave the wall bare. The sofa faces the TV. A drop-leaf table with two folding chairs on the east wall is the dining zone. Small-space moves: fold-away desks and table, a cool white and pale-oak palette that reflects light, a terracotta accent on the sofa, nothing tall in the middle of the room.",
   "palette": {
     "dominant": "#f3f4f2",
     "secondary": "#b8bcb8",
@@ -47,48 +47,48 @@
       "item": "desk-wall-fold",
       "room": "living",
       "position": [
-        2.3,
-        0.6
+        2.56,
+        0.33
       ],
-      "rotation": 270
+      "rotation": 0
     },
     {
       "id": "chair-1",
       "item": "desk-chair",
       "room": "living",
       "position": [
-        2.86,
-        0.6
+        2.56,
+        0.9
       ],
-      "rotation": 90
+      "rotation": 180
     },
     {
       "id": "desk-2",
       "item": "desk-wall-fold",
       "room": "living",
       "position": [
-        2.3,
-        1.58
+        3.56,
+        0.33
       ],
-      "rotation": 270
+      "rotation": 0
     },
     {
       "id": "chair-2",
       "item": "desk-chair",
       "room": "living",
       "position": [
-        2.86,
-        1.58
+        3.56,
+        0.9
       ],
-      "rotation": 90
+      "rotation": 180
     },
     {
       "id": "sofa",
       "item": "sofa-2",
       "room": "living",
       "position": [
-        4.6,
-        1.65
+        4.4,
+        1.7
       ],
       "rotation": 180,
       "focal": true
