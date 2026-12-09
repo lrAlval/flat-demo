@@ -2,25 +2,29 @@ import { useMemo } from 'react';
 import { Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { apartment, type Opening, type Soffit, type Wall } from './apartment-model';
+import type { Selection } from './editor-state';
 import type { visibility } from './view-mode';
 
 type Vec3 = [number, number, number];
 const data = apartment.measurements;
 const { frameWidth, frameDepth } = data.defaults;
-const FRAME_COLOR = '#608e99';
+const FRAME_COLOR = '#608e99', SELECTED = '#2c6fd6';
 
 /** The Apartment model drawn as meshes, filtered by what the current view mode shows. */
-export function ApartmentScene({ visible }: { visible: ReturnType<typeof visibility> }) {
+export function ApartmentScene({ visible, selected = null }: { visible: ReturnType<typeof visibility>; selected?: Selection }) {
+  const is = (kind: string, id: string) => selected?.kind === kind && selected.id === id;
   const outline = apartment.polygon([...data.perimeter, data.perimeter[0]]).map(([x, z]): Vec3 => [x, .015, z]);
   return <group>
-    {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={room.color} />)}
-    {data.walls.map(wall => <WallMesh key={wall.id} wall={wall} top={visible.wallTop} fills={visible.openingFills} />)}
+    {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={is('room', room.id) ? SELECTED : room.color} />)}
+    {data.walls.map(wall => <WallMesh key={wall.id} wall={wall} top={visible.wallTop} fills={visible.openingFills} selected={is('wall', wall.id)} />)}
     {visible.interior && data.fixtures.map(fixture => <Fixture key={fixture.id} fixture={fixture} />)}
-    {visible.soffits && <group name="soffits">{data.soffits.map(soffit => <SoffitMesh key={soffit.id} soffit={soffit} />)}</group>}
+    {visible.soffits && <group name="soffits">{data.soffits.map(soffit => <SoffitMesh key={soffit.id} soffit={soffit} selected={is('soffit', soffit.id)} />)}</group>}
     {visible.ceilingMesh && <group name="ceiling">
       {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} y={room.ceiling.height} color="#faf7ef" />)}
     </group>}
     <Line points={outline} color="#6d756c" lineWidth={1} />
+    {selected?.kind === 'vertex' && <VertexMarker id={selected.id} />}
+    {selected?.kind === 'opening' && <OpeningMarker id={selected.id} />}
   </group>;
 }
 
@@ -43,9 +47,29 @@ function Slab({ polygon, y = 0, color }: { polygon: string[]; y?: number; color:
   </mesh>;
 }
 
-function SoffitMesh({ soffit }: { soffit: Soffit }) {
+function SoffitMesh({ soffit, selected }: { soffit: Soffit; selected: boolean }) {
   const { min, max } = apartment.soffitBox(soffit);
-  return <Box position={min.map((v, i) => (v + max[i]) / 2)} size={min.map((v, i) => max[i] - v)} color="#e7e3db" />;
+  return <Box position={min.map((v, i) => (v + max[i]) / 2)} size={min.map((v, i) => max[i] - v)} color={selected ? SELECTED : '#e7e3db'} />;
+}
+
+/** A post through a selected vertex, full ceiling height. */
+function VertexMarker({ id }: { id: string }) {
+  const [x, z] = apartment.point(id);
+  return <mesh name="selected-vertex" position={[x, 1.2, z]}>
+    <cylinderGeometry args={[.06, .06, 2.4, 12]} />
+    <meshStandardMaterial color={SELECTED} />
+  </mesh>;
+}
+
+/** A translucent box filling a selected opening, so it reads in 3D whatever its fill. */
+function OpeningMarker({ id }: { id: string }) {
+  const o = data.openings.find(o => o.id === id)!, wall = data.walls.find(w => w.id === o.wall)!, axis = apartment.wallAxis(wall);
+  return <group position={[axis.a[0], 0, axis.a[1]]} rotation={[0, -axis.angle, 0]}>
+    <mesh position={[o.offset + o.width / 2, o.sill + o.height / 2, 0]}>
+      <boxGeometry args={[o.width, o.height, wall.thickness + .04]} />
+      <meshStandardMaterial color={SELECTED} transparent opacity={.45} />
+    </mesh>
+  </group>;
 }
 
 function Fixture({ fixture }: { fixture: (typeof data.fixtures)[number] }) {
@@ -57,10 +81,10 @@ function Fixture({ fixture }: { fixture: (typeof data.fixtures)[number] }) {
 }
 
 /** A wall in its own frame: x runs along the wall from vertex a, y is up. */
-function WallMesh({ wall, top: cut, fills }: { wall: Wall; top: number | null; fills: boolean }) {
+function WallMesh({ wall, top: cut, fills, selected }: { wall: Wall; top: number | null; fills: boolean; selected: boolean }) {
   const axis = apartment.wallAxis(wall);
   const top = cut ?? wall.height;
-  const color = wall.id.startsWith('exterior') ? '#e7e3db' : '#f6f2eb';
+  const color = selected ? SELECTED : wall.id.startsWith('exterior') ? '#e7e3db' : '#f6f2eb';
   const block = (key: string, start: number, end: number, bottom: number, height: number) =>
     end - start < .001 || height - bottom < .001 ? null
       : <Box key={key} position={[(start + end) / 2, (height + bottom) / 2, 0]} size={[end - start, height - bottom, wall.thickness]} color={color} />;

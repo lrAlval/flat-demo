@@ -1,9 +1,14 @@
-import { useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import { useMachine } from '@xstate/react';
 import './style.css';
+import { apartment } from './apartment-model';
 import { AutomationBridge } from './automation';
+import { EditPanel } from './edit-panel';
+import { initialEditor, reduceEditor } from './editor-state';
+import { PlanView } from './plan-view';
+import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
 import { DevicesScene, MoodLighting } from './devices-scene';
 import { TwinOverlay } from './twin-overlay';
@@ -24,22 +29,39 @@ function App() {
   const [snapshot, send] = useMachine(viewMachine);
   const [twin, sendTwin] = useReducer(reduceTwin, undefined, () => initialTwin(devices.states));
   const [layers, setLayers] = useState<Layers>({ ceiling: false, labels: true, measurements: false });
+  const [editor, sendEditor] = useReducer(reduceEditor, apartment.measurements, initialEditor);
+  const [preview, setPreview] = useState(true);
+  const validation = useMemo(() => validateMeasurements(editor.draft), [editor.draft]);
+  const flagged = useMemo(() => new Set(validation.errors.map(f => f.id)), [validation]);
   const view = viewOf(snapshot), visible = visibility(view, layers), live = twin.mode === 'live';
-  return <main className={view === 'walk' ? 'walking' : undefined}>
+  const select = (selection: typeof editor.selection) => sendEditor({ type: 'SELECT', selection });
+  useEffect(() => {
+    if (live) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') select(null); };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [live]);
+  return <main className={view === 'walk' ? 'walking' : live ? undefined : 'editing'}>
     {/* Live opens the dollhouse with devices and moods; Edit shows the structure on the plan, without them. */}
     <Sidebar mode={twin.mode} view={view} layers={layers}
-      onMode={mode => { sendTwin({ type: 'SET_MODE', mode }); send({ type: mode === 'edit' ? 'SELECT_2D' : 'SELECT_DOLLHOUSE' }); }}
+      onMode={mode => { sendTwin({ type: 'SET_MODE', mode }); send({ type: mode === 'edit' ? 'SELECT_3D' : 'SELECT_DOLLHOUSE' }); }}
       onSelect={next => send({ type: next === '2d' ? 'SELECT_2D' : next === 'dollhouse' ? 'SELECT_DOLLHOUSE' : 'SELECT_3D' })}
       onWalk={() => send({ type: 'ENTER_WALK', overview: captureOverview.current?.() })}
-      onLayer={(layer, on) => setLayers(current => ({ ...current, [layer]: on }))} />
-    <section className="viewport" aria-label="Interactive apartment model">
+      onLayer={(layer, on) => setLayers(current => ({ ...current, [layer]: on }))}>
+      <EditPanel draft={editor.draft} selection={editor.selection} validation={validation} onSelect={select} />
+    </Sidebar>
+    {!live && <section className="plan-pane" aria-label="Plan editor">
+      <div className="plan-toolbar"><b>PLAN / EDIT</b><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
+      <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select} />
+    </section>}
+    <section className={'viewport' + (!live && !preview ? ' collapsed' : '')} aria-label="Interactive apartment model">
       <div className="view-heading"><span>DPTO 309–2009 · 2209 · 2309 · 2509</span><b>{HEADINGS[view]}</b></div>
       <Canvas dpr={[1, 2]} onPointerMissed={() => twin.selected && sendTwin({ type: 'SELECT_DEVICE', id: null })}>
         <MoodLighting ambient={live ? twin.ambient : 1} palette={live ? twin.palette : DEFAULT_PALETTE} grid={visible.grid} />
         <CameraRig view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={twin.focus} />
         <ProjectRoomOverlays container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
-        <ApartmentScene visible={visible} />
+        <ApartmentScene visible={visible} selected={live ? null : editor.selection} />
         {live && <DevicesScene states={twin.devices} blinds={visible.openingFills} onPick={id => sendTwin({ type: 'SELECT_DEVICE', id })} />}
       </Canvas>
       <RoomOverlays container={overlays} labels={visible.layers.labels} dimensions={visible.layers.measurements} />

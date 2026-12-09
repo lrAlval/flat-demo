@@ -5,8 +5,8 @@ import type { Layers, View } from './view-mode';
 const LAYER_LABELS: [keyof Layers, string][] = [['ceiling', 'Ceiling'], ['labels', 'Room labels'], ['measurements', 'Measurements']];
 
 /** Study notes, view mode buttons, layer toggles and the room legend. */
-export function Sidebar({ mode, onMode, view, layers, onSelect, onWalk, onLayer }: {
-  mode: Mode; onMode(mode: Mode): void; view: View; layers: Layers; onSelect(view: '3d' | '2d' | 'dollhouse'): void; onWalk(): void; onLayer(layer: keyof Layers, on: boolean): void;
+export function Sidebar({ mode, onMode, view, layers, onSelect, onWalk, onLayer, children }: {
+  children?: React.ReactNode; mode: Mode; onMode(mode: Mode): void; view: View; layers: Layers; onSelect(view: '3d' | '2d' | 'dollhouse'): void; onWalk(): void; onLayer(layer: keyof Layers, on: boolean): void;
 }) {
   return <aside>
     <div className="eyebrow">ARCHITECTURAL STUDY / 01</div>
@@ -19,8 +19,9 @@ export function Sidebar({ mode, onMode, view, layers, onSelect, onWalk, onLayer 
     <h2>Mode</h2>
     <div className="views" role="group" aria-label="Mode">
       <button aria-pressed={mode === 'live'} onClick={() => onMode('live')}>Live</button>
-      <button aria-pressed={mode === 'edit'} onClick={() => onMode('edit')}>Edit</button>
+      {import.meta.env.DEV && <button aria-pressed={mode === 'edit'} onClick={() => onMode('edit')}>Edit</button>}
     </div>
+    {mode === 'edit' ? children : <>
     <h2>View & layers</h2>
     <div className="views">
       <button aria-pressed={view === '3d'} onClick={() => onSelect('3d')}>3D perspective</button>
@@ -31,6 +32,7 @@ export function Sidebar({ mode, onMode, view, layers, onSelect, onWalk, onLayer 
     {LAYER_LABELS.map(([layer, label]) => <label className="toggle" key={layer}>
       {label}<input type="checkbox" checked={layers[layer]} onChange={e => onLayer(layer, e.target.checked)} />
     </label>)}
+    </>}
     <h2>Spaces</h2>
     <div className="legend">{apartment.measurements.rooms.map(r => <div key={r.id}><i style={{ background: r.color }} />{r.name}</div>)}</div>
     <div className="note">

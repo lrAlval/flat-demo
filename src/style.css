@@ -30,3 +30,31 @@ button:focus-visible,canvas:focus-visible{outline:3px solid #496755;outline-offs
 .twin-overlay button:focus-visible,.twin-overlay input:focus-visible{outline:2px solid #1d2a26;outline-offset:2px}
 @media(max-width:750px){.device-panel{right:12px;top:52px;width:190px;padding:10px 12px;max-height:45%}.mood-bar{bottom:40px;max-width:calc(100% - 24px);overflow-x:auto}.mood-bar button{padding:10px 12px;letter-spacing:1px}}
 .twin-overlay.dark{--glass-ink:#f6f2ea}.twin-overlay.dark .glass{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}.twin-overlay.dark .control{border-top-color:rgba(246,242,234,.18)}.twin-overlay.dark input{accent-color:#f6f2ea}.twin-overlay.dark button:focus-visible,.twin-overlay.dark input:focus-visible{outline-color:#f6f2ea}
+
+/* Edit mode (ADR 0005): plan pane beside a collapsible 3D preview. */
+main.editing .plan-pane{flex:2;display:flex;flex-direction:column;min-width:0;background:#f7f6f1}
+main.editing .viewport{flex:1;border-left:1px solid #d8ded5}
+main.editing .viewport.collapsed{display:none}
+.plan-toolbar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:11px;letter-spacing:.08em;border-bottom:1px solid #d8ded5}
+.plan-toolbar button{flex:0;white-space:nowrap;padding:6px 10px}
+.plan-view{flex:1;width:100%;min-height:0;touch-action:none;user-select:none}
+.plan-view .room{fill-opacity:.55;cursor:pointer}.plan-view .room.selected{fill-opacity:.9}
+.plan-view .soffit{fill:#304f43;fill-opacity:.1;stroke:#304f43;stroke-dasharray:3 3;cursor:pointer}.plan-view .soffit.selected{fill-opacity:.3}
+.plan-view .wall{stroke:#55645b;stroke-linecap:square;cursor:pointer}.plan-view .wall:hover{stroke:#365947}
+.plan-view .opening{stroke-width:7;cursor:pointer}.plan-view .opening.door{stroke:#d9a441}.plan-view .opening.window{stroke:#7fb7d1}
+.plan-view .handle{fill:#fff;stroke:#304f43;stroke-width:1.5;cursor:pointer}.plan-view .handle:hover{fill:#cfe0d6}
+.plan-view .selected{stroke:#2c6fd6}.plan-view .handle.selected{fill:#2c6fd6}
+.plan-view .flagged{stroke:#c0503a}.plan-view .room.flagged{fill:#e8a99c}
+.plan-view .vertex-id{font-size:10px;fill:#7a8279;pointer-events:none}
+.status-strip{display:flex;gap:12px;padding:10px;border-radius:8px;background:#edf0e7;font-size:12px;font-weight:600}
+.status-strip.has-errors{background:#f6e3df}
+.status-messages{list-style:none;padding:0;margin:8px 0 18px;font-size:11px}
+.status-messages li{border-left:3px solid;margin:3px 0;padding:4px 8px}
+.status-messages li.error{border-color:#c0503a;color:#8f3524}.status-messages li.warning{border-color:#c79a2e;color:#7a5d17}
+.status-messages button{all:unset;cursor:pointer}
+.inspector-empty{font-size:12px;color:#7a8279;line-height:1.6}
+.inspector-field{display:grid;grid-template-columns:72px 1fr 22px 70px;gap:8px;align-items:center;font-size:12px;margin:8px 0}
+.inspector-field input{font:inherit;padding:6px;border:1px solid #d8ded5;border-radius:5px;width:100%;background:#f7f6f1}
+.badge{font-style:normal;font-size:10px;padding:3px 6px;border-radius:10px;text-align:center;background:#e3e7de;cursor:help}
+.badge.verified{background:#cfe3d4;color:#24563a}.badge.estimated,.badge.default{background:#e9e4d2;color:#6d5f2d}.badge.edited{background:#dbe4f3;color:#2c4d84}
+@media (max-width:760px){main.editing .viewport{display:none}}
