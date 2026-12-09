@@ -29,3 +29,4 @@ button:focus-visible,canvas:focus-visible{outline:3px solid #496755;outline-offs
 .control input[type=range]{width:100%;accent-color:#1d2a26}
 .twin-overlay button:focus-visible,.twin-overlay input:focus-visible{outline:2px solid #1d2a26;outline-offset:2px}
 @media(max-width:750px){.device-panel{right:12px;top:52px;width:190px;padding:10px 12px;max-height:45%}.mood-bar{bottom:40px;max-width:calc(100% - 24px);overflow-x:auto}.mood-bar button{padding:10px 12px;letter-spacing:1px}}
+.twin-overlay.dark{--glass-ink:#f6f2ea}.twin-overlay.dark .glass{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}.twin-overlay.dark .control{border-top-color:rgba(246,242,234,.18)}.twin-overlay.dark input{accent-color:#f6f2ea}.twin-overlay.dark button:focus-visible,.twin-overlay.dark input:focus-visible{outline-color:#f6f2ea}

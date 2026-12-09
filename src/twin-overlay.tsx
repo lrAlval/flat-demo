@@ -1,13 +1,19 @@
 import { moods } from './moods';
 import type { Device, DevicePatch, TwinEvent, TwinState } from './twin-contract';
 
+/** True when a #rrggbb sky is dark enough to need light ink (relative luminance below 0.35). */
+export const darkSky = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return .2126 * r + .7152 * g + .0722 * b < .35;
+};
+
 /** "living-light" -> "Living light". */
 const deviceName = (id: string) => id[0].toUpperCase() + id.slice(1).replace(/-/g, ' ');
 
 /** Glass controls over the scene: a mood bar and one device's controls. Click-based; never hover. */
 export function TwinOverlay({ twin, send }: { twin: TwinState; send(event: TwinEvent): void }) {
   const selected = twin.selected && twin.devices[twin.selected];
-  return <div className="twin-overlay">
+  return <div className={darkSky(twin.palette.sky) ? 'twin-overlay dark' : 'twin-overlay'}>
     <nav className="glass mood-bar" aria-label="Moods">
       {moods.records.map(m => <button key={m.id} aria-pressed={twin.mood === m.id} onClick={() => send(moods.moodEvent(m.id))}>{m.label}</button>)}
     </nav>

@@ -219,6 +219,8 @@ export async function runSmoke({ url, out, headed, createClient }) {
             await client.wait(`window.apartment.getState().twin.mood === '${mood.toLowerCase()}'`);
             await client.wait(`window.apartment.getState().render.frames > ${(await client.inspect()).render.frames + 3}`);
             await capture(`mood-${mood.toLowerCase()}`);
+            const dark = await client.evaluate("document.querySelector('.twin-overlay').classList.contains('dark')");
+            assert.equal(dark, mood !== 'Work', `${mood} overlay ink`);
           }
           const movie = await client.inspect();
           assert(movie.twin.devices['living-tv'].on && movie.twin.ambient < .3);
