@@ -70,3 +70,7 @@ main.editing .viewport.collapsed{display:none}
 .status-strip button:first-of-type{margin-left:auto}
 .status-strip .save{background:#304f43;color:#fff;padding:5px 14px}
 .status-strip button:disabled{opacity:.4;cursor:default}
+.plan-toolbar .tools{display:flex;gap:4px;margin-right:auto;margin-left:16px}
+.plan-toolbar kbd{font-size:9px;opacity:.6;margin-left:3px}
+.plan-view.tool-wall .handle,.plan-view.tool-door .wall,.plan-view.tool-window .wall{cursor:crosshair}
+.status-strip span{white-space:nowrap}

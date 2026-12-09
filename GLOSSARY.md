@@ -12,3 +12,5 @@
 
 **Editor state**: the draft Space and the single selection in Edit mode (`src/editor-state.ts`). The draft is a copy; the shipped `measurements.json` changes only through Save.
 **Selection**: at most one vertex, wall, opening, room or soffit, picked on the plan in ADR 0002's hover priority; Esc clears it.
+**Structure operation**: a pure edit from `src/structure-ops.ts` (add or delete a wall, door or window). It throws a message for edits ADR 0003 forbids; the editor also refuses results that add validation errors.
+**Room split / merge**: a wall drawn vertex to vertex inside a room splits it into two authored rooms; deleting a wall shared by two rooms merges them.
