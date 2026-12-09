@@ -18,3 +18,4 @@
 **Furniture catalogue**: `data/furniture.json`, generic real-size pieces with tags (`multifunctional`, `storage`, `fold-away`) and the uses they meet. Designs place only catalogue items.
 **Program**: `data/program.json`, the uses each room must (required) or may (optional) hold for the couple. A use is met by catalogue items that list it.
 **Placement**: one catalogue item in a Design: room id, world [x, z] position, rotation in degrees, optional focal flag.
+**Design check**: `checkDesign` in `src/design-check.ts`. On a 5 cm grid it applies ADR 0006's hard rules (fit, openings, devices, circulation, program) and builds the scorecard. Pieces whose room is gone or no longer holds them are **stale**.
