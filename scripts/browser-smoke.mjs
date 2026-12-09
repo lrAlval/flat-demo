@@ -213,6 +213,38 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.browser('find','role','button','click','--name','Exit walkthrough');
           await client.wait("window.apartment.getState().view === '3d'");
         });
+        await check('mood bar applies each mood with its devices and camera', async () => {
+          for (const mood of ['Reading', 'Work', 'Evening', 'Movie']) {
+            await client.browser('find', 'role', 'button', 'click', '--name', mood);
+            await client.wait(`window.apartment.getState().twin.mood === '${mood.toLowerCase()}'`);
+            await client.wait(`window.apartment.getState().render.frames > ${(await client.inspect()).render.frames + 3}`);
+            await capture(`mood-${mood.toLowerCase()}`);
+          }
+          const movie = await client.inspect();
+          assert(movie.twin.devices['living-tv'].on && movie.twin.ambient < .3);
+          assert(movie.camera.target.every((v, i) => Math.abs(v - movie.twin.focus.target[i]) < .05));
+        });
+        await check('device controls open from the list or the scene and drive state', async () => {
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Living light');
+          await client.browser('focus', 'input[type=range]');
+          await client.browser('press', 'Home');
+          for (let i = 0; i < 4; i++) await client.browser('press', 'ArrowRight');
+          await client.wait("Math.abs(window.apartment.getState().twin.devices['living-light'].brightness - .2) < 1e-6");
+          assert.equal(await client.evaluate("document.querySelector('.device-panel output').textContent"), '20%');
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Close device controls');
+          await client.wait('window.apartment.getState().twin.selected === null');
+          const tv = await client.evaluate('window.apartment.project([4.0, 0.95, 0.15])');
+          if (name === 'narrow') await withTouch(client, async touch => {
+            await touch('touchStart', [{ id: 1, ...tv }]);
+            await touch('touchEnd', []);
+          });
+          else await client.browser('mouse', 'move', String(tv.x), String(tv.y)), await client.browser('mouse', 'down', 'left'), await client.browser('mouse', 'up', 'left');
+          await client.wait("window.apartment.getState().twin.selected === 'living-tv'");
+          await capture('device-controls');
+          const reachable = await client.evaluate("[...document.querySelectorAll('.twin-overlay button, .twin-overlay input')].every(e => e.tabIndex >= 0 && (e.getAttribute('aria-label') || e.textContent.trim() || e.closest('label')))");
+          assert(reachable, 'every overlay control is focusable and named');
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Close device controls');
+        });
         await check('source trace, responsive layout and healthy renderer', async () => {
           assert.equal(await client.evaluate('(async()=>{const r=await fetch("/source-plan.svg");return r.ok && (await r.text()).includes("<svg");})()'), true);
           const state = await client.inspect();

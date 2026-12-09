@@ -3,7 +3,8 @@
 import type { Pose } from './view-mode';
 
 export type Mode = 'live' | 'edit';
-export type MoodId = 'reading' | 'work' | 'movie' | 'evening';
+/** A mood id from data/moods.json; moods are data, so this is open. */
+export type MoodId = string;
 
 export type Light = { kind: 'light'; on: boolean; brightness: number; kelvin: number };
 export type Speaker = { kind: 'speaker'; playing: boolean; volume: number };
@@ -18,16 +19,21 @@ export type TwinState = {
   mood: MoodId | null;
   /** Camera framing the scene should move to, or null to leave the camera alone. */
   focus: Pose | null;
+  /** Room-wide fill light, 0-1 of the default; moods lower it so device lights read. */
+  ambient: number;
+  /** Device whose controls are open, picked in the scene or the overlay. */
+  selected: string | null;
   devices: Record<string, Device>;
 };
 
 export type TwinEvent =
   | { type: 'SET_MODE'; mode: Mode }
   | { type: 'SET_DEVICE'; id: string; patch: DevicePatch }
-  | { type: 'APPLY_MOOD'; mood: MoodId; devices: Record<string, DevicePatch>; focus?: Pose };
+  | { type: 'APPLY_MOOD'; mood: MoodId; devices: Record<string, DevicePatch>; focus?: Pose; ambient?: number }
+  | { type: 'SELECT_DEVICE'; id: string | null };
 
 export const initialTwin = (devices: Record<string, Device> = {}): TwinState =>
-  ({ mode: 'live', mood: null, focus: null, devices });
+  ({ mode: 'live', mood: null, focus: null, ambient: 1, selected: null, devices });
 
 const RANGES: Record<string, [number, number]> = { brightness: [0, 1], volume: [0, 1], kelvin: [1800, 6500] };
 
@@ -54,7 +60,14 @@ export function reduceTwin(state: TwinState, event: TwinEvent): TwinState {
     case 'APPLY_MOOD': {
       const devices = { ...state.devices };
       for (const [id, patch] of Object.entries(event.devices)) devices[id] = patched(id, devices[id], patch);
-      return { ...state, mood: event.mood, focus: event.focus ?? null, devices };
+      const ambient = event.ambient ?? 1;
+      if (!(Number.isFinite(ambient) && ambient >= 0 && ambient <= 1)) throw new Error(`Mood ${event.mood} ambient must be within 0-1`);
+      // A fresh focus object, so reapplying a mood moves the camera again.
+      return { ...state, mood: event.mood, focus: event.focus ? { ...event.focus } : null, ambient, devices };
+    }
+    case 'SELECT_DEVICE': {
+      if (event.id !== null && !state.devices[event.id]) throw new Error(`No device ${event.id}`);
+      return { ...state, selected: event.id };
     }
     default:
       throw new Error(`Unknown twin event ${(event as { type?: unknown }).type}`);

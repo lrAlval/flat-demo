@@ -9,11 +9,18 @@ import { WalkCamera, type WalkInput } from './walkthrough';
 export type CaptureOverview = () => Pose | undefined;
 
 /** The camera and controls for each view mode: orbit perspective, top-down plan, or eye-level walk. */
-export function CameraRig({ view, overview, walkResets, input, capture }: {
-  view: View; overview: Pose; walkResets: number; input: RefObject<WalkInput>; capture: RefObject<CaptureOverview | null>;
+export function CameraRig({ view, overview, walkResets, input, capture, focus }: {
+  view: View; overview: Pose; walkResets: number; input: RefObject<WalkInput>; capture: RefObject<CaptureOverview | null>; focus: Pose | null;
 }) {
   const camera = useRef<THREE.PerspectiveCamera>(null);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
+  // A mood's focus frames the orbit views; the plan and walk keep their own cameras.
+  useEffect(() => {
+    if (!focus || !camera.current || !controls.current) return;
+    camera.current.position.set(...focus.position);
+    controls.current.target.set(...focus.target);
+    controls.current.update();
+  }, [focus]);
   useEffect(() => {
     capture.current = () => view === '3d' && camera.current && controls.current
       ? { position: camera.current.position.toArray(), target: controls.current.target.toArray() } : undefined;

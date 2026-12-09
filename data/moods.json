@@ -1,0 +1,25 @@
+{
+  "note": "Mood presets for the twin (#27). Each sets device states, a room-wide ambient level (0-1) and a camera focus. Look follows docs/images/moods/.",
+  "moods": [
+    { "id": "reading", "label": "Reading", "ambient": 0.35,
+      "focus": { "position": [3.4, 8.5, 11.5], "target": [2, 0, 4.4] },
+      "devices": { "bedroom-light": { "on": true, "brightness": 0.6, "kelvin": 2700 }, "living-light": { "on": true, "brightness": 0.1, "kelvin": 2700 },
+        "kitchen-light": { "on": false }, "bathroom-light": { "on": false }, "balcony-light": { "on": false },
+        "living-speaker": { "playing": false }, "living-tv": { "on": false }, "bedroom-blinds": { "open": true } } },
+    { "id": "work", "label": "Work", "ambient": 1,
+      "focus": { "position": [6, 11, 11], "target": [3.8, 0, 3] },
+      "devices": { "bedroom-light": { "on": true, "brightness": 0.7, "kelvin": 5000 }, "living-light": { "on": true, "brightness": 0.9, "kelvin": 5000 },
+        "kitchen-light": { "on": true, "brightness": 0.8, "kelvin": 5000 }, "bathroom-light": { "on": false }, "balcony-light": { "on": false },
+        "living-speaker": { "playing": true, "volume": 0.2 }, "living-tv": { "on": false }, "bedroom-blinds": { "open": true } } },
+    { "id": "movie", "label": "Movie", "ambient": 0.12,
+      "focus": { "position": [4.4, 6.5, 9], "target": [4.4, 0.6, 1.4] },
+      "devices": { "bedroom-light": { "on": false }, "living-light": { "on": true, "brightness": 0.05, "kelvin": 2700 },
+        "kitchen-light": { "on": false }, "bathroom-light": { "on": false }, "balcony-light": { "on": false },
+        "living-speaker": { "playing": true, "volume": 0.62 }, "living-tv": { "on": true }, "bedroom-blinds": { "open": false } } },
+    { "id": "evening", "label": "Evening", "ambient": 0.4,
+      "focus": { "position": [9, 8, 9], "target": [5.2, 0, 2.8] },
+      "devices": { "bedroom-light": { "on": false }, "living-light": { "on": true, "brightness": 0.4, "kelvin": 2400 },
+        "kitchen-light": { "on": true, "brightness": 0.3, "kelvin": 2400 }, "bathroom-light": { "on": false }, "balcony-light": { "on": true, "brightness": 0.3, "kelvin": 2400 },
+        "living-speaker": { "playing": true, "volume": 0.25 }, "living-tv": { "on": false }, "bedroom-blinds": { "open": false } } }
+  ]
+}
