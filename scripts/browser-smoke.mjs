@@ -213,18 +213,15 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.browser('find','role','button','click','--name','Exit walkthrough');
           await client.wait("window.apartment.getState().view === '3d'");
         });
-        await check('live/edit toggle switches mode, view and twin controls', async () => {
-          const tap = async label => {
-            if (name !== 'narrow') return client.browser('find', 'role', 'button', 'click', '--name', label, '--exact');
-            const at = await client.evaluate(`(() => { const b = [...document.querySelectorAll('aside button')].find(b => b.textContent === ${JSON.stringify(label)}); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
-            await withTouch(client, async touch => { await touch('touchStart', [{ id: 1, ...at }]); await touch('touchEnd', []); });
-          };
-          await tap('Edit');
-          await client.wait("window.apartment.getState().twin.mode === 'edit' && window.apartment.getState().view === '2d'");
+        await check('edit mode is dev-only; live shows the twin controls', async () => {
+          // ADR 0005: the structure editor ships only with the dev server, so a build has no Edit button.
+          assert.equal(await client.evaluate("[...document.querySelectorAll('aside button')].some(b => b.textContent === 'Edit')"), false);
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
+          await client.wait("window.apartment.getState().twin.mode === 'edit'");
           assert.equal(await client.evaluate("!!document.querySelector('.twin-overlay')"), false);
           assert.equal((await client.inspect()).render.pointLightsOn, 0);
-          await tap('Live');
-          await client.wait("window.apartment.getState().twin.mode === 'live' && window.apartment.getState().view === 'dollhouse'");
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
+          await client.wait("window.apartment.getState().twin.mode === 'live'");
           assert(await client.evaluate("!!document.querySelector('.twin-overlay')"));
           await client.view('3d');
         });
