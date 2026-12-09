@@ -221,6 +221,17 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.wait("window.apartment.getState().twin.mood === 'movie'");
           assert.deepEqual((await client.evaluate('window.apartment.getState().twin.palette')), chosen.moods.movie.palette);
         });
+        await check('design mode views proposals in a build, without write controls', async () => {
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'design' })");
+          await client.wait("window.apartment.getState().twin.mode === 'design'");
+          await client.wait("!!document.querySelector('.design-gallery button')");
+          assert.match(await client.evaluate("document.querySelector('.design-verdict .ok')?.textContent ?? ''"), /Fits/);
+          assert.equal(await client.evaluate("[...document.querySelectorAll('.design-panel button')].some(b => ['Keep', 'Reject', 'Choose'].includes(b.textContent))"), false);
+          assert((await client.inspect()).render.designPieces > 0);
+          await capture('design-mode');
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
+          await client.wait("window.apartment.getState().twin.mode === 'live'");
+        });
         await check('edit mode is dev-only; live shows the twin controls', async () => {
           // ADR 0005: the structure editor ships only with the dev server, so a build has no Edit button.
           assert.equal(await client.evaluate("[...document.querySelectorAll('aside button')].some(b => b.textContent === 'Edit')"), false);

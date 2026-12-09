@@ -74,3 +74,20 @@ main.editing .viewport.collapsed{display:none}
 .plan-toolbar kbd{font-size:9px;opacity:.6;margin-left:3px}
 .plan-view.tool-wall .handle,.plan-view.tool-door .wall,.plan-view.tool-window .wall{cursor:crosshair}
 .status-strip span{white-space:nowrap}
+
+/* Design mode (ADR 0006): gallery, verdict and scorecard; an optional compare pane beside the twin. */
+.design-gallery{list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:4px}
+.design-gallery button{width:100%;display:flex;gap:8px;align-items:center;text-align:left;padding:8px 10px}
+.design-gallery .swatches{display:flex}.design-gallery .swatches i{width:10px;height:18px}
+.design-gallery small.status{margin-left:auto;font-size:10px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
+.design-gallery small.chosen{color:#24563a;opacity:1;font-weight:700}.design-gallery small.rejected{text-decoration:line-through}
+.design-verdict h2{margin:10px 0 4px}.design-verdict .ok{color:#24563a;font-weight:600}.design-verdict .bad{color:#8f3524;font-weight:600}
+.design-problems{font-size:11px;padding-left:16px;color:#8f3524;max-height:160px;overflow:auto}
+.scorecard{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px;margin:10px 0}.scorecard dt{color:#7a8279}.scorecard dd{margin:0}
+.design-notes-text{font-size:12px;color:#55645b;line-height:1.5}
+.compare,.design-notes,.mixer label{display:grid;gap:4px;font-size:12px;margin:8px 0}
+.design-notes textarea{font:inherit;padding:6px;border:1px solid #d8ded5;border-radius:5px}
+.design-actions{margin:8px 0}.design-notice{font-size:12px;color:#8f3524}
+.mixer summary{cursor:pointer;font-size:12px;font-weight:600;margin:10px 0 4px}
+.compare-pane{flex:1;position:relative;border-right:1px solid #d8ded5;min-width:0}
+@media (max-width:760px){.compare-pane{display:none}}

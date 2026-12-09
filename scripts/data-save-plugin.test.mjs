@@ -60,3 +60,29 @@ test('the dev endpoint writes valid Spaces atomically and refuses invalid ones',
   const malformed = await put({ rooms: 'nope' });
   assert.equal(malformed.status, 422);
 });
+
+test('save routes allow the Space and Design files only', async () => {
+  const { routeOf } = await import('./data-save-plugin.ts');
+  assert.deepEqual(routeOf('/__data-save/measurements.json'), { file: 'measurements.json', kind: 'space' });
+  assert.equal(routeOf('/__data-save/designs/mix-2.json').file, 'designs/mix-2.json');
+  for (const url of ['/__data-save/devices.json', '/__data-save/designs/../measurements.json', '/__data-save/designs/A B.json', '/__data-save/designs/x.json?y']) assert.equal(routeOf(url), null, url);
+});
+
+test('the dev endpoint writes Design files that parse, and refuses those that do not', async t => {
+  const { mkdirSync, existsSync } = await import('node:fs');
+  const dataDir = mkdtempSync(join(tmpdir(), 'flat-design-'));
+  mkdirSync(join(dataDir, 'designs'));
+  const server = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'),
+    logLevel: 'silent', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, plugins: [dataSaveApi({ dataDir })] });
+  await server.listen();
+  t.after(() => server.close());
+  const base = server.resolvedUrls.local[0].replace(/\/$/, '');
+  const design = JSON.parse(readFileSync(new URL('../data/designs/example-scandi.json', import.meta.url), 'utf8'));
+  const put = (id, body) => fetch(`${base}/__data-save/designs/${id}.json`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const mix = { ...design, id: 'mix-1', status: 'proposed' };
+  assert.equal((await put('mix-1', mix)).status, 200);
+  assert.equal(JSON.parse(readFileSync(join(dataDir, 'designs/mix-1.json'), 'utf8')).status, 'proposed');
+  assert.equal((await put('mix-2', mix)).status, 422, 'id must match the file');
+  assert.equal((await put('mix-3', { ...mix, id: 'mix-3', placements: [{ ...mix.placements[0], item: 'throne' }] })).status, 422);
+  assert.equal(existsSync(join(dataDir, 'designs/mix-3.json')), false);
+});

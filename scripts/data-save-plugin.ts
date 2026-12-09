@@ -1,4 +1,4 @@
-import { closeSync, fsyncSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
@@ -6,6 +6,13 @@ import type { Plugin, ViteDevServer } from 'vite';
 // Dev-only save endpoint for the structure editor (#41, contract #11, ADR 0001/0004/0005).
 // `apply: 'serve'` keeps it out of builds; the dev server binds 0.0.0.0, so every write is guarded.
 export const SAVE_PATH = '/__data-save/measurements.json', STATUS_PATH = '/__data-save/status';
+
+/** The file a save URL may write, or null: the Space, or one Design (ADR 0006). devices.json is never writable. */
+export function routeOf(url = '') {
+  if (url === SAVE_PATH) return { file: 'measurements.json', kind: 'space' as const };
+  const design = /^\/__data-save\/designs\/([a-z0-9-]+)\.json$/.exec(url);
+  return design ? { file: `designs/${design[1]}.json`, kind: 'design' as const, id: design[1] } : null;
+}
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const MAX_BYTES = 1_000_000;
 
@@ -59,11 +66,12 @@ export function dataSaveApi({ dataDir }: { dataDir: string }): Plugin {
     apply: 'serve',
     // A save must not reload the page under the editor: the editor already holds what it wrote.
     // shortcut: hand edits to measurements.json now need a manual browser refresh; watch again if that bites.
-    config: () => ({ server: { watch: { ignored: [join(dataDir, 'measurements.json').replace(/\\/g, '/')] } } }),
+    config: () => ({ server: { watch: { ignored: [join(dataDir, 'measurements.json'), join(dataDir, 'designs/**')].map(p => p.replace(/\\/g, '/')) } } }),
     configureServer(server: ViteDevServer) {
       server.middlewares.use((req, res, next) => {
         if (req.url === STATUS_PATH) return req.method === 'GET' ? send(res, 200, { saveApi: 1 }) : send(res, 405, { error: 'GET only' });
-        if (req.url !== SAVE_PATH) return next();
+        const route = routeOf(req.url);
+        if (!route) return next();
         const refused = refusal({ method: req.method, remoteAddress: req.socket.remoteAddress, origin: req.headers.origin,
           host: req.headers.host, contentType: req.headers['content-type'] });
         if (refused) return send(res, refused.status, { error: refused.error });
@@ -73,12 +81,21 @@ export function dataSaveApi({ dataDir }: { dataDir: string }): Plugin {
           try { candidate = JSON.parse(await readBody(req)); }
           catch (error) { return send(res, (error as { status?: number }).status ?? 400, { error: (error as Error).message }); }
           try {
-            const { validateMeasurements } = await server.ssrLoadModule('/src/validate-measurements.ts');
-            const result = validateMeasurements(candidate);
-            if (result.errors.length) return send(res, 422, { errors: result.errors, warnings: result.warnings });
-            const target = join(dataDir, 'measurements.json');
-            await writeAtomic(target, serialize(candidate, readFileSync(target, 'utf8')));
-            send(res, 200, { ok: true, warnings: result.warnings });
+            let warnings: unknown[] = [];
+            if (route.kind === 'space') {
+              const { validateMeasurements } = await server.ssrLoadModule('/src/validate-measurements.ts');
+              const result = validateMeasurements(candidate);
+              if (result.errors.length) return send(res, 422, { errors: result.errors, warnings: result.warnings });
+              warnings = result.warnings;
+            } else {
+              // Shape only: whether a Design fits is the checker's verdict, shown in Design mode, not a save error.
+              const { parseDesign, catalogue } = await server.ssrLoadModule('/src/designs.ts');
+              try { parseDesign(candidate, catalogue); } catch (error) { return send(res, 422, { errors: [{ id: route.id, message: (error as Error).message }] }); }
+              if ((candidate as { id?: string }).id !== route.id) return send(res, 422, { errors: [{ id: route.id, message: 'Design id must match its file name' }] });
+            }
+            const target = join(dataDir, route.file);
+            await writeAtomic(target, serialize(candidate, existsSync(target) ? readFileSync(target, 'utf8') : ''));
+            send(res, 200, { ok: true, warnings });
           } catch (error) {
             // A malformed Space makes the validator throw (for example a missing array): report, never crash the server.
             server.config.logger.error(`[data-save-api] ${(error as Error).stack ?? error}`);

@@ -19,9 +19,10 @@ export function Sidebar({ mode, onMode, view, layers, onSelect, onWalk, onLayer,
     <h2>Mode</h2>
     <div className="views" role="group" aria-label="Mode">
       <button aria-pressed={mode === 'live'} onClick={() => onMode('live')}>Live</button>
+      <button aria-pressed={mode === 'design'} onClick={() => onMode('design')}>Design</button>
       {import.meta.env.DEV && <button aria-pressed={mode === 'edit'} onClick={() => onMode('edit')}>Edit</button>}
     </div>
-    {mode === 'edit' ? children : <>
+    {mode !== 'live' ? children : <>
     <h2>View & layers</h2>
     <div className="views">
       <button aria-pressed={view === '3d'} onClick={() => onSelect('3d')}>3D perspective</button>
