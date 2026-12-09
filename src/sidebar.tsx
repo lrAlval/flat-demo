@@ -1,11 +1,12 @@
 import { apartment } from './apartment-model';
+import type { Mode } from './twin-contract';
 import type { Layers, View } from './view-mode';
 
 const LAYER_LABELS: [keyof Layers, string][] = [['ceiling', 'Ceiling'], ['labels', 'Room labels'], ['measurements', 'Measurements']];
 
 /** Study notes, view mode buttons, layer toggles and the room legend. */
-export function Sidebar({ view, layers, onSelect, onWalk, onLayer }: {
-  view: View; layers: Layers; onSelect(view: '3d' | '2d' | 'dollhouse'): void; onWalk(): void; onLayer(layer: keyof Layers, on: boolean): void;
+export function Sidebar({ mode, onMode, view, layers, onSelect, onWalk, onLayer }: {
+  mode: Mode; onMode(mode: Mode): void; view: View; layers: Layers; onSelect(view: '3d' | '2d' | 'dollhouse'): void; onWalk(): void; onLayer(layer: keyof Layers, on: boolean): void;
 }) {
   return <aside>
     <div className="eyebrow">ARCHITECTURAL STUDY / 01</div>
@@ -14,6 +15,11 @@ export function Sidebar({ view, layers, onSelect, onWalk, onLayer }: {
     <div className="stats">
       <div><strong>41.64 <small>m²</small></strong><span>Printed total area</span></div>
       <div><strong>2.10–2.44 <small>m</small></strong><span>Approx. room ceilings</span></div>
+    </div>
+    <h2>Mode</h2>
+    <div className="views" role="group" aria-label="Mode">
+      <button aria-pressed={mode === 'live'} onClick={() => onMode('live')}>Live</button>
+      <button aria-pressed={mode === 'edit'} onClick={() => onMode('edit')}>Edit</button>
     </div>
     <h2>View & layers</h2>
     <div className="views">
