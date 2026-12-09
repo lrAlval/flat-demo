@@ -39,6 +39,7 @@ export function AutomationBridge({ sendTwin, ...state }: ViewState) {
             calls: gl.info.render.calls,
             triangles: gl.info.render.triangles,
             meshes,
+            designPieces: scene.getObjectByName('design')?.children.length ?? 0,
             ceilingMeshes: scene.getObjectByName('ceiling')?.children.length ?? 0,
             ceilingHeights: scene.getObjectByName('ceiling')?.children.map(object => object.position.y) ?? [],
             soffitUndersides: scene.getObjectByName('soffits')?.children.map(object => new THREE.Box3().setFromObject(object).min.y) ?? [],

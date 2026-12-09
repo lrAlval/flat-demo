@@ -11,11 +11,11 @@ export const darkSky = (hex: string) => {
 const deviceName = (id: string) => id[0].toUpperCase() + id.slice(1).replace(/-/g, ' ');
 
 /** Glass controls over the scene: a mood bar and one device's controls. Click-based; never hover. */
-export function TwinOverlay({ twin, send }: { twin: TwinState; send(event: TwinEvent): void }) {
+export function TwinOverlay({ twin, send, moodEvent = moods.moodEvent }: { twin: TwinState; send(event: TwinEvent): void; moodEvent?(id: string): TwinEvent }) {
   const selected = twin.selected && twin.devices[twin.selected];
   return <div className={darkSky(twin.palette.sky) ? 'twin-overlay dark' : 'twin-overlay'}>
     <nav className="glass mood-bar" aria-label="Moods">
-      {moods.records.map(m => <button key={m.id} aria-pressed={twin.mood === m.id} onClick={() => send(moods.moodEvent(m.id))}>{m.label}</button>)}
+      {moods.records.map(m => <button key={m.id} aria-pressed={twin.mood === m.id} onClick={() => send(moodEvent(m.id))}>{m.label}</button>)}
     </nav>
     <section className="glass device-panel" aria-label="Devices">
       {selected

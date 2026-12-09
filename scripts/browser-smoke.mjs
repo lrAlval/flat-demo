@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -212,6 +213,13 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await capture('touch-walkthrough');
           await client.browser('find','role','button','click','--name','Exit walkthrough');
           await client.wait("window.apartment.getState().view === '3d'");
+        });
+        await check('live furnishes the chosen Design with its mood palettes', async () => {
+          const chosen = JSON.parse(readFileSync(new URL('../data/designs/example-scandi.json', import.meta.url), 'utf8'));
+          assert.equal((await client.inspect()).render.designPieces, chosen.placements.length);
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Movie');
+          await client.wait("window.apartment.getState().twin.mood === 'movie'");
+          assert.deepEqual((await client.evaluate('window.apartment.getState().twin.palette')), chosen.moods.movie.palette);
         });
         await check('edit mode is dev-only; live shows the twin controls', async () => {
           // ADR 0005: the structure editor ships only with the dev server, so a build has no Edit button.

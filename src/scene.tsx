@@ -22,17 +22,20 @@ const picker = (onPick: Pick, kind: ItemKind, id: string) => onPick && ((e: Thre
   onPick({ kind, id });
 });
 
-export function ApartmentScene({ model = apartment, ...props }: { model?: ApartmentModel; visible: ReturnType<typeof visibility>; selected?: Selection; onPick?: Pick }) {
+/** Floor and wall colours from a Design (ADR 0006); without one, rooms keep their plan colours. */
+export type Finish = { floor: string; walls: string } | null;
+
+export function ApartmentScene({ model = apartment, ...props }: { model?: ApartmentModel; visible: ReturnType<typeof visibility>; selected?: Selection; onPick?: Pick; finish?: Finish }) {
   return <Model.Provider value={model}><Structure {...props} /></Model.Provider>;
 }
 
-function Structure({ visible, selected = null, onPick }: { visible: ReturnType<typeof visibility>; selected?: Selection; onPick?: Pick }) {
+function Structure({ visible, selected = null, onPick, finish = null }: { visible: ReturnType<typeof visibility>; selected?: Selection; onPick?: Pick; finish?: Finish }) {
   const apartment = useContext(Model), data = apartment.measurements;
   const is = (kind: string, id: string) => selected?.kind === kind && selected.id === id;
   const outline = apartment.polygon([...data.perimeter, data.perimeter[0]]).map(([x, z]): Vec3 => [x, .015, z]);
   return <group>
-    {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={is('room', room.id) ? SELECTED : room.color} onClick={picker(onPick, 'room', room.id)} />)}
-    {data.walls.map(wall => <WallMesh key={wall.id} wall={wall} top={visible.wallTop} fills={visible.openingFills} selected={is('wall', wall.id)} onClick={picker(onPick, 'wall', wall.id)} />)}
+    {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={is('room', room.id) ? SELECTED : finish?.floor ?? room.color} onClick={picker(onPick, 'room', room.id)} />)}
+    {data.walls.map(wall => <WallMesh key={wall.id} wall={wall} top={visible.wallTop} fills={visible.openingFills} selected={is('wall', wall.id)} finish={finish?.walls} onClick={picker(onPick, 'wall', wall.id)} />)}
     {visible.interior && data.fixtures.map(fixture => <Fixture key={fixture.id} fixture={fixture} />)}
     {visible.soffits && <group name="soffits">{data.soffits.map(soffit => <group key={soffit.id} onClick={picker(onPick, 'soffit', soffit.id)}><SoffitMesh soffit={soffit} selected={is('soffit', soffit.id)} /></group>)}</group>}
     {visible.ceilingMesh && <group name="ceiling">
@@ -101,10 +104,10 @@ function Fixture({ fixture }: { fixture: ApartmentModel['measurements']['fixture
 }
 
 /** A wall in its own frame: x runs along the wall from vertex a, y is up. */
-function WallMesh({ wall, top: cut, fills, selected, onClick }: { wall: Wall; top: number | null; fills: boolean; selected: boolean; onClick?: (e: ThreeEvent<MouseEvent>) => void }) {
+function WallMesh({ wall, top: cut, fills, selected, finish, onClick }: { wall: Wall; top: number | null; fills: boolean; selected: boolean; finish?: string; onClick?: (e: ThreeEvent<MouseEvent>) => void }) {
   const apartment = useContext(Model), axis = apartment.wallAxis(wall);
   const top = cut ?? wall.height;
-  const color = selected ? SELECTED : wall.id.startsWith('exterior') ? '#e7e3db' : '#f6f2eb';
+  const color = selected ? SELECTED : finish ?? (wall.id.startsWith('exterior') ? '#e7e3db' : '#f6f2eb');
   const block = (key: string, start: number, end: number, bottom: number, height: number) =>
     end - start < .001 || height - bottom < .001 ? null
       : <Box key={key} position={[(start + end) / 2, (height + bottom) / 2, 0]} size={[end - start, height - bottom, wall.thickness]} color={color} />;
