@@ -81,6 +81,15 @@ export async function runSmoke({ url, out, headed, createClient }) {
           const state = await client.camera([10, 8, 10]);
           assert(state.camera.position.every((v, i) => Math.abs(v - [10, 8, 10][i]) < 0.05));
         });
+        await check('dollhouse cuts walls and the 3D view restores them', async () => {
+          const cut = await client.view('dollhouse');
+          assert(!cut.render.contextLost && cut.render.triangles > 0);
+          assert.equal(cut.render.ceilingMeshes, 0);
+          assert.deepEqual(cut.render.soffitUndersides, []);
+          await capture('dollhouse');
+          const full = await client.view('3d');
+          assert.equal(full.render.soffitUndersides.length, 3);
+        });
         await check('twin contract events reach state and invalid ones are refused', async () => {
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
           await client.wait("window.apartment.getState().twin.mode === 'edit'");

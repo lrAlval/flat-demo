@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ComponentRef, type RefObject } from 'react';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import type * as THREE from 'three';
-import { PLAN_POSE, type Pose, type View } from './view-mode';
+import { DOLLHOUSE_POSE, PLAN_POSE, type Pose, type View } from './view-mode';
 import { EYE_HEIGHT, WALK_START } from './walk-motion';
 import { WalkCamera, type WalkInput } from './walkthrough';
 
@@ -22,12 +22,13 @@ export function CameraRig({ view, overview, walkResets, input, capture }: {
     <PerspectiveCamera key="walk" makeDefault position={[WALK_START[0], EYE_HEIGHT, WALK_START[1]]} fov={65} near={.04} />
     <WalkCamera input={input} reset={walkResets} />
   </>;
-  const plan = view === '2d';
+  const plan = view === '2d', pose = view === 'dollhouse' ? DOLLHOUSE_POSE : overview;
   return <>
     {plan
       ? <OrthographicCamera key="plan" makeDefault position={PLAN_POSE.position} up={[0, 0, -1]} zoom={68} />
-      : <PerspectiveCamera key="overview" ref={camera} makeDefault position={overview.position} fov={43} />}
-    <OrbitControls ref={controls} makeDefault key={String(plan)} target={plan ? PLAN_POSE.target : overview.target}
-      enableRotate={!plan} minDistance={4} maxDistance={30} minZoom={25} maxZoom={180} />
+      : <PerspectiveCamera key={view} ref={camera} makeDefault position={pose.position} fov={43} />}
+    {/* The dollhouse stays above the floor so the cut walls never hide the rooms. */}
+    <OrbitControls ref={controls} makeDefault key={view} target={plan ? PLAN_POSE.target : pose.target}
+      enableRotate={!plan} minDistance={4} maxDistance={30} minZoom={25} maxZoom={180} maxPolarAngle={view === 'dollhouse' ? 1.2 : Math.PI} />
   </>;
 }

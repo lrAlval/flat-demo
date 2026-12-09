@@ -12,7 +12,7 @@ import { initialTwin, reduceTwin } from './twin-contract';
 import { viewMachine, viewOf, visibility, type Layers } from './view-mode';
 import { newWalkInput, WalkPanel } from './walkthrough';
 
-const HEADINGS = { walk: 'WALK / EYE LEVEL', '2d': 'PLAN / XZ', '3d': 'PERSPECTIVE' };
+const HEADINGS = { walk: 'WALK / EYE LEVEL', '2d': 'PLAN / XZ', '3d': 'PERSPECTIVE', dollhouse: 'DOLLHOUSE / CUT 1 M' };
 
 function App() {
   const overlays = useRef<HTMLDivElement>(null);
@@ -24,7 +24,7 @@ function App() {
   const view = viewOf(snapshot), visible = visibility(view, layers);
   return <main className={view === 'walk' ? 'walking' : undefined}>
     <Sidebar view={view} layers={layers}
-      onSelect={next => send({ type: next === '2d' ? 'SELECT_2D' : 'SELECT_3D' })}
+      onSelect={next => send({ type: next === '2d' ? 'SELECT_2D' : next === 'dollhouse' ? 'SELECT_DOLLHOUSE' : 'SELECT_3D' })}
       onWalk={() => send({ type: 'ENTER_WALK', overview: captureOverview.current?.() })}
       onLayer={(layer, on) => setLayers(current => ({ ...current, [layer]: on }))} />
     <section className="viewport" aria-label="Interactive apartment model">

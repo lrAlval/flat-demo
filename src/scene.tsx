@@ -14,9 +14,9 @@ export function ApartmentScene({ visible }: { visible: ReturnType<typeof visibil
   const outline = apartment.polygon([...data.perimeter, data.perimeter[0]]).map(([x, z]): Vec3 => [x, .015, z]);
   return <group>
     {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={room.color} />)}
-    {data.walls.map(wall => <WallMesh key={wall.id} wall={wall} plan={visible.planWalls} />)}
+    {data.walls.map(wall => <WallMesh key={wall.id} wall={wall} top={visible.wallTop} fills={visible.openingFills} />)}
     {visible.interior && data.fixtures.map(fixture => <Fixture key={fixture.id} fixture={fixture} />)}
-    {visible.interior && <group name="soffits">{data.soffits.map(soffit => <SoffitMesh key={soffit.id} soffit={soffit} />)}</group>}
+    {visible.soffits && <group name="soffits">{data.soffits.map(soffit => <SoffitMesh key={soffit.id} soffit={soffit} />)}</group>}
     {visible.ceilingMesh && <group name="ceiling">
       {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} y={room.ceiling.height} color="#faf7ef" />)}
     </group>}
@@ -57,9 +57,9 @@ function Fixture({ fixture }: { fixture: (typeof data.fixtures)[number] }) {
 }
 
 /** A wall in its own frame: x runs along the wall from vertex a, y is up. */
-function WallMesh({ wall, plan }: { wall: Wall; plan: boolean }) {
+function WallMesh({ wall, top: cut, fills }: { wall: Wall; top: number | null; fills: boolean }) {
   const axis = apartment.wallAxis(wall);
-  const top = plan ? .10 : wall.height;
+  const top = cut ?? wall.height;
   const color = wall.id.startsWith('exterior') ? '#e7e3db' : '#f6f2eb';
   const block = (key: string, start: number, end: number, bottom: number, height: number) =>
     end - start < .001 || height - bottom < .001 ? null
@@ -69,7 +69,7 @@ function WallMesh({ wall, plan }: { wall: Wall; plan: boolean }) {
     {apartment.openingsOf(wall).map(o => <group key={o.id}>
       {block('below', o.offset, o.offset + o.width, 0, Math.min(top, o.sill))}
       {block('above', o.offset, o.offset + o.width, o.sill + o.height, top)}
-      {!plan && <OpeningFill opening={o} framed={o.type === 'window' || wall.id === 'balcony-glazing'} />}
+      {fills && <OpeningFill opening={o} framed={o.type === 'window' || wall.id === 'balcony-glazing'} />}
     </group>)}
   </group>;
 }
