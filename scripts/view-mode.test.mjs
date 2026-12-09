@@ -23,7 +23,7 @@ test('3d follows the user layer choices', () => {
 });
 
 import { createActor } from 'xstate';
-import { OVERVIEW_POSE, viewMachine, viewOf } from '../src/view-mode.ts';
+import { CUT_HEIGHT, OVERVIEW_POSE, viewMachine, viewOf } from '../src/view-mode.ts';
 
 const start = () => createActor(viewMachine).start();
 const pose = { position: [9, 6, 8], target: [3.8, 0, 3] };
@@ -56,4 +56,23 @@ test('reset counts only while walking; entering walk twice is a no-op', () => {
   actor.send({ type: 'ENTER_WALK' }); actor.send({ type: 'ENTER_WALK', overview: pose }); actor.send({ type: 'RESET_WALK' });
   assert.equal(actor.getSnapshot().context.walkResets, 1);
   assert.deepEqual(actor.getSnapshot().context.overview, OVERVIEW_POSE);
+});
+
+test('dollhouse cuts walls and hides ceiling, soffits and opening fills, but keeps fixtures', () => {
+  const v = visibility('dollhouse', on);
+  assert.equal(v.wallTop, CUT_HEIGHT);
+  assert(!v.ceilingMesh && !v.layers.ceiling && !v.soffits && !v.openingFills);
+  assert(v.interior && v.grid && v.layers.labels);
+  assert.equal(visibility('3d', on).wallTop, null);
+  assert(visibility('3d', on).soffits && visibility('3d', on).openingFills);
+});
+
+test('dollhouse is an orbit view: walking from it returns to it', () => {
+  const actor = createActor(viewMachine).start();
+  actor.send({ type: 'SELECT_DOLLHOUSE' });
+  assert.equal(viewOf(actor.getSnapshot()), 'dollhouse');
+  actor.send({ type: 'ENTER_WALK' }); actor.send({ type: 'EXIT_WALK' });
+  assert.equal(viewOf(actor.getSnapshot()), 'dollhouse');
+  actor.send({ type: 'SELECT_3D' });
+  assert.equal(viewOf(actor.getSnapshot()), '3d');
 });

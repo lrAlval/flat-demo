@@ -5,7 +5,7 @@ const LAYER_LABELS: [keyof Layers, string][] = [['ceiling', 'Ceiling'], ['labels
 
 /** Study notes, view mode buttons, layer toggles and the room legend. */
 export function Sidebar({ view, layers, onSelect, onWalk, onLayer }: {
-  view: View; layers: Layers; onSelect(view: '3d' | '2d'): void; onWalk(): void; onLayer(layer: keyof Layers, on: boolean): void;
+  view: View; layers: Layers; onSelect(view: '3d' | '2d' | 'dollhouse'): void; onWalk(): void; onLayer(layer: keyof Layers, on: boolean): void;
 }) {
   return <aside>
     <div className="eyebrow">ARCHITECTURAL STUDY / 01</div>
@@ -19,6 +19,7 @@ export function Sidebar({ view, layers, onSelect, onWalk, onLayer }: {
     <div className="views">
       <button aria-pressed={view === '3d'} onClick={() => onSelect('3d')}>3D perspective</button>
       <button aria-pressed={view === '2d'} onClick={() => onSelect('2d')}>2D floor plan</button>
+      <button aria-pressed={view === 'dollhouse'} onClick={() => onSelect('dollhouse')}>Dollhouse</button>
     </div>
     <button className="walk-entry" onClick={onWalk}>Walk inside</button>
     {LAYER_LABELS.map(([layer, label]) => <label className="toggle" key={layer}>
