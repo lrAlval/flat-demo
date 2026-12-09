@@ -213,6 +213,21 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.browser('find','role','button','click','--name','Exit walkthrough');
           await client.wait("window.apartment.getState().view === '3d'");
         });
+        await check('live/edit toggle switches mode, view and twin controls', async () => {
+          const tap = async label => {
+            if (name !== 'narrow') return client.browser('find', 'role', 'button', 'click', '--name', label, '--exact');
+            const at = await client.evaluate(`(() => { const b = [...document.querySelectorAll('aside button')].find(b => b.textContent === ${JSON.stringify(label)}); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+            await withTouch(client, async touch => { await touch('touchStart', [{ id: 1, ...at }]); await touch('touchEnd', []); });
+          };
+          await tap('Edit');
+          await client.wait("window.apartment.getState().twin.mode === 'edit' && window.apartment.getState().view === '2d'");
+          assert.equal(await client.evaluate("!!document.querySelector('.twin-overlay')"), false);
+          assert.equal((await client.inspect()).render.pointLightsOn, 0);
+          await tap('Live');
+          await client.wait("window.apartment.getState().twin.mode === 'live' && window.apartment.getState().view === 'dollhouse'");
+          assert(await client.evaluate("!!document.querySelector('.twin-overlay')"));
+          await client.view('3d');
+        });
         await check('mood bar applies each mood with its devices and camera', async () => {
           for (const mood of ['Reading', 'Work', 'Evening', 'Movie']) {
             await client.browser('find', 'role', 'button', 'click', '--name', mood);
