@@ -2,7 +2,8 @@
 // only these types and events; change this file on purpose and call it out in the PR. Pure.
 import type { Pose } from './view-mode';
 
-export type Mode = 'live' | 'edit';
+export type Mode = 'live' | 'edit' | 'design';
+export const MODES: Mode[] = ['live', 'edit', 'design'];
 /** A mood id from data/moods.json; moods are data, so this is open. */
 export type MoodId = string;
 
@@ -60,7 +61,7 @@ function patched(id: string, device: Device | undefined, patch: DevicePatch): De
 export function reduceTwin(state: TwinState, event: TwinEvent): TwinState {
   switch (event.type) {
     case 'SET_MODE':
-      if (event.mode !== 'live' && event.mode !== 'edit') throw new Error(`Unknown mode ${event.mode}`);
+      if (!MODES.includes(event.mode)) throw new Error(`Unknown mode ${event.mode}`);
       return { ...state, mode: event.mode };
     case 'SET_DEVICE':
       return { ...state, devices: { ...state.devices, [event.id]: patched(event.id, state.devices[event.id], event.patch) } };

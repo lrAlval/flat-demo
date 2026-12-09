@@ -19,3 +19,4 @@
 **Program**: `data/program.json`, the uses each room must (required) or may (optional) hold for the couple. A use is met by catalogue items that list it.
 **Placement**: one catalogue item in a Design: room id, world [x, z] position, rotation in degrees, optional focal flag.
 **Design check**: `checkDesign` in `src/design-check.ts`. On a 5 cm grid it applies ADR 0006's hard rules (fit, openings, devices, circulation, program) and builds the scorecard. Pieces whose room is gone or no longer holds them are **stale**.
+**Design mode**: the third mode, next to Live and Edit (ADR 0006). It shows the Design gallery, the previewed Design's verdict and scorecard, and a side-by-side compare pane. With the dev server it can also keep, reject, choose, add notes and mix (`src/design-actions.ts`).

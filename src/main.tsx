@@ -6,12 +6,15 @@ import './style.css';
 import { apartment, createApartmentModel } from './apartment-model';
 import { AutomationBridge } from './automation';
 import { checkDesign } from './design-check';
-import { chosenDesign } from './design-files';
-import { DesignScene } from './design-scene';
+import { mixDesigns, setStatus, type MixRecipe } from './design-actions';
+import { designs as bundledDesigns } from './design-files';
+import { DesignPanel } from './design-panel';
+import type { Design, DesignStatus } from './designs';
+import { ComparePane, DesignScene } from './design-scene';
 import { moods } from './moods';
 import { EditPanel } from './edit-panel';
 import { editRefusal, editField, initialEditor, isDirty, reduceEditor } from './editor-state';
-import { saveSpace } from './save-client';
+import { saveDesign, saveSpace } from './save-client';
 import { PlanView, type Tool, type ToolTarget } from './plan-view';
 import { addOpening, addWall, deleteOpening, deleteWall } from './structure-ops';
 import { validateMeasurements } from './validate-measurements';
@@ -45,12 +48,37 @@ function App() {
   const validation = useMemo(() => validateMeasurements(editor.draft), [editor.draft]);
   const model = useMemo(() => createApartmentModel(editor.draft), [editor.draft]), dirty = isDirty(editor);
   const flagged = useMemo(() => new Set(validation.errors.map(f => f.id)), [validation]);
-  const view = viewOf(snapshot), visible = visibility(view, layers), live = twin.mode === 'live';
-  // Live shows the chosen Design; it is re-checked against the draft so edits mark pieces stale, never move them.
-  const stale = useMemo(() => new Set(live && chosenDesign ? checkDesign(chosenDesign, { space: editor.draft }).stale.map(s => s.id) : []), [live, editor.draft]);
+  // Live and Design both show the twin; only Edit swaps it for the plan editor.
+  const view = viewOf(snapshot), visible = visibility(view, layers), live = twin.mode !== 'edit', designing = twin.mode === 'design';
+  const [designs, setDesigns] = useState<Design[]>(bundledDesigns);
+  const chosenDesign = designs.find(d => d.status === 'chosen') ?? null;
+  const [previewId, setPreviewId] = useState(chosenDesign?.id ?? designs[0]?.id ?? null);
+  const [compareId, setCompareId] = useState<string | null>(null);
+  const [designNotice, setDesignNotice] = useState<string | null>(null);
+  // Live shows the chosen Design, Design mode the previewed one. Both are re-checked against the draft,
+  // so structure edits mark pieces stale, never move them.
+  const shown = designing ? designs.find(d => d.id === previewId) ?? null : chosenDesign;
+  const shownCheck = useMemo(() => live && shown ? checkDesign(shown, { space: editor.draft }) : null, [live, shown, editor.draft]);
+  const stale = useMemo(() => new Set(shownCheck?.stale.map(s => s.id)), [shownCheck]);
+  const compared = designing && compareId ? designs.find(d => d.id === compareId) ?? null : null;
+  /** Save changed Designs (dev only), then show them; a failed save changes nothing. */
+  const writeDesigns = async (changed: Design[]) => {
+    try {
+      for (const d of changed) await saveDesign(d);
+      setDesigns(all => [...all.filter(d => !changed.some(c => c.id === d.id)), ...changed]);
+      setDesignNotice(null);
+      return true;
+    } catch (error) { setDesignNotice(`Not saved: ${(error as Error).message}`); return false; }
+  };
+  const changeStatus = (id: string, status: DesignStatus) => void writeDesigns(setStatus(designs, id, status));
+  const mix = async (recipe: MixRecipe) => {
+    const { design, check } = mixDesigns(designs, recipe, editor.draft);
+    if (!check.ok) return setDesignNotice(`Mix refused: ${[...check.rejections.map(r => r.message), ...check.stale.map(s => `${s.id} ${s.reason}`)].slice(0, 3).join('; ')}`);
+    if (await writeDesigns([design])) setPreviewId(design.id);
+  };
   /** A mood with the chosen Design's palette and light level; devices and camera stay the mood's own. */
   const moodEvent = (id: string) => {
-    const event = moods.moodEvent(id), own = chosenDesign?.moods[id];
+    const event = moods.moodEvent(id), own = shown?.moods[id];
     return own && event.type === 'APPLY_MOOD' ? { ...event, palette: own.palette, ambient: own.ambient } : event;
   };
   const select = (selection: typeof editor.selection) => sendEditor({ type: 'SELECT', selection });
@@ -117,9 +145,13 @@ function App() {
       onSelect={next => send({ type: next === '2d' ? 'SELECT_2D' : next === 'dollhouse' ? 'SELECT_DOLLHOUSE' : 'SELECT_3D' })}
       onWalk={() => send({ type: 'ENTER_WALK', overview: captureOverview.current?.() })}
       onLayer={(layer, on) => setLayers(current => ({ ...current, [layer]: on }))}>
-      <EditPanel draft={editor.draft} selection={editor.selection} validation={validation} onSelect={select} onEdit={edit}
-        history={{ canUndo: editor.past.length > 0, canRedo: editor.future.length > 0, dirty, saving,
-          onUndo: () => sendEditor({ type: 'UNDO' }), onRedo: () => sendEditor({ type: 'REDO' }), onSave: () => void save() }} />
+      {designing
+        ? <DesignPanel designs={designs} previewId={previewId} compareId={compareId} check={shownCheck} writable={import.meta.env.DEV} notice={designNotice}
+          onPreview={setPreviewId} onCompare={setCompareId} onStatus={changeStatus} onMix={recipe => void mix(recipe)}
+          onNotes={(id, notes) => void writeDesigns([{ ...designs.find(d => d.id === id)!, notes }])} />
+        : <EditPanel draft={editor.draft} selection={editor.selection} validation={validation} onSelect={select} onEdit={edit}
+          history={{ canUndo: editor.past.length > 0, canRedo: editor.future.length > 0, dirty, saving,
+            onUndo: () => sendEditor({ type: 'UNDO' }), onRedo: () => sendEditor({ type: 'REDO' }), onSave: () => void save() }} />}
     </Sidebar>
     {!live && <section className="plan-pane" aria-label="Plan editor">
       <div className="plan-toolbar"><b>PLAN / EDIT</b>
@@ -130,6 +162,7 @@ function App() {
         onCommit={(draft, from) => sendEditor({ type: 'COMMIT', draft, from })} />
       {editor.notice && <div className="plan-notice" role="alert">{editor.notice}</div>}
     </section>}
+    {compared && <ComparePane design={compared} model={model} />}
     <section className={'viewport' + (!live && !preview ? ' collapsed' : '')} aria-label="Interactive apartment model">
       <div className="view-heading"><span>DPTO 309–2009 · 2209 · 2309 · 2509</span><b>{HEADINGS[view]}</b>{dirty && <b className="unsaved">Unsaved changes</b>}</div>
       <Canvas dpr={[1, 2]} onPointerMissed={() => twin.selected && sendTwin({ type: 'SELECT_DEVICE', id: null })}>
@@ -137,8 +170,8 @@ function App() {
         <CameraRig view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={twin.focus} />
         <ProjectRoomOverlays container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
-        <ApartmentScene model={model} visible={visible} finish={live && chosenDesign ? chosenDesign.palette : null} selected={live ? null : editor.selection} onPick={live ? undefined : select} />
-        {live && chosenDesign && <DesignScene design={chosenDesign} stale={stale} />}
+        <ApartmentScene model={model} visible={visible} finish={live && shown ? shown.palette : null} selected={live ? null : editor.selection} onPick={live ? undefined : select} />
+        {live && shown && <DesignScene design={shown} stale={stale} />}
         {live && <DevicesScene states={twin.devices} blinds={visible.openingFills} onPick={id => sendTwin({ type: 'SELECT_DEVICE', id })} />}
       </Canvas>
       <RoomOverlays container={overlays} labels={visible.layers.labels} dimensions={visible.layers.measurements} />

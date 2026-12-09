@@ -1,4 +1,11 @@
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import type { ApartmentModel } from './apartment-model';
 import { catalogue, type Design, type Placement } from './designs';
+import { MoodLighting } from './devices-scene';
+import { ApartmentScene } from './scene';
+import { DEFAULT_PALETTE } from './twin-contract';
+import { DOLLHOUSE_POSE, visibility } from './view-mode';
 
 type Vec3 = [number, number, number];
 const STALE = '#c0503a', LEG = .04, TOP = .04;
@@ -33,4 +40,18 @@ function Piece({ placement: p, color }: { placement: Placement; color: string })
           : [box('body', [0, h / 2, 0], [w, h, d])];
   // Our rotation turns +x towards +z; three.js turns the other way about +y.
   return <group name={`piece-${p.id}`} position={[p.position[0], 0, p.position[1]]} rotation={[0, -p.rotation * Math.PI / 180, 0]}>{shape}</group>;
+}
+
+/** A second, read-only view of another Design beside the main one, for side-by-side comparison in Design mode. */
+export function ComparePane({ design, model }: { design: Design; model: ApartmentModel }) {
+  const visible = visibility('dollhouse', { ceiling: false, labels: false, measurements: false });
+  return <section className="compare-pane" aria-label={`Compare: ${design.name}`}>
+    <div className="view-heading"><span>COMPARE</span><b>{design.name}</b></div>
+    <Canvas dpr={[1, 2]} camera={{ position: DOLLHOUSE_POSE.position as [number, number, number], fov: 45 }}>
+      <MoodLighting ambient={1} palette={DEFAULT_PALETTE} grid={false} />
+      <ApartmentScene model={model} visible={visible} finish={design.palette} />
+      <DesignScene design={design} stale={new Set()} />
+      <OrbitControls target={DOLLHOUSE_POSE.target as [number, number, number]} makeDefault />
+    </Canvas>
+  </section>;
 }
