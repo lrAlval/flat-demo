@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--glass:rgba(255,255,255,.14);--edge:rgba(255,255,255,.35);--ink:#f6f2ea}
+*{box-sizing:border-box;margin:0}
+body{width:1470px;height:1100px;overflow:hidden;font-family:'DM Mono',monospace;color:var(--ink)}
+.scene{position:absolute;inset:0;background:url(base.png) -330px 0/1800px 1100px}
+.grade,.glow{position:absolute;inset:0;pointer-events:none}
+.grade{mix-blend-mode:multiply}
+.glow{mix-blend-mode:screen}
+.panel{position:absolute;background:var(--glass);border:1px solid var(--edge);border-radius:22px;backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 20px 60px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.4)}
+.top{left:36px;top:32px;padding:18px 24px;display:flex;gap:28px;align-items:center}
+.top h1{font:300 34px 'Fraunces',serif;letter-spacing:-.5px}
+.top small{display:block;font-size:11px;letter-spacing:2px;opacity:.75;margin-top:4px}
+.toggle{display:flex;border-radius:999px;background:rgba(0,0,0,.18);padding:4px;font-size:12px;letter-spacing:1.5px}
+.toggle b{padding:8px 16px;border-radius:999px;font-weight:500}
+.toggle b.on{background:rgba(255,255,255,.85);color:#1d2a26}
+.moods{left:50%;bottom:36px;transform:translateX(-50%);display:flex;gap:6px;padding:8px}
+.moods span{padding:14px 26px;border-radius:16px;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.75}
+.moods span.on{background:rgba(255,255,255,.88);color:#1d2a26;opacity:1;font-weight:500}
+.card{right:36px;top:32px;width:300px;padding:22px}
+.card h2{font:500 22px 'Fraunces',serif;margin-bottom:2px}
+.card .room{font-size:11px;letter-spacing:2px;opacity:.7;text-transform:uppercase}
+.row{display:flex;justify-content:space-between;font-size:13px;margin-top:16px}
+.bar{height:6px;border-radius:6px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.devices{right:36px;bottom:36px;width:300px;padding:16px 22px;font-size:12px;line-height:2.1;letter-spacing:.5px}
+.devices em{font-style:normal;float:right;opacity:.8}
+.mood-name{position:absolute;left:40px;bottom:110px;font:300 96px 'Fraunces',serif;letter-spacing:-3px;opacity:.9}
+.mood-name small{display:block;font:400 12px 'DM Mono';letter-spacing:3px;opacity:.75;margin-left:6px}
+</style></head><body>
+<div class="scene"></div><div class="grade" id="grade"></div><div class="glow" id="glow"></div>
+<div class="panel top"><div><h1>Apartment 09</h1><small>DOLLHOUSE · LIVE</small></div><div class="toggle"><b class="on">LIVE</b><b>EDIT</b></div></div>
+<div class="panel card" id="card"></div>
+<div class="panel devices" id="devices"></div>
+<div class="panel moods" id="moods"></div>
+<div class="mood-name" id="moodname"></div>
+<script>
+const M={
+ reading:{grade:'radial-gradient(circle at 490px 560px,#fff 0,#e9c9a0 18%,#5a3f2b 55%,#2a1d16 100%)',
+  glow:'radial-gradient(circle at 520px 560px,rgba(255,190,110,.75),transparent 260px),radial-gradient(circle at 840px 290px,rgba(255,170,90,.18),transparent 220px)',
+  sub:'2700 K · one warm pool',card:['Bedside lamp','Main bedroom',[['Brightness',35],['Warmth 2700 K',85]]],
+  dev:[['Bedside lamp','35%'],['Living lights','10%'],['Speaker','paused'],['TV','off'],['Blinds','half']]},
+ work:{grade:'linear-gradient(160deg,#fbfdff,#d7e2ea 60%,#b9c8d4)',
+  glow:'radial-gradient(circle at 450px 420px,rgba(230,244,255,.55),transparent 360px),radial-gradient(circle at 840px 290px,rgba(235,245,255,.45),transparent 330px)',
+  sub:'5000 K · daylight, blinds open',card:['Living lights','Living / dining',[['Brightness',90],['Warmth 5000 K',30]]],
+  dev:[['Living lights','90%'],['Bedroom lights','70%'],['Speaker','focus · 20%'],['TV','off'],['Blinds','open']]},
+ movie:{grade:'radial-gradient(circle at 1000px 270px,#9fb8ff 0,#33406e 25%,#12162b 60%,#07080f 100%)',
+  glow:'radial-gradient(ellipse 220px 140px at 1000px 280px,rgba(120,160,255,.7),transparent),radial-gradient(circle at 970px 620px,rgba(255,150,80,.18),transparent 120px)',
+  sub:'TV on · lights 5%',card:['Speaker','Living / dining',[['Volume',62],['Bass',70]]],
+  dev:[['TV','on'],['Living lights','5%'],['Speaker','playing · 62%'],['Kitchen strip','2%'],['Blinds','closed']]},
+ evening:{grade:'linear-gradient(170deg,#f3c6a8 0%,#b9787e 45%,#4b3653 100%)',
+  glow:'radial-gradient(circle at 840px 290px,rgba(255,180,120,.45),transparent 300px),radial-gradient(circle at 970px 610px,rgba(255,200,140,.4),transparent 160px),radial-gradient(circle at 490px 560px,rgba(255,170,110,.25),transparent 220px)',
+  sub:'2400 K · dusk, lamps low',card:['Living lights','Living / dining',[['Brightness',40],['Warmth 2400 K',95]]],
+  dev:[['Living lights','40%'],['Kitchen strip','30%'],['Speaker','playing · 25%'],['TV','off'],['Blinds','half']]}};
+const k=location.hash.slice(1)||'reading',m=M[k];
+if(k=='work'){document.body.style.setProperty('--ink','#1d2a26');document.body.style.setProperty('--glass','rgba(255,255,255,.55)')}
+grade.style.background=m.grade;glow.style.background=m.glow;
+moods.innerHTML=Object.keys(M).map(x=>`<span class=${x==k?'on':''}>${x}</span>`).join('');
+card.innerHTML=`<div class=room>${m.card[1]}</div><h2>${m.card[0]}</h2>`+m.card[2].map(([l,v])=>`<div class=row><span>${l}</span><span>${v}%</span></div><div class=bar><i style="width:${v}%"></i></div>`).join('');
+devices.innerHTML=m.dev.map(([a,b])=>`<div>${a}<em>${b}</em></div>`).join('');
+moodname.innerHTML=`<small>${m.sub}</small>${k}`;
+</script></body></html>
