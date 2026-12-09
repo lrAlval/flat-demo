@@ -132,7 +132,8 @@
         1.42,
         1.2
       ],
-      "rotation": 270
+      "rotation": 270,
+      "focal": true
     },
     {
       "id": "table",
