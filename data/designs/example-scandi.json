@@ -1,0 +1,26 @@
+{
+  "id": "example-scandi",
+  "name": "Example: light Scandinavian",
+  "status": "proposed",
+  "style": "scandinavian",
+  "notes": "Hand-written schema example (#56), not yet fit-checked (#57). Focal point: the TV wall in living, the bed wall in the bedroom. Small-space moves: light reflective palette, an extending table, a storage bed, desks on opposite walls.",
+  "palette": { "dominant": "#eeeae2", "secondary": "#c9b79c", "accent": "#3f6e73", "floor": "#d8c3a2", "walls": "#f4f1ea" },
+  "moods": {
+    "reading": { "palette": { "sky": "#2b2019", "fill": "#ffcf9a" }, "ambient": 0.4 },
+    "work": { "palette": { "sky": "#e6ebee", "fill": "#f6f8ff" }, "ambient": 1 },
+    "evening": { "palette": { "sky": "#30241e", "fill": "#ffc38a" }, "ambient": 0.5 },
+    "movie": { "palette": { "sky": "#111418", "fill": "#7d8fb0" }, "ambient": 0.15 }
+  },
+  "placements": [
+    { "id": "desk-west", "item": "desk-100", "room": "living", "position": [2.25, 1.9], "rotation": 90, "focal": false },
+    { "id": "chair-west", "item": "desk-chair", "room": "living", "position": [2.85, 1.9], "rotation": 270 },
+    { "id": "desk-east", "item": "desk-100", "room": "living", "position": [6.72, 1.8], "rotation": 270 },
+    { "id": "chair-east", "item": "desk-chair", "room": "living", "position": [6.12, 1.8], "rotation": 90 },
+    { "id": "sofa", "item": "sofa-2", "room": "living", "position": [4.4, 2.4], "rotation": 180 },
+    { "id": "table", "item": "table-extending", "room": "living", "position": [4.4, 0.95], "rotation": 0 },
+    { "id": "tv-stand", "item": "sideboard", "room": "living", "position": [4.4, 0.2], "rotation": 0, "focal": true },
+    { "id": "bed", "item": "bed-double-140-storage", "room": "bedroom", "position": [1.0, 4.5], "rotation": 90, "focal": true },
+    { "id": "wardrobe", "item": "wardrobe-120", "room": "bedroom", "position": [2.9, 5.56], "rotation": 180 },
+    { "id": "balcony-table", "item": "balcony-fold-table", "room": "balcony", "position": [1.55, 1.2], "rotation": 90 }
+  ]
+}

@@ -1,0 +1,81 @@
+import catalogueRaw from '../data/furniture.json' with { type: 'json' };
+import programRaw from '../data/program.json' with { type: 'json' };
+import { apartment, type Measurements } from './apartment-model.ts';
+import { moods } from './moods.ts';
+import type { Palette } from './twin-contract.ts';
+
+// Designs (ADR 0006): furniture catalogue, room program and Design files. Parsers are pure and fail loudly;
+// whether a Design fits the Space is the checker's job (#57).
+export type FurnitureItem = { id: string; name: string; size: [number, number, number]; tags: string[]; uses: string[]; deployedDepth?: number };
+export type Requirement = { use: string; count: number; rule?: string };
+export type Program = Record<string, { required: Requirement[]; optional: Requirement[]; rule?: string }>;
+export type DesignStatus = 'proposed' | 'kept' | 'rejected' | 'chosen';
+export type Placement = { id: string; item: string; room: string; position: [number, number]; rotation: number; focal?: boolean };
+export type Design = {
+  id: string; name: string; status: DesignStatus; style: string; notes: string;
+  palette: { dominant: string; secondary: string; accent: string; floor: string; walls: string };
+  moods: Record<string, { palette: Palette; ambient: number }>;
+  placements: Placement[];
+};
+
+const TAGS = new Set(['multifunctional', 'storage', 'fold-away']), STATUSES = new Set(['proposed', 'kept', 'rejected', 'chosen']);
+const HEX = /^#[0-9a-f]{6}$/i;
+const positive = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+
+export function createCatalogue(items: FurnitureItem[]) {
+  const byId = new Map<string, FurnitureItem>();
+  for (const item of items) {
+    if (byId.has(item.id)) throw new Error(`Furniture ${item.id}: duplicate id`);
+    if (item.size?.length !== 3 || !item.size.every(positive)) throw new Error(`Furniture ${item.id}: size must be three positive metres`);
+    const tag = item.tags.find(t => !TAGS.has(t));
+    if (tag) throw new Error(`Furniture ${item.id}: unknown tag ${tag}`);
+    if (!item.uses.length) throw new Error(`Furniture ${item.id}: needs at least one use`);
+    byId.set(item.id, item);
+  }
+  const item = (id: string) => byId.get(id) ?? (() => { throw new Error(`No furniture ${id}`); })();
+  return { items, item };
+}
+export type Catalogue = ReturnType<typeof createCatalogue>;
+
+/** The program, checked against the Space's rooms and the uses the catalogue can meet. */
+export function createProgram(program: Program, catalogue: Catalogue, space: Measurements = apartment.measurements) {
+  const uses = new Set(catalogue.items.flatMap(i => i.uses));
+  for (const [room, spec] of Object.entries(program)) {
+    if (!space.rooms.some(r => r.id === room)) throw new Error(`Program: unknown room ${room}`);
+    for (const r of [...spec.required, ...spec.optional]) {
+      if (!uses.has(r.use)) throw new Error(`Program ${room}: no furniture provides ${r.use}`);
+      if (!(Number.isInteger(r.count) && r.count > 0)) throw new Error(`Program ${room}: ${r.use} count must be a positive integer`);
+    }
+  }
+  return program;
+}
+
+/**
+ * A Design file, checked for shape: known items, colours, statuses, a palette for every mood, numeric placements.
+ * Rooms are not checked here: a Design whose room was removed in the editor is stale (#57), not malformed.
+ */
+export function parseDesign(raw: unknown, catalogue: Catalogue, moodIds = moods.records.map(m => m.id)): Design {
+  const d = raw as Design, where = `Design ${d?.id ?? '(no id)'}`;
+  if (!d?.id || !/^[a-z0-9-]+$/.test(d.id)) throw new Error(`${where}: id must be lowercase letters, digits and dashes`);
+  if (!STATUSES.has(d.status)) throw new Error(`${where}: unknown status ${d.status}`);
+  for (const [key, value] of Object.entries(d.palette ?? {})) if (!HEX.test(value)) throw new Error(`${where}: palette ${key} must be #rrggbb`);
+  for (const key of ['dominant', 'secondary', 'accent', 'floor', 'walls'] as const) if (!d.palette?.[key]) throw new Error(`${where}: palette needs ${key}`);
+  for (const mood of moodIds) {
+    const m = d.moods?.[mood];
+    if (!m) throw new Error(`${where}: no palette for mood ${mood}`);
+    if (!HEX.test(m.palette?.sky) || !HEX.test(m.palette?.fill)) throw new Error(`${where}: mood ${mood} palette must be #rrggbb sky and fill`);
+    if (!(m.ambient >= 0 && m.ambient <= 1)) throw new Error(`${where}: mood ${mood} ambient must be 0-1`);
+  }
+  const ids = new Set<string>();
+  for (const p of d.placements ?? []) {
+    if (ids.has(p.id)) throw new Error(`${where}: duplicate placement ${p.id}`);
+    ids.add(p.id);
+    catalogue.item(p.item);
+    if (p.position?.length !== 2 || !p.position.every(Number.isFinite) || !Number.isFinite(p.rotation))
+      throw new Error(`${where}: placement ${p.id} needs a numeric [x, z] position and rotation`);
+  }
+  return d;
+}
+
+export const catalogue = createCatalogue(catalogueRaw.items as unknown as FurnitureItem[]); // JSON tuples widen; createCatalogue checks.
+export const program = createProgram(programRaw.rooms as Program, catalogue);

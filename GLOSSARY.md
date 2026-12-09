@@ -14,3 +14,7 @@
 **Selection**: at most one vertex, wall, opening, room or soffit, picked on the plan in ADR 0002's hover priority; Esc clears it.
 **Structure operation**: a pure edit from `src/structure-ops.ts` (add or delete a wall, door or window). It throws a message for edits ADR 0003 forbids; the editor also refuses results that add validation errors.
 **Room split / merge**: a wall drawn vertex to vertex inside a room splits it into two authored rooms; deleting a wall shared by two rooms merges them.
+**Design**: a proposed interior in `data/designs/<id>.json` (ADR 0006). It has placements, a palette, a palette and ambient level per mood, a status (`proposed`, `kept`, `rejected` or `chosen`) and notes.
+**Furniture catalogue**: `data/furniture.json`, generic real-size pieces with tags (`multifunctional`, `storage`, `fold-away`) and the uses they meet. Designs place only catalogue items.
+**Program**: `data/program.json`, the uses each room must (required) or may (optional) hold for the couple. A use is met by catalogue items that list it.
+**Placement**: one catalogue item in a Design: room id, world [x, z] position, rotation in degrees, optional focal flag.
