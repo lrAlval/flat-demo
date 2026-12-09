@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useReducer, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import { useMachine } from '@xstate/react';
@@ -8,6 +8,7 @@ import { CameraRig, type CaptureOverview } from './camera-rig';
 import { RoomOverlays, ProjectRoomOverlays } from './room-overlays';
 import { ApartmentScene } from './scene';
 import { Sidebar } from './sidebar';
+import { initialTwin, reduceTwin } from './twin-contract';
 import { viewMachine, viewOf, visibility, type Layers } from './view-mode';
 import { newWalkInput, WalkPanel } from './walkthrough';
 
@@ -18,6 +19,7 @@ function App() {
   const input = useRef(newWalkInput());
   const captureOverview = useRef<CaptureOverview>(null);
   const [snapshot, send] = useMachine(viewMachine);
+  const [twin, sendTwin] = useReducer(reduceTwin, undefined, () => initialTwin());
   const [layers, setLayers] = useState<Layers>({ ceiling: false, labels: true, measurements: false });
   const view = viewOf(snapshot), visible = visibility(view, layers);
   return <main className={view === 'walk' ? 'walking' : undefined}>
@@ -33,7 +35,7 @@ function App() {
         <directionalLight position={[2, 10, 4]} intensity={2} />
         <CameraRig view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} />
         <ProjectRoomOverlays container={overlays} plan={view === '2d'} />
-        <AutomationBridge view={view} layers={visible.layers} />
+        <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
         <ApartmentScene visible={visible} />
         {visible.grid && <gridHelper args={[20, 20, '#d4d6cf', '#e1e2dc']} position={[4, -.05, 3]} />}
       </Canvas>
