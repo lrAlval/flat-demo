@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { apartment, polygonArea, polygonContains } from '../src/apartment-model.ts';
+import { devices } from '../src/devices.ts'; // throws naming the first invalid device
 const d=apartment.measurements,p=apartment.point;
 const area=poly=>polygonArea(apartment.polygon(poly));
 function intersect(a,b,c,e){let cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);return cross(a,b,c)*cross(a,b,e)<-1e-9&&cross(c,e,a)*cross(c,e,b)<-1e-9}
@@ -30,4 +31,4 @@ assert(['living','bedroom','bathroom','balcony'].every(r=>reached.has(r)));
 // Kitchen shares its full open north edge with the living room.
 assert(d.rooms.find(r=>r.id==='kitchen').polygon.includes('U'));
 const gross=area(d.perimeter),sum=d.rooms.reduce((s,r)=>s+area(r.polygon),0);assert(Math.abs(sum-gross)<1e-6,'Room polygons must partition perimeter');assert(Math.abs(gross-41.64)/41.64<.2,'Trace area differs by over 20%');
-console.log(JSON.stringify({perimeterArea:gross,roomAreaSum:sum,printedArea:41.64,differencePercent:100*(gross/41.64-1),rooms:d.rooms.map(r=>({id:r.id,area:area(r.polygon)}))},null,2));
+console.log(JSON.stringify({devices:devices.records.length,perimeterArea:gross,roomAreaSum:sum,printedArea:41.64,differencePercent:100*(gross/41.64-1),rooms:d.rooms.map(r=>({id:r.id,area:area(r.polygon)}))},null,2));

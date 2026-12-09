@@ -4,6 +4,8 @@ import { Canvas } from '@react-three/fiber';
 import { useMachine } from '@xstate/react';
 import './style.css';
 import { AutomationBridge } from './automation';
+import { devices } from './devices';
+import { DevicesScene } from './devices-scene';
 import { CameraRig, type CaptureOverview } from './camera-rig';
 import { RoomOverlays, ProjectRoomOverlays } from './room-overlays';
 import { ApartmentScene } from './scene';
@@ -19,7 +21,7 @@ function App() {
   const input = useRef(newWalkInput());
   const captureOverview = useRef<CaptureOverview>(null);
   const [snapshot, send] = useMachine(viewMachine);
-  const [twin, sendTwin] = useReducer(reduceTwin, undefined, () => initialTwin());
+  const [twin, sendTwin] = useReducer(reduceTwin, undefined, () => initialTwin(devices.states));
   const [layers, setLayers] = useState<Layers>({ ceiling: false, labels: true, measurements: false });
   const view = viewOf(snapshot), visible = visibility(view, layers);
   return <main className={view === 'walk' ? 'walking' : undefined}>
@@ -37,6 +39,7 @@ function App() {
         <ProjectRoomOverlays container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
         <ApartmentScene visible={visible} />
+        <DevicesScene states={twin.devices} />
         {visible.grid && <gridHelper args={[20, 20, '#d4d6cf', '#e1e2dc']} position={[4, -.05, 3]} />}
       </Canvas>
       <RoomOverlays container={overlays} labels={visible.layers.labels} dimensions={visible.layers.measurements} />

@@ -98,6 +98,19 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");
         });
+        await check('simulated devices render and follow their state', async () => {
+          const lit = (await client.inspect()).render.pointLightsOn;
+          const set = (id, patch) => client.evaluate(`window.apartment.send(${JSON.stringify({ type: 'SET_DEVICE', id, patch })})`);
+          await set('living-light', { on: false });
+          await client.wait(`window.apartment.getState().render.pointLightsOn === ${lit - 1}`);
+          await set('bedroom-blinds', { open: false });
+          await client.wait(`window.apartment.getState().render.pointLightsOn === ${lit - 3}`);
+          const dark = await client.inspect();
+          assert.equal(dark.twin.devices['living-light'].on, false);
+          await capture('devices-off');
+          await set('living-light', { on: true }); await set('bedroom-blinds', { open: true });
+          await client.wait(`window.apartment.getState().render.pointLightsOn === ${lit}`);
+        });
         await client.browser('scrollintoview', 'canvas');
         const bounds = await client.evaluate('(() => { const r = document.querySelector("canvas").getBoundingClientRect(); return {x:r.x,y:r.y,width:r.width,height:r.height}; })()');
         const x = bounds.x + bounds.width * 0.65, y = bounds.y + bounds.height * 0.55;

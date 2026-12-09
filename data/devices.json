@@ -1,0 +1,13 @@
+{
+  "note": "Simulated smart-home devices for the twin (#25). Positions are owner-directed estimates, not drawing-verified; blinds take their geometry from the openings they cover.",
+  "devices": [
+    { "id": "living-light", "kind": "light", "room": "living", "position": [4.4, 2.14, 1.8], "status": "estimated", "state": { "on": true, "brightness": 0.8, "kelvin": 3000 } },
+    { "id": "bedroom-light", "kind": "light", "room": "bedroom", "position": [1.9, 2.1, 4.4], "status": "estimated", "state": { "on": true, "brightness": 0.8, "kelvin": 3000 } },
+    { "id": "bathroom-light", "kind": "light", "room": "bathroom", "position": [4.65, 2.12, 4.9], "status": "estimated", "state": { "on": false, "brightness": 1, "kelvin": 4000 } },
+    { "id": "kitchen-light", "kind": "light", "room": "kitchen", "position": [6.3, 2.13, 4.3], "status": "estimated", "state": { "on": true, "brightness": 0.8, "kelvin": 3500 } },
+    { "id": "balcony-light", "kind": "light", "room": "balcony", "position": [1.55, 1.8, 1.5], "status": "estimated", "state": { "on": false, "brightness": 0.6, "kelvin": 2700 } },
+    { "id": "living-speaker", "kind": "speaker", "room": "living", "position": [5.6, 0.15, 0.35], "status": "estimated", "state": { "playing": false, "volume": 0.3 } },
+    { "id": "living-tv", "kind": "tv", "room": "living", "position": [4.4, 1.1, 0.12], "status": "estimated", "state": { "on": false } },
+    { "id": "bedroom-blinds", "kind": "blinds", "room": "bedroom", "openings": ["bedroom-window", "bedroom-window-exterior"], "status": "estimated", "state": { "open": true } }
+  ]
+}
