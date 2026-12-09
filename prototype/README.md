@@ -8,6 +8,4 @@ Throwaway UX prototypes that answer `wayfinder:prototype` issues before a decisi
 - Keep the review screenshots in `prototype/<name>/screenshots/` and link them from the PR and the issue.
 - When the decision is recorded, delete the folder or promote what survives into `src/` with tests.
 
-| Prototype | Issue |
-|---|---|
-| [plan-editor](plan-editor/) | #12 Plan editor UX |
+No prototypes are open. The plan editor prototype (#12) was promoted into `src/` and removed in #46.

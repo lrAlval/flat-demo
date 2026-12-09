@@ -126,7 +126,7 @@ function App() {
         <CameraRig view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={twin.focus} />
         <ProjectRoomOverlays container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
-        <ApartmentScene model={model} visible={visible} selected={live ? null : editor.selection} />
+        <ApartmentScene model={model} visible={visible} selected={live ? null : editor.selection} onPick={live ? undefined : select} />
         {live && <DevicesScene states={twin.devices} blinds={visible.openingFills} onPick={id => sendTwin({ type: 'SELECT_DEVICE', id })} />}
       </Canvas>
       <RoomOverlays container={overlays} labels={visible.layers.labels} dimensions={visible.layers.measurements} />

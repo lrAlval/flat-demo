@@ -2,7 +2,8 @@ import { createContext, useContext, useMemo } from 'react';
 import { Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { apartment, type ApartmentModel, type Opening, type Soffit, type Wall } from './apartment-model';
-import type { Selection } from './editor-state';
+import type { ThreeEvent } from '@react-three/fiber';
+import type { ItemKind, Selection } from './editor-state';
 import type { visibility } from './view-mode';
 
 type Vec3 = [number, number, number];
@@ -12,19 +13,28 @@ const Model = createContext<ApartmentModel>(apartment);
 const FRAME_COLOR = '#608e99', SELECTED = '#2c6fd6';
 
 /** The Apartment model drawn as meshes, filtered by what the current view mode shows. */
-export function ApartmentScene({ model = apartment, ...props }: { model?: ApartmentModel; visible: ReturnType<typeof visibility>; selected?: Selection }) {
+type Pick = ((selection: Selection) => void) | undefined;
+
+/** In Edit, a click (not an orbit drag) on a wall, soffit or room floor selects it. */
+const picker = (onPick: Pick, kind: ItemKind, id: string) => onPick && ((e: ThreeEvent<MouseEvent>) => {
+  if (e.delta > 6) return;
+  e.stopPropagation();
+  onPick({ kind, id });
+});
+
+export function ApartmentScene({ model = apartment, ...props }: { model?: ApartmentModel; visible: ReturnType<typeof visibility>; selected?: Selection; onPick?: Pick }) {
   return <Model.Provider value={model}><Structure {...props} /></Model.Provider>;
 }
 
-function Structure({ visible, selected = null }: { visible: ReturnType<typeof visibility>; selected?: Selection }) {
+function Structure({ visible, selected = null, onPick }: { visible: ReturnType<typeof visibility>; selected?: Selection; onPick?: Pick }) {
   const apartment = useContext(Model), data = apartment.measurements;
   const is = (kind: string, id: string) => selected?.kind === kind && selected.id === id;
   const outline = apartment.polygon([...data.perimeter, data.perimeter[0]]).map(([x, z]): Vec3 => [x, .015, z]);
   return <group>
-    {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={is('room', room.id) ? SELECTED : room.color} />)}
-    {data.walls.map(wall => <WallMesh key={wall.id} wall={wall} top={visible.wallTop} fills={visible.openingFills} selected={is('wall', wall.id)} />)}
+    {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={is('room', room.id) ? SELECTED : room.color} onClick={picker(onPick, 'room', room.id)} />)}
+    {data.walls.map(wall => <WallMesh key={wall.id} wall={wall} top={visible.wallTop} fills={visible.openingFills} selected={is('wall', wall.id)} onClick={picker(onPick, 'wall', wall.id)} />)}
     {visible.interior && data.fixtures.map(fixture => <Fixture key={fixture.id} fixture={fixture} />)}
-    {visible.soffits && <group name="soffits">{data.soffits.map(soffit => <SoffitMesh key={soffit.id} soffit={soffit} selected={is('soffit', soffit.id)} />)}</group>}
+    {visible.soffits && <group name="soffits">{data.soffits.map(soffit => <group key={soffit.id} onClick={picker(onPick, 'soffit', soffit.id)}><SoffitMesh soffit={soffit} selected={is('soffit', soffit.id)} /></group>)}</group>}
     {visible.ceilingMesh && <group name="ceiling">
       {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} y={room.ceiling.height} color="#faf7ef" />)}
     </group>}
@@ -41,7 +51,7 @@ function Box({ position, size, color }: { position: number[]; size: number[]; co
   </mesh>;
 }
 
-function Slab({ polygon, y = 0, color }: { polygon: string[]; y?: number; color: string }) {
+function Slab({ polygon, y = 0, color, onClick }: { polygon: string[]; y?: number; color: string; onClick?: (e: ThreeEvent<MouseEvent>) => void }) {
   const apartment = useContext(Model);
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
@@ -49,7 +59,7 @@ function Slab({ polygon, y = 0, color }: { polygon: string[]; y?: number; color:
     shape.closePath();
     return new THREE.ShapeGeometry(shape);
   }, [polygon, apartment]);
-  return <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]}>
+  return <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} onClick={onClick}>
     <meshStandardMaterial color={color} side={THREE.DoubleSide} />
   </mesh>;
 }
@@ -91,14 +101,14 @@ function Fixture({ fixture }: { fixture: ApartmentModel['measurements']['fixture
 }
 
 /** A wall in its own frame: x runs along the wall from vertex a, y is up. */
-function WallMesh({ wall, top: cut, fills, selected }: { wall: Wall; top: number | null; fills: boolean; selected: boolean }) {
+function WallMesh({ wall, top: cut, fills, selected, onClick }: { wall: Wall; top: number | null; fills: boolean; selected: boolean; onClick?: (e: ThreeEvent<MouseEvent>) => void }) {
   const apartment = useContext(Model), axis = apartment.wallAxis(wall);
   const top = cut ?? wall.height;
   const color = selected ? SELECTED : wall.id.startsWith('exterior') ? '#e7e3db' : '#f6f2eb';
   const block = (key: string, start: number, end: number, bottom: number, height: number) =>
     end - start < .001 || height - bottom < .001 ? null
       : <Box key={key} position={[(start + end) / 2, (height + bottom) / 2, 0]} size={[end - start, height - bottom, wall.thickness]} color={color} />;
-  return <group position={[axis.a[0], 0, axis.a[1]]} rotation={[0, -axis.angle, 0]}>
+  return <group name={`wall-${wall.id}`} position={[axis.a[0], 0, axis.a[1]]} rotation={[0, -axis.angle, 0]} onClick={onClick}>
     {apartment.wallRuns(wall).map(run => block('run' + run.start, run.start, run.end, 0, top))}
     {apartment.openingsOf(wall).map(o => <group key={o.id}>
       {block('below', o.offset, o.offset + o.width, 0, Math.min(top, o.sill))}
