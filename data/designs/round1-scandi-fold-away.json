@@ -1,0 +1,168 @@
+{
+  "id": "round1-scandi-fold-away",
+  "name": "Scandinavian: fold-away desks by the glazing",
+  "status": "proposed",
+  "style": "scandinavian",
+  "notes": "Round 1, strategy C. Two fold-down desks sit on the west glazing; folded up after work, they leave the room free for the sofa and guests. The sofa faces the north wall. A drop-leaf table with two folding chairs on the east wall is the dining zone. Small-space moves: fold-away desks and table, a cool white and pale-oak palette that reflects light, a terracotta accent on the sofa, nothing tall in the middle of the room.",
+  "palette": {
+    "dominant": "#f3f4f2",
+    "secondary": "#b8bcb8",
+    "accent": "#c26a4a",
+    "floor": "#d9c9ae",
+    "walls": "#f3f4f2"
+  },
+  "moods": {
+    "reading": {
+      "palette": {
+        "sky": "#251e1a",
+        "fill": "#ffd2a1"
+      },
+      "ambient": 0.35
+    },
+    "work": {
+      "palette": {
+        "sky": "#e9eef0",
+        "fill": "#f4f9ff"
+      },
+      "ambient": 1
+    },
+    "evening": {
+      "palette": {
+        "sky": "#2a221e",
+        "fill": "#ffc48e"
+      },
+      "ambient": 0.45
+    },
+    "movie": {
+      "palette": {
+        "sky": "#101317",
+        "fill": "#7a8aa8"
+      },
+      "ambient": 0.12
+    }
+  },
+  "placements": [
+    {
+      "id": "desk-1",
+      "item": "desk-wall-fold",
+      "room": "living",
+      "position": [
+        2.3,
+        0.6
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "chair-1",
+      "item": "desk-chair",
+      "room": "living",
+      "position": [
+        2.86,
+        0.6
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "desk-2",
+      "item": "desk-wall-fold",
+      "room": "living",
+      "position": [
+        2.3,
+        1.58
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "chair-2",
+      "item": "desk-chair",
+      "room": "living",
+      "position": [
+        2.86,
+        1.58
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "sofa",
+      "item": "sofa-2",
+      "room": "living",
+      "position": [
+        4.6,
+        1.65
+      ],
+      "rotation": 180,
+      "focal": true
+    },
+    {
+      "id": "bed",
+      "item": "bed-double-140-storage",
+      "room": "bedroom",
+      "position": [
+        1.07,
+        4.45
+      ],
+      "rotation": 270,
+      "focal": true
+    },
+    {
+      "id": "bedside-1",
+      "item": "nightstand-wall",
+      "room": "bedroom",
+      "position": [
+        0.21,
+        3.6
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "wardrobe",
+      "item": "wardrobe-120",
+      "room": "bedroom",
+      "position": [
+        3.35,
+        5.47
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "balcony-table",
+      "item": "balcony-fold-table",
+      "room": "balcony",
+      "position": [
+        1.42,
+        1.2
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "table",
+      "item": "table-drop-leaf",
+      "room": "living",
+      "position": [
+        6.74,
+        1.2
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "dining-chair",
+      "item": "folding-chair",
+      "room": "living",
+      "position": [
+        6.3,
+        0.95
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "dining-chair-2",
+      "item": "folding-chair",
+      "room": "living",
+      "position": [
+        6.3,
+        1.45
+      ],
+      "rotation": 270
+    }
+  ]
+}

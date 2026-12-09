@@ -7,3 +7,4 @@
 - Validate with `npm run test:cli`, `npm run validate`, `npm run build`, then `npm run apartment -- test` (requires `npx agent-browser install` once). CI uses the same smoke command.
 - Inspect `test-results/browser/report.json` and its PNGs. A blocked browser launch is a failed/unverified browser run, never a passing test. Keep infrastructure minimal; there is no backend.
 - Every change to `src/` or `scripts/` gets a CUPID check before finishing: run the `cupid` skill (`.claude/skills/cupid/SKILL.md`). A project Stop hook enforces this once per distinct diff.
+- Design proposals (ADR 0006): follow `.claude/skills/design-round/SKILL.md`; `npm run designs -- check` must pass for every file in `data/designs/`.
