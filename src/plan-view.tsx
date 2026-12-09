@@ -10,9 +10,10 @@ type Drag = { ids: string[]; start: Measurements; origin: XZ; snapTo: string | n
  * vertex handles over openings over walls over soffits over room floors.
  * Vertices and walls drag on the 1 cm grid; a move that breaks the Space snaps back (ADR 0003).
  */
-export function PlanView({ draft, selection, flagged, onSelect, onDraft }: {
+export function PlanView({ draft, selection, flagged, onSelect, onDraft, onCommit }: {
   draft: Measurements; selection: Selection; flagged: Set<string>;
   onSelect(selection: Selection): void; onDraft(draft: Measurements, notice?: string): void;
+  onCommit(draft: Measurements, from: Measurements): void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -46,6 +47,7 @@ export function PlanView({ draft, selection, flagged, onSelect, onDraft }: {
   const drop = () => {
     if (!drag) return;
     if (drag.refused) onDraft(drag.start, `Move refused: ${drag.refused}`);
+    else if (draft !== drag.start) onCommit(draft, drag.start);
     setDrag(null);
   };
   const moving = drag ? draft.walls.filter(w => drag.ids.includes(w.a) || drag.ids.includes(w.b)) : [];

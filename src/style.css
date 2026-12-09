@@ -65,3 +65,8 @@ main.editing .viewport.collapsed{display:none}
 .plan-view.refused .dimension{fill:#c0503a}
 .plan-notice{position:absolute;left:50%;top:52px;transform:translateX(-50%);background:#8f3524;color:#fff;padding:8px 14px;border-radius:6px;font-size:12px;max-width:80%}
 .view-heading .unsaved{background:#c79a2e;color:#fff}
+.status-strip{align-items:center}
+.status-strip button{flex:0;padding:5px 9px;background:#fff;font-size:12px}
+.status-strip button:first-of-type{margin-left:auto}
+.status-strip .save{background:#304f43;color:#fff;padding:5px 14px}
+.status-strip button:disabled{opacity:.4;cursor:default}
