@@ -3,10 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import { useMachine } from '@xstate/react';
 import './style.css';
-import { apartment } from './apartment-model';
+import { apartment, createApartmentModel } from './apartment-model';
 import { AutomationBridge } from './automation';
 import { EditPanel } from './edit-panel';
-import { initialEditor, reduceEditor } from './editor-state';
+import { initialEditor, isDirty, reduceEditor } from './editor-state';
 import { PlanView } from './plan-view';
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
@@ -32,6 +32,7 @@ function App() {
   const [editor, sendEditor] = useReducer(reduceEditor, apartment.measurements, initialEditor);
   const [preview, setPreview] = useState(true);
   const validation = useMemo(() => validateMeasurements(editor.draft), [editor.draft]);
+  const model = useMemo(() => createApartmentModel(editor.draft), [editor.draft]), dirty = isDirty(editor);
   const flagged = useMemo(() => new Set(validation.errors.map(f => f.id)), [validation]);
   const view = viewOf(snapshot), visible = visibility(view, layers), live = twin.mode === 'live';
   const select = (selection: typeof editor.selection) => sendEditor({ type: 'SELECT', selection });
@@ -52,16 +53,18 @@ function App() {
     </Sidebar>
     {!live && <section className="plan-pane" aria-label="Plan editor">
       <div className="plan-toolbar"><b>PLAN / EDIT</b><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
-      <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select} />
+      <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select}
+        onDraft={(draft, notice) => sendEditor({ type: 'SET_DRAFT', draft, notice })} />
+      {editor.notice && <div className="plan-notice" role="alert">{editor.notice}</div>}
     </section>}
     <section className={'viewport' + (!live && !preview ? ' collapsed' : '')} aria-label="Interactive apartment model">
-      <div className="view-heading"><span>DPTO 309–2009 · 2209 · 2309 · 2509</span><b>{HEADINGS[view]}</b></div>
+      <div className="view-heading"><span>DPTO 309–2009 · 2209 · 2309 · 2509</span><b>{HEADINGS[view]}</b>{dirty && <b className="unsaved">Unsaved changes</b>}</div>
       <Canvas dpr={[1, 2]} onPointerMissed={() => twin.selected && sendTwin({ type: 'SELECT_DEVICE', id: null })}>
         <MoodLighting ambient={live ? twin.ambient : 1} palette={live ? twin.palette : DEFAULT_PALETTE} grid={visible.grid} />
         <CameraRig view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={twin.focus} />
         <ProjectRoomOverlays container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
-        <ApartmentScene visible={visible} selected={live ? null : editor.selection} />
+        <ApartmentScene model={model} visible={visible} selected={live ? null : editor.selection} />
         {live && <DevicesScene states={twin.devices} blinds={visible.openingFills} onPick={id => sendTwin({ type: 'SELECT_DEVICE', id })} />}
       </Canvas>
       <RoomOverlays container={overlays} labels={visible.layers.labels} dimensions={visible.layers.measurements} />

@@ -58,3 +58,10 @@ main.editing .viewport.collapsed{display:none}
 .badge{font-style:normal;font-size:10px;padding:3px 6px;border-radius:10px;text-align:center;background:#e3e7de;cursor:help}
 .badge.verified{background:#cfe3d4;color:#24563a}.badge.estimated,.badge.default{background:#e9e4d2;color:#6d5f2d}.badge.edited{background:#dbe4f3;color:#2c4d84}
 @media (max-width:760px){main.editing .viewport{display:none}}
+.plan-pane{position:relative}
+.plan-view .wall.moving{stroke:#2c6fd6}.plan-view.refused .wall.moving{stroke:#c0503a}
+.plan-view .handle.snap{fill:#d9a441}
+.plan-view .dimension{font-size:12px;font-weight:600;fill:#2c6fd6;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#f7f6f1;stroke-width:4}
+.plan-view.refused .dimension{fill:#c0503a}
+.plan-notice{position:absolute;left:50%;top:52px;transform:translateX(-50%);background:#8f3524;color:#fff;padding:8px 14px;border-radius:6px;font-size:12px;max-width:80%}
+.view-heading .unsaved{background:#c79a2e;color:#fff}
