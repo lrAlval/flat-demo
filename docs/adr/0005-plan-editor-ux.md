@@ -1,6 +1,6 @@
 # 5. Plan editor UX
 
-Status: accepted (#12, part of #15). Prototype: `prototype/plan-editor/` (#20).
+Status: accepted (#12, part of #15). Prototype: `prototype/plan-editor/` (#20), promoted into `src/` and removed in #46.
 
 Entry:
 - The editor is the twin's Edit mode (Live/Edit toggle, #26), not a view in the view machine.
