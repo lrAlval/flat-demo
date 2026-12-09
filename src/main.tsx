@@ -5,6 +5,10 @@ import { useMachine } from '@xstate/react';
 import './style.css';
 import { apartment, createApartmentModel } from './apartment-model';
 import { AutomationBridge } from './automation';
+import { checkDesign } from './design-check';
+import { chosenDesign } from './design-files';
+import { DesignScene } from './design-scene';
+import { moods } from './moods';
 import { EditPanel } from './edit-panel';
 import { editRefusal, editField, initialEditor, isDirty, reduceEditor } from './editor-state';
 import { saveSpace } from './save-client';
@@ -42,6 +46,13 @@ function App() {
   const model = useMemo(() => createApartmentModel(editor.draft), [editor.draft]), dirty = isDirty(editor);
   const flagged = useMemo(() => new Set(validation.errors.map(f => f.id)), [validation]);
   const view = viewOf(snapshot), visible = visibility(view, layers), live = twin.mode === 'live';
+  // Live shows the chosen Design; it is re-checked against the draft so edits mark pieces stale, never move them.
+  const stale = useMemo(() => new Set(live && chosenDesign ? checkDesign(chosenDesign, { space: editor.draft }).stale.map(s => s.id) : []), [live, editor.draft]);
+  /** A mood with the chosen Design's palette and light level; devices and camera stay the mood's own. */
+  const moodEvent = (id: string) => {
+    const event = moods.moodEvent(id), own = chosenDesign?.moods[id];
+    return own && event.type === 'APPLY_MOOD' ? { ...event, palette: own.palette, ambient: own.ambient } : event;
+  };
   const select = (selection: typeof editor.selection) => sendEditor({ type: 'SELECT', selection });
   const save = async () => {
     if (saving || validation.errors.length || !dirty) return;
@@ -126,11 +137,12 @@ function App() {
         <CameraRig view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={twin.focus} />
         <ProjectRoomOverlays container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
-        <ApartmentScene model={model} visible={visible} selected={live ? null : editor.selection} onPick={live ? undefined : select} />
+        <ApartmentScene model={model} visible={visible} finish={live && chosenDesign ? chosenDesign.palette : null} selected={live ? null : editor.selection} onPick={live ? undefined : select} />
+        {live && chosenDesign && <DesignScene design={chosenDesign} stale={stale} />}
         {live && <DevicesScene states={twin.devices} blinds={visible.openingFills} onPick={id => sendTwin({ type: 'SELECT_DEVICE', id })} />}
       </Canvas>
       <RoomOverlays container={overlays} labels={visible.layers.labels} dimensions={visible.layers.measurements} />
-      {view !== 'walk' && live && <TwinOverlay twin={twin} send={sendTwin} />}
+      {view !== 'walk' && live && <TwinOverlay twin={twin} send={sendTwin} moodEvent={moodEvent} />}
       {view === 'walk'
         ? <WalkPanel input={input} onReset={() => send({ type: 'RESET_WALK' })} onExit={() => send({ type: 'EXIT_WALK' })} />
         : <footer>

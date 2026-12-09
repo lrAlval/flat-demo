@@ -1,0 +1,36 @@
+import { catalogue, type Design, type Placement } from './designs';
+
+type Vec3 = [number, number, number];
+const STALE = '#c0503a', LEG = .04, TOP = .04;
+const TABLE_USES = ['workstation', 'dining-2', 'coffee-table', 'balcony-table'];
+
+/** A Design's furniture as dimensioned primitives (ADR 0006 v1), coloured from its palette. Stale pieces show red. */
+export function DesignScene({ design, stale }: { design: Design; stale: Set<string> }) {
+  return <group name="design">
+    {design.placements.map(p => <Piece key={p.id} placement={p}
+      color={stale.has(p.id) ? STALE : p.focal ? design.palette.accent : design.palette.secondary} />)}
+  </group>;
+}
+
+/** One piece in its own frame: width along x, depth along z, front towards +z. */
+function Piece({ placement: p, color }: { placement: Placement; color: string }) {
+  const item = catalogue.item(p.item), [w, , h] = item.size, d = item.deployedDepth ?? item.size[1];
+  const box = (key: string, position: Vec3, size: Vec3, c = color) => <mesh key={key} position={position}>
+    <boxGeometry args={size} /><meshStandardMaterial color={c} />
+  </mesh>;
+  const shape = item.uses.some(u => TABLE_USES.includes(u))
+    ? [box('top', [0, h - TOP / 2, 0], [w, TOP, d]),
+      ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => box(`leg${sx}${sz}`, [sx * (w / 2 - LEG), (h - TOP) / 2, sz * (d / 2 - LEG)], [LEG, h - TOP, LEG]))]
+    : item.uses.includes('seating-2')
+      ? [box('seat', [0, h * .25, .05], [w, h * .5, d - .1]), box('back', [0, h / 2, -d / 2 + .1], [w, h, .2]),
+        ...[-1, 1].map(s => box(`arm${s}`, [s * (w / 2 - .08), h * .35, 0], [.16, h * .7, d]))]
+      : item.uses.includes('bed-double')
+        ? [box('base', [0, h * .35, 0], [w, h * .7, d]), box('mattress', [0, h * .85, .05], [w - .04, h * .3, d - .12], '#f4f1ea'),
+          box('head', [0, h + .2, -d / 2 + .04], [w, .9, .08])]
+        : item.uses.includes('desk-seat') || item.uses.includes('dining-seat')
+          ? [box('seat', [0, .45, 0], [w, .05, d]), box('back', [0, (.45 + h) / 2, -d / 2 + .03], [w, h - .45, .05]),
+            box('stem', [0, .22, 0], [.05, .44, .05])]
+          : [box('body', [0, h / 2, 0], [w, h, d])];
+  // Our rotation turns +x towards +z; three.js turns the other way about +y.
+  return <group name={`piece-${p.id}`} position={[p.position[0], 0, p.position[1]]} rotation={[0, -p.rotation * Math.PI / 180, 0]}>{shape}</group>;
+}
