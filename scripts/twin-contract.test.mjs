@@ -38,10 +38,20 @@ test('mode switches between live and edit only', () => {
 });
 
 // The UI and the scene meet only in main.tsx and twin-contract.ts, never by importing each other.
-const SCENE = ['scene', 'camera-rig'], UI = ['sidebar'];
+const SCENE = ['scene', 'camera-rig', 'devices-scene'], UI = ['sidebar', 'twin-overlay'];
 const imports = file => [...readFileSync(new URL(`../src/${file}.tsx`, import.meta.url), 'utf8').matchAll(/from '\.\/([\w-]+)'/g)].map(m => m[1]);
 
 test('UI and scene files do not import each other', () => {
   for (const file of UI) assert.deepEqual(imports(file).filter(i => SCENE.includes(i)), [], `${file} imports scene code`);
   for (const file of SCENE) assert.deepEqual(imports(file).filter(i => UI.includes(i)), [], `${file} imports UI code`);
+});
+
+test('moods set ambient within 0-1, and selection names an existing device or none', () => {
+  assert.equal(reduceTwin(seeded(), { type: 'APPLY_MOOD', mood: 'movie', devices: {}, ambient: 0.2 }).ambient, 0.2);
+  assert.equal(reduceTwin(seeded(), { type: 'APPLY_MOOD', mood: 'movie', devices: {} }).ambient, 1);
+  assert.throws(() => reduceTwin(seeded(), { type: 'APPLY_MOOD', mood: 'x', devices: {}, ambient: 2 }), /ambient must be within 0-1/);
+  const picked = reduceTwin(seeded(), { type: 'SELECT_DEVICE', id: 'tv' });
+  assert.equal(picked.selected, 'tv');
+  assert.equal(reduceTwin(picked, { type: 'SELECT_DEVICE', id: null }).selected, null);
+  assert.throws(() => reduceTwin(seeded(), { type: 'SELECT_DEVICE', id: 'fan' }), /No device fan/);
 });

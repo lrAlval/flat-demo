@@ -57,6 +57,12 @@ export function AutomationBridge({ sendTwin, ...state }: ViewState) {
         if (!record) throw new Error(`No ${collection} record ${id}`);
         return record;
       },
+      /** Viewport pixel of a world point, for agents that click scene objects. */
+      project: (point: number[]) => {
+        if (point.length !== 3 || !point.every(Number.isFinite)) throw new Error('project requires three finite coordinates');
+        const v = new THREE.Vector3(...point as [number, number, number]).project(camera), r = gl.domElement.getBoundingClientRect();
+        return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+      },
       setCamera: (position: number[]) => {
         if (state.view !== '3d') throw new Error('Select the 3D view before positioning the camera');
         if (position.length !== 3 || !position.every(Number.isFinite)) throw new Error('Camera requires three finite coordinates');
@@ -82,6 +88,7 @@ declare global {
       getState(): unknown;
       send(event: TwinEvent): void;
       find(collection: Collection, id: string): unknown;
+      project(point: number[]): { x: number; y: number };
       setCamera(position: number[]): void;
     };
   }

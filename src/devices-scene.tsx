@@ -1,3 +1,4 @@
+import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DAYLIGHT_INTENSITY, devices, lightIntensity, openingFrame } from './devices';
 import type { Blinds, Device, Light, Speaker, Tv } from './twin-contract';
@@ -7,19 +8,37 @@ const WARM = new THREE.Color('#ffb46b'), COOL = new THREE.Color('#eef3ff');
 /** Light color between 1800 K (warm) and 6500 K (cool). */
 const kelvinColor = (k: number) => WARM.clone().lerp(COOL, (k - 1800) / (6500 - 1800));
 
-/** Simulated devices as placeholder primitives, drawn from twin state. */
-export function DevicesScene({ states }: { states: Record<string, Device> }) {
+const DAY_BACKGROUND = new THREE.Color('#eeede8'), NIGHT_BACKGROUND = new THREE.Color('#15171c');
+
+/** Room-wide fill and sky for the twin's ambient level (1 = the default daylight study look). */
+export function MoodLighting({ ambient }: { ambient: number }) {
+  return <>
+    <color attach="background" args={[NIGHT_BACKGROUND.clone().lerp(DAY_BACKGROUND, ambient)]} />
+    <ambientLight intensity={1.4 * ambient} />
+    <directionalLight position={[2, 10, 4]} intensity={2 * ambient} />
+  </>;
+}
+
+/** Simulated devices as placeholder primitives, drawn from twin state. Clicking one picks it. */
+export function DevicesScene({ states, blinds, onPick }: { states: Record<string, Device>; blinds: boolean; onPick(id: string): void }) {
+  // A drag that orbits the camera is not a pick.
+  const pick = (id: string) => (event: ThreeEvent<MouseEvent>) => { event.stopPropagation(); if (event.delta < 6) onPick(id); };
   return <group name="devices">
     {Object.entries(states).map(([id, device]) => {
       const at = devices.record(id).position as Vec3;
-      switch (device.kind) {
-        case 'light': return <LightDevice key={id} at={at} light={device} />;
-        case 'speaker': return <SpeakerDevice key={id} at={at} speaker={device} />;
-        case 'tv': return <TvDevice key={id} at={at} tv={device} />;
-        case 'blinds': return <BlindsDevice key={id} openings={devices.record(id).openings!} blinds={device} />;
-      }
+      if (device.kind === 'blinds' && !blinds) return null;
+      return <group key={id} name={id} onClick={pick(id)}>{deviceMesh(id, at, device)}</group>;
     })}
   </group>;
+}
+
+function deviceMesh(id: string, at: Vec3, device: Device) {
+  switch (device.kind) {
+    case 'light': return <LightDevice key={id} at={at} light={device} />;
+    case 'speaker': return <SpeakerDevice key={id} at={at} speaker={device} />;
+    case 'tv': return <TvDevice key={id} at={at} tv={device} />;
+    case 'blinds': return <BlindsDevice key={id} openings={devices.record(id).openings!} blinds={device} />;
+  }
 }
 
 function LightDevice({ at, light }: { at: Vec3; light: Light }) {
