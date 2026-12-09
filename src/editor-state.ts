@@ -1,19 +1,27 @@
-import { createApartmentModel, polygonArea, type Measurements } from './apartment-model.ts';
+import { createApartmentModel, polygonArea, type Measurements, type XZ } from './apartment-model.ts';
+import { validateMeasurements } from './validate-measurements.ts';
 
 // Editor state for the structure editor (ADR 0005): the draft Space and the single selection.
 // Pure: components render it and send events; edit operations join in later slices.
 export type ItemKind = 'vertex' | 'wall' | 'opening' | 'room' | 'soffit';
 export type Selection = { kind: ItemKind; id: string } | null;
-export type EditorState = { draft: Measurements; selection: Selection };
-export type EditorEvent = { type: 'SELECT'; selection: Selection };
+/** `saved` is the Space on disk; the draft is unsaved while it differs. `notice` reports a refused edit. */
+export type EditorState = { saved: Measurements; draft: Measurements; selection: Selection; notice: string | null };
+export type EditorEvent = { type: 'SELECT'; selection: Selection } | { type: 'SET_DRAFT'; draft: Measurements; notice?: string };
 
-export const initialEditor = (data: Measurements): EditorState => ({ draft: structuredClone(data), selection: null });
+export const initialEditor = (data: Measurements): EditorState => {
+  const saved = structuredClone(data);
+  return { saved, draft: saved, selection: null, notice: null };
+};
+export const isDirty = (state: EditorState) => state.draft !== state.saved;
 
 export function reduceEditor(state: EditorState, event: EditorEvent): EditorState {
   switch (event.type) {
     case 'SELECT':
       if (event.selection && !findItem(state.draft, event.selection.id)) throw new Error(`No ${event.selection.kind} ${event.selection.id}`);
       return { ...state, selection: event.selection };
+    case 'SET_DRAFT':
+      return { ...state, draft: event.draft, notice: event.notice ?? null };
   }
 }
 
@@ -62,4 +70,47 @@ export function inspectorFields(data: Measurements, selection: Selection): { tit
   }
   const s = data.soffits.find(s => s.id === id)!;
   return { title: `Soffit ${s.id}`, fields: [field('depth', 'Depth', s.depth, s.status, s.source), field('underside', 'Underside', s.underside, s.status, s.source)] };
+}
+
+// Drag rules (ADR 0003): a 1 cm grid, vertex snap within 2 cm, Shift for 15° steps, Alt for a free move.
+export const GRID = .01, SNAP = .02;
+const toGrid = (n: number) => Number((Math.round(n / GRID + 1e-9) * GRID).toFixed(2));
+
+/**
+ * The draft after moving `ids` by `delta` from `start`: one vertex, or both ends of a wall.
+ * Openings on the affected walls are clamped to fit, never rejected.
+ */
+export function dragVertices(start: Measurements, ids: string[], delta: XZ, { free = false, angle = false } = {}) {
+  let [dx, dz] = delta;
+  if (angle) {
+    const step = Math.PI / 12, length = Math.hypot(dx, dz), a = Math.round(Math.atan2(dz, dx) / step) * step;
+    [dx, dz] = [length * Math.cos(a), length * Math.sin(a)];
+  }
+  if (!free) [dx, dz] = [toGrid(dx), toGrid(dz)];
+  const draft = structuredClone(start), vertices = draft.vertices as Record<string, number[]>;
+  let snapTo: string | null = null;
+  for (const id of ids) {
+    const [x, z] = vertices[id];
+    vertices[id] = free ? [x + dx, z + dz] : [toGrid(x + dx), toGrid(z + dz)];
+  }
+  if (!free && ids.length === 1) {
+    const [x, z] = vertices[ids[0]];
+    const near = Object.entries(vertices).find(([id, v]) => id !== ids[0] && Math.hypot(v[0] - x, v[1] - z) <= SNAP + 1e-9);
+    if (near) { vertices[ids[0]] = [...near[1]]; snapTo = near[0]; }
+  }
+  const model = createApartmentModel(draft), floor = (n: number) => Math.floor(n / GRID + 1e-9) * GRID;
+  for (const o of draft.openings) {
+    const wall = draft.walls.find(w => w.id === o.wall)!;
+    if (!ids.includes(wall.a) && !ids.includes(wall.b)) continue;
+    const length = model.wallAxis(wall).length;
+    o.width = Math.min(o.width, floor(length));
+    o.offset = Math.max(0, Math.min(o.offset, toGrid(floor(length - o.width))));
+  }
+  return { draft, snapTo };
+}
+
+/** Why a drag result must be refused: it adds blocking errors to the Space it started from. */
+export function dragRefusal(start: Measurements, draft: Measurements) {
+  const before = new Set(validateMeasurements(start).errors.map(f => f.message));
+  return validateMeasurements(draft).errors.find(f => !before.has(f.message))?.message ?? null;
 }

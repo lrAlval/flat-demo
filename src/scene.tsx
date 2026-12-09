@@ -1,17 +1,23 @@
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { Line } from '@react-three/drei';
 import * as THREE from 'three';
-import { apartment, type Opening, type Soffit, type Wall } from './apartment-model';
+import { apartment, type ApartmentModel, type Opening, type Soffit, type Wall } from './apartment-model';
 import type { Selection } from './editor-state';
 import type { visibility } from './view-mode';
 
 type Vec3 = [number, number, number];
-const data = apartment.measurements;
-const { frameWidth, frameDepth } = data.defaults;
+const { frameWidth, frameDepth } = apartment.measurements.defaults;
+// The model being drawn: the shipped Space, or the editor's draft (ADR 0005).
+const Model = createContext<ApartmentModel>(apartment);
 const FRAME_COLOR = '#608e99', SELECTED = '#2c6fd6';
 
 /** The Apartment model drawn as meshes, filtered by what the current view mode shows. */
-export function ApartmentScene({ visible, selected = null }: { visible: ReturnType<typeof visibility>; selected?: Selection }) {
+export function ApartmentScene({ model = apartment, ...props }: { model?: ApartmentModel; visible: ReturnType<typeof visibility>; selected?: Selection }) {
+  return <Model.Provider value={model}><Structure {...props} /></Model.Provider>;
+}
+
+function Structure({ visible, selected = null }: { visible: ReturnType<typeof visibility>; selected?: Selection }) {
+  const apartment = useContext(Model), data = apartment.measurements;
   const is = (kind: string, id: string) => selected?.kind === kind && selected.id === id;
   const outline = apartment.polygon([...data.perimeter, data.perimeter[0]]).map(([x, z]): Vec3 => [x, .015, z]);
   return <group>
@@ -36,24 +42,27 @@ function Box({ position, size, color }: { position: number[]; size: number[]; co
 }
 
 function Slab({ polygon, y = 0, color }: { polygon: string[]; y?: number; color: string }) {
+  const apartment = useContext(Model);
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
     apartment.polygon(polygon).forEach(([x, z], i) => i === 0 ? shape.moveTo(x, -z) : shape.lineTo(x, -z));
     shape.closePath();
     return new THREE.ShapeGeometry(shape);
-  }, [polygon]);
+  }, [polygon, apartment]);
   return <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]}>
     <meshStandardMaterial color={color} side={THREE.DoubleSide} />
   </mesh>;
 }
 
 function SoffitMesh({ soffit, selected }: { soffit: Soffit; selected: boolean }) {
+  const apartment = useContext(Model);
   const { min, max } = apartment.soffitBox(soffit);
   return <Box position={min.map((v, i) => (v + max[i]) / 2)} size={min.map((v, i) => max[i] - v)} color={selected ? SELECTED : '#e7e3db'} />;
 }
 
 /** A post through a selected vertex, full ceiling height. */
 function VertexMarker({ id }: { id: string }) {
+  const apartment = useContext(Model);
   const [x, z] = apartment.point(id);
   return <mesh name="selected-vertex" position={[x, 1.2, z]}>
     <cylinderGeometry args={[.06, .06, 2.4, 12]} />
@@ -63,6 +72,7 @@ function VertexMarker({ id }: { id: string }) {
 
 /** A translucent box filling a selected opening, so it reads in 3D whatever its fill. */
 function OpeningMarker({ id }: { id: string }) {
+  const apartment = useContext(Model), data = apartment.measurements;
   const o = data.openings.find(o => o.id === id)!, wall = data.walls.find(w => w.id === o.wall)!, axis = apartment.wallAxis(wall);
   return <group position={[axis.a[0], 0, axis.a[1]]} rotation={[0, -axis.angle, 0]}>
     <mesh position={[o.offset + o.width / 2, o.sill + o.height / 2, 0]}>
@@ -72,7 +82,7 @@ function OpeningMarker({ id }: { id: string }) {
   </group>;
 }
 
-function Fixture({ fixture }: { fixture: (typeof data.fixtures)[number] }) {
+function Fixture({ fixture }: { fixture: ApartmentModel['measurements']['fixtures'][number] }) {
   const { position: [x, y, z], size: [w, h, d] } = fixture;
   return <group>
     <Box position={[x, y, z]} size={[w, h, d]} color={fixture.kind === 'hob' ? '#484d4a' : '#f5f5ef'} />
@@ -82,7 +92,7 @@ function Fixture({ fixture }: { fixture: (typeof data.fixtures)[number] }) {
 
 /** A wall in its own frame: x runs along the wall from vertex a, y is up. */
 function WallMesh({ wall, top: cut, fills, selected }: { wall: Wall; top: number | null; fills: boolean; selected: boolean }) {
-  const axis = apartment.wallAxis(wall);
+  const apartment = useContext(Model), axis = apartment.wallAxis(wall);
   const top = cut ?? wall.height;
   const color = selected ? SELECTED : wall.id.startsWith('exterior') ? '#e7e3db' : '#f6f2eb';
   const block = (key: string, start: number, end: number, bottom: number, height: number) =>
