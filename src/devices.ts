@@ -1,9 +1,9 @@
 import raw from '../data/devices.json' with { type: 'json' };
-import { apartment, polygonContains, type ApartmentModel } from './apartment-model.ts';
+import { apartment, type ApartmentModel } from './apartment-model.ts';
 import { initialTwin, reduceTwin, type Device, type Light } from './twin-contract.ts';
 
-// Simulated devices: data/devices.json checked against the Apartment model and turned into
-// twin contract state. A real bridge would send the same SET_DEVICE events. Pure.
+// Simulated devices: data/devices.json records turned into twin contract state. Where they sit
+// in the Space (rooms, openings, positions) is checked by validateMeasurements, because edits move it. A real bridge would send the same SET_DEVICE events. Pure.
 export type DeviceRecord = { id: string; kind: string; room: string; position?: number[]; openings?: string[]; status: string; state: Record<string, unknown> };
 type Vec3 = [number, number, number];
 
@@ -16,7 +16,7 @@ const DEFAULTS: Record<Device['kind'], Device> = {
 /** Point-light intensity of a light at full brightness, and of daylight through open blinds. */
 export const LIGHT_INTENSITY = 3, DAYLIGHT_INTENSITY = 2.5;
 
-export function createDevices(records: DeviceRecord[], model: ApartmentModel) {
+export function createDevices(records: DeviceRecord[]) {
   const ids = new Set<string>();
   const states: Record<string, Device> = {};
   for (const r of records) {
@@ -25,16 +25,12 @@ export function createDevices(records: DeviceRecord[], model: ApartmentModel) {
     ids.add(r.id);
     const base = DEFAULTS[r.kind as Device['kind']];
     if (!base) fail(`unknown kind ${r.kind}`);
-    const room = model.measurements.rooms.find(room => room.id === r.room) ?? fail(`unknown room ${r.room}`);
     if (r.status !== 'estimated') fail('position status must be "estimated" until measured');
     if (r.kind === 'blinds') {
       if (!r.openings?.length) fail('blinds need the openings they cover');
-      for (const id of r.openings!) if (!model.measurements.openings.some(o => o.id === id)) fail(`unknown opening ${id}`);
     } else {
       const p = r.position;
       if (!p || p.length !== 3 || !p.every(Number.isFinite)) fail('position needs three finite coordinates');
-      if (!polygonContains(model.polygon(room!.polygon), [p![0], p![2]])) fail(`position is outside room ${r.room}`);
-      if (p![1] < 0 || p![1] > room!.ceiling.height) fail(`height ${p![1]} is outside 0-${room!.ceiling.height}`);
     }
     try { states[r.id] = reduceTwin(initialTwin({ [r.id]: base }), { type: 'SET_DEVICE', id: r.id, patch: r.state }).devices[r.id]; }
     catch (error) { fail(`state: ${(error as Error).message}`); }
@@ -43,7 +39,7 @@ export function createDevices(records: DeviceRecord[], model: ApartmentModel) {
   return { records, states, record };
 }
 
-export const devices = createDevices(raw.devices as DeviceRecord[], apartment);
+export const devices = createDevices(raw.devices as DeviceRecord[]);
 
 /** World point and wall angle at the middle of an opening, for blinds. */
 export function openingFrame(id: string, model: ApartmentModel = apartment) {

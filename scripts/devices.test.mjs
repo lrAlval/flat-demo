@@ -5,7 +5,7 @@ import { createDevices, devices, lightIntensity, LIGHT_INTENSITY } from '../src/
 import { reduceTwin, initialTwin } from '../src/twin-contract.ts';
 
 const light = { id: 'l', kind: 'light', room: 'living', position: [4.4, 2, 1.8], status: 'estimated', state: { on: true } };
-const make = (...records) => createDevices(records, apartment);
+const make = (...records) => createDevices(records);
 
 test('the shipped devices load: a light in every room, a speaker, a TV and blinds', () => {
   const kinds = Object.values(devices.states).map(d => d.kind);
@@ -14,16 +14,15 @@ test('the shipped devices load: a light in every room, a speaker, a TV and blind
   for (const kind of ['speaker', 'tv', 'blinds']) assert(kinds.includes(kind), `no ${kind}`);
 });
 
+// Room, opening and position checks against the Space live in validateMeasurements.
 test('invalid records fail naming the device', () => {
-  assert.throws(() => make({ ...light, room: 'attic' }), /Device l: unknown room attic/);
   assert.throws(() => make(light, light), /Device l: duplicate id/);
   assert.throws(() => make({ ...light, kind: 'fan' }), /unknown kind fan/);
-  assert.throws(() => make({ ...light, position: [0.5, 2, 0.5] }), /outside room living/);
-  assert.throws(() => make({ ...light, position: [4.4, 3, 1.8] }), /height 3 is outside/);
+  assert.throws(() => make({ ...light, position: [1, 2] }), /three finite coordinates/);
+  assert.throws(() => make({ id: 'b', kind: 'blinds', room: 'bedroom', status: 'estimated', state: {} }), /need the openings/);
   assert.throws(() => make({ ...light, status: 'verified' }), /must be "estimated"/);
   assert.throws(() => make({ ...light, state: { brightness: 2 } }), /Device l: state: .*brightness must be within 0-1/);
   assert.throws(() => make({ ...light, state: { volume: 1 } }), /has no setting volume/);
-  assert.throws(() => make({ id: 'b', kind: 'blinds', room: 'bedroom', openings: ['nope'], status: 'estimated', state: {} }), /unknown opening nope/);
 });
 
 test('records fill unset state from kind defaults', () => {
