@@ -1,0 +1,23 @@
+{
+  "note": "What each room must hold for a couple who both work from home (ADR 0006, #56). Required uses are hard rules in the checker (#57); optional uses are scored. A use is met by catalogue items listing it in their uses.",
+  "rooms": {
+    "living": {
+      "required": [
+        { "use": "workstation", "count": 2, "rule": "Separate desks at least 1.0 x 0.5 m, each with a 0.75 m chair zone, not back to back." },
+        { "use": "seating-2", "count": 1, "rule": "Faces the TV (living-tv)." },
+        { "use": "dining-2", "count": 1 }
+      ],
+      "optional": [{ "use": "dining-4", "count": 1 }, { "use": "storage", "count": 1 }, { "use": "coffee-table", "count": 1 }]
+    },
+    "bedroom": {
+      "required": [
+        { "use": "bed-double", "count": 1, "rule": "At least 1.40 x 1.90 m with 0.60 m access on both long sides." },
+        { "use": "wardrobe", "count": 1, "rule": "At least 1.2 m wide, besides the built-in wardrobe fixture." }
+      ],
+      "optional": [{ "use": "bedside", "count": 2 }]
+    },
+    "kitchen": { "required": [], "optional": [{ "use": "storage", "count": 1 }], "rule": "Existing fixtures stay; 0.75 m clear aisle." },
+    "bathroom": { "required": [], "optional": [{ "use": "mirror", "count": 1 }], "rule": "Existing fixtures only; the door stays clear." },
+    "balcony": { "required": [], "optional": [{ "use": "balcony-table", "count": 1 }], "rule": "The sliding door opens fully." }
+  }
+}
