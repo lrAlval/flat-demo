@@ -21,3 +21,8 @@
 **Design check**: `checkDesign` in `src/design-check.ts`. On a 5 cm grid it applies ADR 0006's hard rules (fit, openings, devices, circulation, program) and builds the scorecard. Pieces whose room is gone or no longer holds them are **stale**.
 **Design mode**: the third mode, next to Live and Edit (ADR 0006). It shows the Design gallery, the previewed Design's verdict and scorecard, and a side-by-side compare pane. With the dev server it can also keep, reject, choose, add notes and mix (`src/design-actions.ts`).
 **Wall-mounted piece**: a catalogue item with a `mount` height (bottom above the floor, in metres). It must hang with its back against a wall. It may pass over or under fixtures and furniture that don't overlap its height, it leaves the floor below free for walking, and it is reached from up to 0.6 m in front, for example across a counter.
+**Layout scores**: four practicality scores from the checker; they never reject a Design (ADR 0006 amendment).
+- Zoning: whether a piece stands inside another zone's box.
+- Free floor: the share of floor covered by open circles 0.6 m wide.
+- Paths: walking detour from the entrance to each zone.
+- Orientation: desks side-lit, the sofa not backing onto the entrance, the bed seeing its door.

@@ -15,6 +15,14 @@ export type Scorecard = {
   focal: Record<string, boolean>;
   multifunction: number;
   optional: { room: string; use: string; met: boolean }[];
+  layout: Layout;
+};
+/** Practicality scores (ADR 0006 amendment, #74): 0-1, higher is better, never rejecting. Issues say what to fix. */
+export type Layout = {
+  zoning: { score: number; issues: string[] };
+  freeFloor: { score: number; rooms: Record<string, number> };
+  paths: { score: number; zones: { zone: string; ratio: number }[] };
+  orientation: { score: number; issues: string[] };
 };
 export type DesignCheck = { ok: boolean; rejections: Rejection[]; stale: { id: string; reason: string }[]; scorecard: Scorecard };
 type Context = { space: Measurements; catalogue: Catalogue; program: Program; devices: DeviceRecord[] };
@@ -156,9 +164,10 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   const clearance = distanceToObstacle(nx, nz, i => blocked[i] === 1 || !!owner[i] || (!room[i] && blocked[i] !== 2));
   const nearDoor = (q: XZ) => doorways.some(d => Math.hypot(q[0] - d.mid[0], q[1] - d.mid[1]) <= DOOR_ZONE);
   const entrance = doorways.find(d => d.o.connects?.includes('outside'));
+  const passable = (width: number) => (i: number): boolean => !owner[i] && blocked[i] !== 1 && (!!room[i] || blocked[i] === 2) && (clearance[i] * CELL >= width / 2 || nearDoor(centre(i)));
   const flood = (width: number) => {
     const seen = new Uint8Array(nx * nz), queue: number[] = [];
-    const ok = (i: number) => !owner[i] && blocked[i] !== 1 && (room[i] || blocked[i] === 2) && (clearance[i] * CELL >= width / 2 || nearDoor(centre(i)));
+    const ok = passable(width);
     if (entrance) for (let i = 0; i < nx * nz; i++) if (ok(i) && Math.hypot(centre(i)[0] - entrance.mid[0], centre(i)[1] - entrance.mid[1]) <= DOOR_ZONE) { seen[i] = 1; queue.push(i); }
     while (queue.length) {
       const i = queue.pop()!, x = i % nx;
@@ -220,7 +229,11 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
       reject('program', b.p.id, `${a.p.id} and ${b.p.id} are back to back`);
   }
 
-  return { ok: !rejections.length && !stale.length, rejections, stale, scorecard: score(design, placed.map(x => x.p), space, catalogue, program) };
+  // Layout scores: zones per room, open floor, walking detours from the entrance, and orientations.
+  const windows = space.openings.filter(o => o.type === 'window').map(o => { const axis = model.wallAxis(space.walls.find(w => w.id === o.wall)!); return [axis.at(o.offset), axis.at(o.offset + o.width)] as [XZ, XZ]; });
+  const layout = scoreLayout({ placed, nx, nz, centre, cellAt, room, floor: i => blocked[i] === 0, free: i => blocked[i] === 0 && !owner[i], clearance, walk: passable(SIDE_PATH),
+    entrance: entrance?.mid ?? null, doors: doorways.map(d => ({ mid: d.mid, rooms: d.o.connects ?? [] })), windows });
+  return { ok: !rejections.length && !stale.length, rejections, stale, scorecard: { ...score(design, placed.map(x => x.p), space, catalogue, program), layout } };
 }
 
 /** Cells from each cell to the nearest obstacle (city-block, two passes). */
@@ -233,7 +246,7 @@ function distanceToObstacle(nx: number, nz: number, obstacle: (i: number) => boo
 }
 
 /** The scorecard: 60-30-10 shares over visible surfaces, a focal point per room with floor furniture, multifunction ratio, optional uses. */
-function score(design: Design, pieces: Placement[], space: Measurements, catalogue: Catalogue, program: Program): Scorecard {
+function score(design: Design, pieces: Placement[], space: Measurements, catalogue: Catalogue, program: Program): Omit<Scorecard, 'layout'> {
   const model = createApartmentModel(space), areas = new Map<string, number>();
   const add = (colour: string, area: number) => areas.set(colour.toLowerCase(), (areas.get(colour.toLowerCase()) ?? 0) + area);
   for (const w of space.walls) add(design.palette.walls, model.wallAxis(w).length * w.height * 2);
@@ -257,5 +270,121 @@ function score(design: Design, pieces: Placement[], space: Measurements, catalog
     multifunction: pieces.length ? tagged / pieces.length : 0,
     optional: Object.entries(program).flatMap(([room, spec]) => spec.optional.map(o => ({
       room, use: o.use, met: pieces.filter(p => p.room === room && catalogue.item(p.item).uses.includes(o.use)).length >= o.count }))),
+  };
+}
+
+// Each use belongs to one zone; a piece takes the zone of its first zoned use. Storage alone has no zone.
+const ZONES: Record<string, string> = {
+  workstation: 'work', 'desk-seat': 'work', 'seating-2': 'lounge', 'coffee-table': 'lounge', 'tv-stand': 'lounge', 'guest-sleep': 'lounge',
+  'dining-2': 'dining', 'dining-4': 'dining', 'dining-seat': 'dining', 'bed-double': 'sleep', bedside: 'sleep', wardrobe: 'sleep',
+};
+const USABLE = .6; // open floor narrower than this is a sliver, not usable space.
+type Placed = { p: Placement; f: ReturnType<typeof footprint> };
+type Grid = {
+  placed: Placed[]; nx: number; nz: number; centre(i: number): XZ; cellAt(q: XZ): number; room: (string | null)[];
+  floor(i: number): boolean; free(i: number): boolean; clearance: Float32Array; walk(i: number): boolean;
+  entrance: XZ | null; doors: { mid: XZ; rooms: string[] }[]; windows: [XZ, XZ][];
+};
+const unit = (a: XZ, b: XZ): XZ => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+const dot = (a: XZ, b: XZ) => a[0] * b[0] + a[1] * b[1];
+const closest = (q: XZ, a: XZ, b: XZ): XZ => {
+  const ab: XZ = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, dot([q[0] - a[0], q[1] - a[1]], ab) / (dot(ab, ab) || 1)));
+  return [a[0] + ab[0] * t, a[1] + ab[1] * t];
+};
+const mean = (xs: number[]) => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 1;
+
+function scoreLayout(g: Grid): Layout {
+  const floor = g.placed.filter(x => !x.f.mount);
+  // Zones: the bounding box of each zone's pieces per room. A piece standing inside another zone's box interleaves them.
+  const zones = new Map<string, { room: string; zone: string; min: XZ; max: XZ }>();
+  const zoneOf = (x: Placed) => x.f.item.uses.map(u => ZONES[u]).find(Boolean);
+  for (const x of floor) {
+    const zone = zoneOf(x);
+    if (!zone) continue;
+    const key = `${x.p.room}:${zone}`, z = zones.get(key) ?? { room: x.p.room, zone, min: [Infinity, Infinity] as XZ, max: [-Infinity, -Infinity] as XZ };
+    for (const [cx, cz] of x.f.corners) { z.min = [Math.min(z.min[0], cx), Math.min(z.min[1], cz)]; z.max = [Math.max(z.max[0], cx), Math.max(z.max[1], cz)]; }
+    zones.set(key, z);
+  }
+  const zoned = floor.filter(zoneOf), zoningIssues: string[] = [];
+  for (const x of zoned) {
+    const [px, pz] = x.p.position;
+    const inside = [...zones.values()].find(z => z.room === x.p.room && z.zone !== zoneOf(x) && px > z.min[0] + .05 && px < z.max[0] - .05 && pz > z.min[1] + .05 && pz < z.max[1] - .05);
+    if (inside) zoningIssues.push(`${x.p.id} (${zoneOf(x)}) sits inside the ${inside.zone} zone`);
+  }
+
+  // Free floor: per furnished room, the share of its floor (not walls or fixtures) covered by an open circle USABLE wide (slivers don't count).
+  const radius = Math.round(USABLE / 2 / CELL), fits = (i: number) => g.free(i) && g.clearance[i] >= radius;
+  const toFit = distanceToObstacle(g.nx, g.nz, i => fits(i));
+  const furnished = new Set(floor.map(x => x.p.room)), cells = new Map<string, [number, number]>();
+  for (let i = 0; i < g.nx * g.nz; i++) {
+    const r = g.room[i];
+    if (!r || !furnished.has(r) || !g.floor(i)) continue;
+    const c = cells.get(r) ?? [0, 0];
+    c[0]++;
+    if (g.free(i) && toFit[i] <= radius) c[1]++;
+    cells.set(r, c);
+  }
+  const freeRooms = Object.fromEntries([...cells].map(([r, [all, open]]) => [r, open / all]));
+
+  // Paths: walking distance (8-connected, Dial's buckets) from the entrance to each zone, over its straight-line distance.
+  const zonesWalked: Layout['paths']['zones'] = [];
+  if (g.entrance) {
+    const dist = new Float64Array(g.nx * g.nz).fill(Infinity), buckets: number[][] = [];
+    const start = g.cellAt(g.entrance);
+    dist[start] = 0; buckets[0] = [start];
+    for (let b = 0; b < buckets.length; b++) for (const i of buckets[b] ?? []) {
+      if (dist[i] * 10 < b) continue;
+      const x = i % g.nx;
+      for (const [dx, dz, cost] of [[1, 0, 10], [-1, 0, 10], [0, 1, 10], [0, -1, 10], [1, 1, 14], [1, -1, 14], [-1, 1, 14], [-1, -1, 14]]) {
+        const j = i + dz * g.nx + dx;
+        if (x + dx < 0 || x + dx >= g.nx || j < 0 || j >= dist.length || !g.walk(j)) continue;
+        const next = dist[i] * 10 + cost;
+        if (next < dist[j] * 10) { dist[j] = next / 10; (buckets[next] ??= []).push(j); }
+      }
+    }
+    for (const z of zones.values()) {
+      const target: XZ = [(z.min[0] + z.max[0]) / 2, (z.min[1] + z.max[1]) / 2];
+      let walked = Infinity;
+      for (let i = 0; i < dist.length; i++) if (dist[i] < Infinity) {
+        const q = g.centre(i), rest = Math.hypot(q[0] - target[0], q[1] - target[1]);
+        if (rest <= .8) walked = Math.min(walked, dist[i] * CELL + rest);
+      }
+      const straight = Math.hypot(target[0] - g.entrance[0], target[1] - g.entrance[1]);
+      zonesWalked.push({ zone: `${z.room} ${z.zone}`, ratio: walked === Infinity ? Infinity : Math.max(1, walked / Math.max(straight, .5)) });
+    }
+  }
+
+  // Orientation: desks side-lit by the nearest window, sofas not backing onto the entrance, beds facing their door.
+  const turns: number[] = [], orientationIssues: string[] = [];
+  for (const x of floor) {
+    const uses = x.f.item.uses, at = x.p.position;
+    if (uses.includes('workstation') && g.windows.length) {
+      const near = g.windows.map(([a, b]) => closest(at, a, b)).sort((a, b) => Math.hypot(a[0] - at[0], a[1] - at[1]) - Math.hypot(b[0] - at[0], b[1] - at[1]))[0];
+      const d = dot(x.f.front, unit(at, near));
+      // The front is where the person sits, so the window is ahead of the user when the front points away from it.
+      turns.push(d < -.7 ? .7 : d > .7 ? 0 : 1);
+      if (d > .7) orientationIssues.push(`${x.p.id} puts the user's back to the window (backlit on calls)`);
+      else if (d < -.7) orientationIssues.push(`${x.p.id} faces the glass (glare)`);
+    }
+    if (uses.includes('seating-2') && g.entrance) {
+      const behind = dot(x.f.front, unit(at, g.entrance)) < -.7;
+      turns.push(behind ? 0 : 1);
+      if (behind) orientationIssues.push(`${x.p.id} has its back to the entrance`);
+    }
+    if (uses.includes('bed-double')) {
+      const door = g.doors.find(d => d.rooms.includes(x.p.room));
+      if (door) {
+        const sees = dot(x.f.front, unit(at, door.mid)) > -.3;
+        turns.push(sees ? 1 : 0);
+        if (!sees) orientationIssues.push(`${x.p.id} cannot see the door`);
+      }
+    }
+  }
+
+  return {
+    zoning: { score: zoned.length ? 1 - zoningIssues.length / zoned.length : 1, issues: zoningIssues },
+    freeFloor: { score: mean(Object.values(freeRooms)), rooms: freeRooms },
+    paths: { score: mean(zonesWalked.map(z => 1 / z.ratio)), zones: zonesWalked },
+    orientation: { score: mean(turns), issues: orientationIssues },
   };
 }

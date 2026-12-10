@@ -91,3 +91,5 @@ main.editing .viewport.collapsed{display:none}
 .mixer summary{cursor:pointer;font-size:12px;font-weight:600;margin:10px 0 4px}
 .compare-pane{flex:1;position:relative;border-right:1px solid #d8ded5;min-width:0}
 @media (max-width:760px){.compare-pane{display:none}}
+.layout-scores{border-top:1px solid #e3e7e0;padding-top:8px}.layout-scores div{display:contents}.layout-scores small{display:block;color:#7a8279;font-size:10px;line-height:1.35}
+.scorecard dd.neutral{color:#7a8279}

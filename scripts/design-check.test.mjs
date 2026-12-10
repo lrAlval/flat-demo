@@ -90,3 +90,28 @@ test('the second desk may move to the bedroom, but living keeps at least one', (
   assert(none.rejections.some(x => x.rule === 'program' && /living needs 1 × workstation/.test(x.message)), messages(none));
   assert(none.rejections.some(x => x.rule === 'program' && /flat needs 2 × workstation/.test(x.message)), messages(none));
 });
+
+const japandi = parseDesign(JSON.parse(readFileSync(new URL('../data/designs/round1-japandi-window-desks.json', import.meta.url), 'utf8')), catalogue);
+const turned = (design, id, rotation) => ({ ...design, placements: design.placements.map(p => p.id === id ? { ...p, rotation } : p) });
+
+test('orientation ranks a side-lit desk above one facing the glass, and that above one with its back to the window', () => {
+  const layout = rotation => checkDesign(turned(example, 'desk-west', rotation)).scorecard.layout.orientation;
+  const [side, facing, back] = [0, 270, 90].map(layout);
+  assert(side.score > facing.score && facing.score > back.score, `${side.score} ${facing.score} ${back.score}`);
+  assert(back.issues.some(i => /desk-west puts the user's back to the window/.test(i)), back.issues.join('\n'));
+  assert(facing.issues.some(i => /desk-west faces the glass/.test(i)), facing.issues.join('\n'));
+});
+
+test('dining between the two desks scores lower on zoning, naming the piece', () => {
+  const clean = checkDesign(japandi).scorecard.layout.zoning;
+  const between = { ...japandi, placements: japandi.placements.map(p => p.id === 'dining' ? { ...p, position: [2.4, 1.1], rotation: 0 } : p) };
+  const mixed = checkDesign(between).scorecard.layout.zoning;
+  assert(mixed.score < clean.score, `${mixed.score} vs ${clean.score}`);
+  assert(mixed.issues.some(i => /^dining \(dining\) sits inside the work zone/.test(i)), mixed.issues.join('\n'));
+});
+
+test('free floor and path scores stay within 0-1 and walking is never shorter than a straight line', () => {
+  const { freeFloor, paths } = checkDesign(example).scorecard.layout;
+  for (const s of [freeFloor.score, paths.score, ...Object.values(freeFloor.rooms)]) assert(s >= 0 && s <= 1, String(s));
+  assert(paths.zones.length >= 4 && paths.zones.every(z => z.ratio >= 1));
+});
