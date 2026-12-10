@@ -24,6 +24,12 @@ export const OVERVIEW_POSE: Pose = { position: [11, 10, 13], target: [3.8, 0, 3]
 export const PLAN_POSE: Pose = { position: [3.8, 14, 3], target: [3.8, 0, 3] };
 export const DOLLHOUSE_POSE: Pose = { position: [6, 11, 11], target: [3.8, 0, 3] };
 
+/** An orbit pose looking steeply down into part of the Space, for the editor's room focus. */
+export function closeUpPose([x, z]: [number, number], extent: number): Pose {
+  const away = extent * 2 + 1; // the preview pane is narrow, so a room needs some distance to fit
+  return { position: [x + away * .4, away * 1.5, z + away * .8], target: [x, .6, z] };
+}
+
 type ViewEvent =
   | { type: 'SELECT_3D' } | { type: 'SELECT_2D' } | { type: 'SELECT_DOLLHOUSE' }
   | { type: 'ENTER_WALK'; overview?: Pose } | { type: 'EXIT_WALK' } | { type: 'RESET_WALK' };

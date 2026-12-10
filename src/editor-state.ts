@@ -95,15 +95,16 @@ export function inspectorFields(data: Measurements, selection: Selection): { tit
   return { title: `Soffit ${s.id}`, fields: [field('depth', 'Depth', s.depth, s.status, s.source), field('underside', 'Underside', s.underside, s.status, s.source)] };
 }
 
-// Drag rules (ADR 0003): a 1 cm grid, vertex snap within 2 cm, Shift for 15° steps, Alt for a free move.
-export const GRID = .01, SNAP = .02;
+// Drag rules (ADR 0002, 0007): a 1 cm grid, vertex snap, Shift for 15° steps, Alt for a free move.
+/** SNAP is the default snap distance in metres; the plan passes one measured on screen, at most MAX_SNAP. */
+export const GRID = .01, SNAP = .02, MAX_SNAP = .12;
 const toGrid = (n: number) => Number((Math.round(n / GRID + 1e-9) * GRID).toFixed(2));
 
 /**
  * The draft after moving `ids` by `delta` from `start`: one vertex, or both ends of a wall.
  * Openings on the affected walls are clamped to fit, never rejected.
  */
-export function dragVertices(start: Measurements, ids: string[], delta: XZ, { free = false, angle = false } = {}) {
+export function dragVertices(start: Measurements, ids: string[], delta: XZ, { free = false, angle = false, snap = SNAP } = {}) {
   let [dx, dz] = delta;
   if (angle) {
     const step = Math.PI / 12, length = Math.hypot(dx, dz), a = Math.round(Math.atan2(dz, dx) / step) * step;
@@ -118,7 +119,8 @@ export function dragVertices(start: Measurements, ids: string[], delta: XZ, { fr
   }
   if (!free && ids.length === 1) {
     const [x, z] = vertices[ids[0]];
-    const near = Object.entries(vertices).find(([id, v]) => id !== ids[0] && Math.hypot(v[0] - x, v[1] - z) <= SNAP + 1e-9);
+    const distance = (v: number[]) => Math.hypot(v[0] - x, v[1] - z);
+    const near = Object.entries(vertices).filter(([id, v]) => id !== ids[0] && distance(v) <= snap + 1e-9).sort((a, b) => distance(a[1]) - distance(b[1]))[0];
     if (near) { vertices[ids[0]] = [...near[1]]; snapTo = near[0]; }
   }
   const model = createApartmentModel(draft), floor = (n: number) => Math.floor(n / GRID + 1e-9) * GRID;

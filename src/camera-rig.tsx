@@ -36,6 +36,6 @@ export function CameraRig({ view, overview, walkResets, input, capture, focus }:
       : <PerspectiveCamera key={view} ref={camera} makeDefault position={pose.position} fov={43} />}
     {/* The dollhouse stays above the floor so the cut walls never hide the rooms. */}
     <OrbitControls ref={controls} makeDefault key={view} target={plan ? PLAN_POSE.target : pose.target}
-      enableRotate={!plan} minDistance={4} maxDistance={30} minZoom={25} maxZoom={180} maxPolarAngle={view === 'dollhouse' ? 1.2 : Math.PI} />
+      enableRotate={!plan} minDistance={1.5} maxDistance={30} minZoom={25} maxZoom={180} maxPolarAngle={view === 'dollhouse' ? 1.2 : Math.PI} />
   </>;
 }

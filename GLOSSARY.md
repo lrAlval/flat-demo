@@ -26,3 +26,4 @@
 - Free floor: the share of floor covered by open circles 0.6 m wide.
 - Paths: walking detour from the entrance to each zone.
 - Orientation: desks side-lit, the sofa not backing onto the entrance, the bed seeing its door.
+**Plan frame**: the part of the Space the plan editor shows (`src/plan-frame.ts`), in metres. It follows the whole flat until the owner zooms, pans or focuses a room; a focused room is also framed in the 3D preview.
