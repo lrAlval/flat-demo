@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { XZ } from './apartment-model';
 import { centreOf, panBy, ZOOM_STEP, zoomAt, type Frame } from './plan-frame';
 
@@ -23,9 +23,12 @@ export function usePlanFrame(svg: RefObject<SVGSVGElement | null>, fit: Frame, s
   const latest = useRef(zoom);
   latest.current = zoom;
 
-  useEffect(() => {
+  // Measured before the first paint: until the size is known, handles would be drawn far too large.
+  useLayoutEffect(() => {
     const el = svg.current!;
-    const observer = new ResizeObserver(([entry]) => setSize({ width: entry.contentRect.width || 1, height: entry.contentRect.height || 1 }));
+    const measure = () => setSize({ width: el.clientWidth || 1, height: el.clientHeight || 1 });
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
     // React registers wheel listeners as passive, so the page would scroll along with the zoom.
     const wheel = (e: WheelEvent) => { e.preventDefault(); latest.current(Math.exp(-e.deltaY * .0015), planPoint(el, e, scale)); };
