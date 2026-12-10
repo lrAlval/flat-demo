@@ -5,7 +5,7 @@ import { createApartmentModel } from '../src/apartment-model.ts';
 import { dragVertices, editField } from '../src/editor-state.ts';
 import { stopsOn } from '../src/plan-graph.ts';
 import { removals, settle } from '../src/settle.ts';
-import { deleteOpening, deleteSoffit, deleteVertex, deleteWall } from '../src/structure-ops.ts';
+import { deleteOpening, deleteSoffit, deleteVertex, deleteWall, drawWall } from '../src/structure-ops.ts';
 import { validateMeasurements } from '../src/validate-measurements.ts';
 
 const errors = d => validateMeasurements(d).errors.map(e => e.message);
@@ -62,5 +62,20 @@ test('no move or delete throws, and every result can be drawn', () => {
     for (const s of draft.soffits) model.soffitBox(s);
     for (const w of draft.walls) assert(model.wallAxis(w).length > 0, name);
     if (name.startsWith('delete')) assert.deepEqual(verdict.errors, [], name);
+  }
+});
+
+test('walls drawn anywhere land without errors, one after another', () => {
+  // A fixed pseudo-random sequence, so a failure reproduces.
+  let seed = 7;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const cm = n => Number(n.toFixed(2));
+  for (let flat = 0; flat < 25; flat++) {
+    let draft = raw;
+    for (let i = 0; i < 5; i++) {
+      const [a, b] = [[cm(random() * 7.6), cm(random() * 6)], [cm(random() * 7.6), cm(random() * 6)]];
+      draft = settle(drawWall(draft, a, b)).draft;
+      assert.deepEqual(errors(draft), [], `flat ${flat}, wall ${i}: ${a} to ${b}`);
+    }
   }
 });

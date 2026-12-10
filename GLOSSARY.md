@@ -12,8 +12,8 @@
 
 **Editor state**: the draft Space and the single selection in Edit mode (`src/editor-state.ts`). The draft is a copy; the shipped `measurements.json` changes only through Save.
 **Selection**: at most one vertex, wall, opening, room or soffit, picked on the plan in ADR 0002's hover priority; Esc clears it.
-**Structure operation**: a pure edit from `src/structure-ops.ts` (add or delete a wall, door or window). The editor settles the result and always lands it (ADR 0007).
-**Room split / merge**: a wall drawn vertex to vertex inside a room splits it into two authored rooms; deleting the only wall between two rooms merges them.
+**Structure operation**: a pure edit from `src/structure-ops.ts` (draw or delete a wall, add or delete a door or window). The editor settles the result and always lands it (ADR 0007).
+**Room split / merge**: a wall that completes a chain between two points of a room's outline splits it into two authored rooms, the larger keeping its identity; deleting the only wall between two rooms merges them.
 **Design**: a proposed interior in `data/designs/<id>.json` (ADR 0006). It has placements, a palette, a palette and ambient level per mood, a status (`proposed`, `kept`, `rejected` or `chosen`) and notes.
 **Furniture catalogue**: `data/furniture.json`, generic real-size pieces with tags (`multifunctional`, `storage`, `fold-away`) and the uses they meet. Designs place only catalogue items.
 **Program**: `data/program.json`, the uses each room must (required) or may (optional) hold for the couple. A use is met by catalogue items that list it.
@@ -30,3 +30,4 @@
 **Settle**: the repair after every edit (`src/settle.ts`): coinciding corners merge, and openings, wall heights and soffits are refitted. It reports its changes; what it cannot fix stays in the draft as a validation error.
 **Open edge**: a stretch of room outline or perimeter without a wall, such as the one between living room and kitchen.
 **Kept draft**: the unsaved draft in the browser's storage (`src/draft-store.ts`), restored on the next visit.
+**Partial wall**: a wall with a loose end inside a room. It divides nothing until another wall, or dragging its end onto a wall, completes the chain.

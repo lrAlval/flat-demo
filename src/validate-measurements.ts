@@ -10,6 +10,8 @@ export type Validation = { errors: Finding[]; warnings: Finding[]; stats: Return
 /** The printed total area on the source plan, a fixed reference the trace is compared with. */
 export const PRINTED_AREA = 41.64;
 const AREA_DRIFT = .2, EPS = 1e-8;
+/** Area in m² that rounding corners to a micrometre can open up; a real gap on the 1 cm grid is larger. */
+const AREA_EPS = 2e-5;
 const PROVENANCE = ['estimated', 'edited', 'verified'];
 /** Rooms a resident must be able to reach from the entrance through doors. */
 const MUST_REACH = ['living', 'bedroom', 'bathroom', 'balcony'];
@@ -97,7 +99,7 @@ export function validateMeasurements(data: Measurements, deviceRecords: DeviceRe
   }
 
   const result = stats(data, area);
-  if (Math.abs(result.roomAreaSum - result.perimeterArea) > 1e-6) error('perimeter', 'Room polygons must partition the perimeter');
+  if (Math.abs(result.roomAreaSum - result.perimeterArea) > AREA_EPS) error('perimeter', 'Room polygons must partition the perimeter');
   if (Math.abs(result.perimeterArea - PRINTED_AREA) / PRINTED_AREA > AREA_DRIFT)
     warn('perimeter', `Traced area ${result.perimeterArea.toFixed(2)} m2 is more than ${AREA_DRIFT * 100}% off the printed ${PRINTED_AREA} m2`);
   const original = data.originalOutline.polygon as XZ[];
