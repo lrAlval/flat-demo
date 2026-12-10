@@ -54,3 +54,27 @@ test('pieces inside walls, under low soffits or covering devices are rejected', 
   const sofa = example.placements.find(p => p.id === 'sofa');
   assert(checkDesign({ ...example, placements: example.placements.map(p => p === sofa ? { ...p, rotation: 0 } : p) }).rejections.some(x => /does not face/.test(x.message)));
 });
+
+test('wall-mounted pieces hang over fixtures below them but not into ones at their height', () => {
+  const mirror = { id: 'mirror', item: 'mirror-cabinet', room: 'bathroom', position: [5.12, 4.2], rotation: 90 };
+  assert.equal(checkDesign(withPieces(mirror)).ok, true, messages(checkDesign(withPieces(mirror))));
+  const rail = { id: 'rail', item: 'kitchen-wall-rail', room: 'kitchen', position: [5.38, 3.5], rotation: 270 };
+  assert.equal(checkDesign(withPieces(rail)).ok, true, 'reached across the counter, under the wall cabinets');
+  const tall = { ...catalogue.item('kitchen-wall-rail'), id: 'tall-rail', mount: 1.6 };
+  const r = checkDesign(withPieces({ ...rail, item: 'tall-rail' }), { catalogue: { items: [...catalogue.items, tall], item: id => id === 'tall-rail' ? tall : catalogue.item(id) } });
+  assert(r.rejections.some(x => x.id === 'rail' && /kitchen-upper-cabinets|kitchen-sink-wall-cabinet/.test(x.message)), messages(r));
+});
+
+test('a wall-mounted piece away from any wall is rejected', () => {
+  const r = checkDesign(withPieces({ id: 'floating', item: 'mirror-cabinet', room: 'living', position: [4.4, 2.4], rotation: 0 }));
+  assert(r.rejections.some(x => x.id === 'floating' && /not against a wall/.test(x.message)), messages(r));
+});
+
+test('a wall-mounted piece leaves the floor below it walkable', () => {
+  // On the floor, the same cabinet narrows the living room's main path to the balcony door.
+  const cabinet = withPieces({ id: 'cabinet', item: 'mirror-cabinet', room: 'living', position: [3.0, 2.9], rotation: 180 });
+  const onFloor = checkDesign(cabinet, { catalogue: { items: catalogue.items, item: id => ({ ...catalogue.item(id), mount: undefined }) } });
+  assert(onFloor.rejections.some(x => x.rule === 'circulation'), messages(onFloor));
+  const hung = checkDesign(cabinet);
+  assert.equal(hung.ok, true, messages(hung));
+});

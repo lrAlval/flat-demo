@@ -5,7 +5,9 @@ import { devices as shippedDevices, type DeviceRecord } from './devices.ts';
 // The Design checker (ADR 0006, #57). Pure. Hard rules reject a Design; the scorecard only informs.
 // Geometry is judged on a 5 cm grid over the Space: walls, fixtures and pieces occupy cells; people walk the rest.
 export const CELL = .05, MAIN_PATH = .75, SIDE_PATH = .6, CHAIR_ZONE = .75, BED_ACCESS = .6;
-const DOOR_ZONE = .35; // right at a door the frame narrows any path, so the doorway itself always passes.
+const DOOR_ZONE = .35;
+const REACH = .6; // a wall-mounted piece can be reached this far in front of it, across a counter.
+const EYE_SEATED = 1.2; // a piece hung above a seated eye does not block the view to the TV. // right at a door the frame narrows any path, so the doorway itself always passes.
 
 export type Rejection = { rule: 'fit' | 'opening' | 'device' | 'circulation' | 'program'; id: string; message: string };
 export type Scorecard = {
@@ -17,9 +19,12 @@ export type Scorecard = {
 export type DesignCheck = { ok: boolean; rejections: Rejection[]; stale: { id: string; reason: string }[]; scorecard: Scorecard };
 type Context = { space: Measurements; catalogue: Catalogue; program: Program; devices: DeviceRecord[] };
 
-/** A placed piece: its catalogue size, footprint corners, and front direction (the side a person uses). */
+/**
+ * A placed piece: its catalogue size, footprint corners, and front direction (the side a person uses).
+ * A wall-mounted piece hangs from `mount` to `top`; a floor piece has mount 0.
+ */
 export function footprint(p: Placement, catalogue: Catalogue) {
-  const item = catalogue.item(p.item), [w, , h] = item.size, d = item.deployedDepth ?? item.size[1];
+  const item = catalogue.item(p.item), [w, , h] = item.size, d = item.deployedDepth ?? item.size[1], mount = item.mount ?? 0;
   const r = p.rotation * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
   const at = (u: number, v: number): XZ => [p.position[0] + u * c - v * s, p.position[1] + u * s + v * c];
   const corners = [at(-w / 2, -d / 2), at(w / 2, -d / 2), at(w / 2, d / 2), at(-w / 2, d / 2)];
@@ -28,7 +33,7 @@ export function footprint(p: Placement, catalogue: Catalogue) {
     const dx = x - p.position[0], dz = z - p.position[1], u = dx * c + dz * s, v = -dx * s + dz * c;
     return Math.abs(u) <= w / 2 + pad && Math.abs(v) <= d / 2 + pad;
   };
-  return { item, w, d, h, corners, at, contains, front: [-s, c] as XZ };
+  return { item, w, d, h, mount, top: mount + h, corners, at, contains, front: [-s, c] as XZ };
 }
 
 export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignCheck {
@@ -52,6 +57,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   const centre = (i: number): XZ => [x0 + (i % nx + .5) * CELL, z0 + (Math.floor(i / nx) + .5) * CELL];
   const cellAt = ([x, z]: XZ) => Math.floor((z - z0) / CELL) * nx + Math.floor((x - x0) / CELL);
   const room = new Array<string | null>(nx * nz).fill(null), blocked = new Uint8Array(nx * nz), owner = new Array<string | null>(nx * nz).fill(null);
+  const fixturesAt = Array.from({ length: nx * nz }, () => [] as { id: string; bottom: number; top: number }[]);
   const doorways = space.openings.filter(o => o.type === 'door').map(o => {
     const wall = space.walls.find(w => w.id === o.wall)!, axis = model.wallAxis(wall);
     return { o, wall, axis, mid: axis.at(o.offset + o.width / 2), normal: [-Math.sin(axis.angle), Math.cos(axis.angle)] as XZ };
@@ -70,11 +76,34 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   }
   for (const fx of space.fixtures) {
     const [x, , z] = fx.position, [sx, , sz] = fx.size;
-    for (let i = 0; i < nx * nz; i++) { const [cx, cz] = centre(i); if (Math.abs(cx - x) <= sx / 2 && Math.abs(cz - z) <= sz / 2) blocked[i] = 1; }
+    const [, y] = fx.position, [, sy] = fx.size;
+    for (let i = 0; i < nx * nz; i++) {
+      const [cx, cz] = centre(i);
+      if (Math.abs(cx - x) > sx / 2 || Math.abs(cz - z) > sz / 2) continue;
+      if (blocked[i] !== 1 || fixturesAt[i].length) fixturesAt[i].push({ id: fx.id, bottom: y - sy / 2, top: y + sy / 2 });
+      blocked[i] = 1;
+    }
   }
 
   // Fit: on free floor of its own room, clear of walls, doorways, fixtures, other pieces and lower soffits.
-  for (const { p, f } of placed) {
+  // A wall-mounted piece hangs on a wall instead: it clears whatever stands below or above it, and leaves the floor free.
+  const overlaps = (a: { mount: number; top: number }, b: { bottom: number; top: number }) => a.mount < b.top && b.bottom < a.top;
+  for (const { p, f } of placed.filter(x => x.f.mount)) {
+    const hits = new Set<string>(), back = f.at(0, -f.d / 2 - CELL);
+    if (!space.walls.some(w => { const axis = model.wallAxis(w); return segmentDistance(back, axis.a, axis.b) <= w.thickness / 2 + CELL; }))
+      reject('fit', p.id, `${p.id} (${f.item.name}) is wall-mounted but its back is not against a wall`);
+    for (let i = 0; i < nx * nz; i++) {
+      const q = centre(i);
+      if (!f.contains(q)) continue;
+      if (blocked[i] === 1 && !fixturesAt[i].length) hits.add('a wall');
+      else if (blocked[i] === 2) hits.add('a doorway');
+      else if (room[i] !== p.room) hits.add(room[i] ? `room ${room[i]}` : 'outside the flat');
+      else for (const fx of fixturesAt[i]) if (overlaps(f, fx)) hits.add(fx.id);
+      for (const other of placed) if (other.p !== p && other.f.contains(q) && overlaps(f, { bottom: other.f.mount, top: other.f.top })) hits.add(other.p.id);
+    }
+    if (hits.size) reject('fit', p.id, `${p.id} (${f.item.name}) overlaps ${[...hits].join(', ')}`);
+  }
+  for (const { p, f } of placed.filter(x => !x.f.mount)) {
     const hits = new Set<string>();
     for (let i = 0; i < nx * nz; i++) {
       if (!f.contains(centre(i))) continue;
@@ -88,7 +117,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
     for (const s of space.soffits) {
       const { min, max } = model.soffitBox(s);
       const under = f.corners.some(([x, z]) => x > min[0] && x < max[0] && z > min[2] && z < max[2]) || f.contains([(min[0] + max[0]) / 2, (min[2] + max[2]) / 2]);
-      if (under && f.h > s.underside) reject('fit', p.id, `${p.id} is ${f.h.toFixed(2)} m tall under soffit ${s.id} (${s.underside} m)`);
+      if (under && f.top > s.underside) reject('fit', p.id, `${p.id} reaches ${f.top.toFixed(2)} m under soffit ${s.id} (${s.underside} m)`);
     }
   }
 
@@ -103,7 +132,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
     const axis = model.wallAxis(space.walls.find(w => w.id === o.wall)!), normal: XZ = [-Math.sin(axis.angle), Math.cos(axis.angle)];
     for (const { p, f } of placed) for (let t = o.offset; t <= o.offset + o.width; t += CELL) {
       const [x, z] = axis.at(t);
-      if (f.h > o.sill && [1, -1].some(side => f.contains([x + normal[0] * side * .2, z + normal[1] * side * .2]))) {
+      if (f.top > o.sill && [1, -1].some(side => f.contains([x + normal[0] * side * .2, z + normal[1] * side * .2]))) {
         reject('opening', p.id, `${p.id} stands against sliding window ${o.id}`); break;
       }
     }
@@ -112,12 +141,12 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   // Devices: nothing covers a device, and the TV can be seen from the sofa.
   const tv = devices.find(d => d.kind === 'tv');
   for (const dev of devices) if (dev.position) for (const { p, f } of placed)
-    if (f.contains([dev.position[0], dev.position[2]], .05) && f.h >= dev.position[1] - .1) reject('device', p.id, `${p.id} covers ${dev.id}`);
+    if (f.contains([dev.position[0], dev.position[2]], .05) && f.top >= dev.position[1] - .1 && f.mount <= dev.position[1] + .1) reject('device', p.id, `${p.id} covers ${dev.id}`);
   const seats = placed.filter(x => x.f.item.uses.includes('seating-2'));
   if (tv?.position) for (const seat of seats) {
     const eye = seat.f.at(0, 0), target: XZ = [tv.position[0], tv.position[2]];
     for (const { p, f } of placed) {
-      if (p === seat.p || f.h < 1) continue;
+      if (p === seat.p || f.top < 1 || f.mount > EYE_SEATED) continue;
       if ([.2, .4, .6, .8].some(t => f.contains([eye[0] + (target[0] - eye[0]) * t, eye[1] + (target[1] - eye[1]) * t])))
         reject('device', p.id, `${p.id} blocks the view from ${seat.p.id} to ${tv.id}`);
     }
@@ -148,6 +177,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   for (const { p, f } of placed) {
     const access = f.item.uses.includes('bed-double') ? [f.at(-f.w / 2 - BED_ACCESS / 2, 0), f.at(f.w / 2 + BED_ACCESS / 2, 0)]
       : f.item.uses.includes('workstation') ? [f.at(0, f.d / 2 + CHAIR_ZONE)] // beyond the chair zone
+      : f.mount ? [f.at(0, f.d / 2 + REACH)] // reached across whatever stands below, such as a counter
       : f.item.uses.some(u => ['seating-2', 'storage', 'wardrobe'].includes(u)) ? [f.at(0, f.d / 2 + SIDE_PATH / 2)] : [];
     for (const q of access) if (!side(q)) reject('circulation', p.id, `No ${SIDE_PATH} m path to ${p.id}`);
   }
@@ -198,7 +228,7 @@ function distanceToObstacle(nx: number, nz: number, obstacle: (i: number) => boo
   return d;
 }
 
-/** The scorecard: 60-30-10 shares over visible surfaces, a focal point per furnished room, multifunction ratio, optional uses. */
+/** The scorecard: 60-30-10 shares over visible surfaces, a focal point per room with floor furniture, multifunction ratio, optional uses. */
 function score(design: Design, pieces: Placement[], space: Measurements, catalogue: Catalogue, program: Program): Scorecard {
   const model = createApartmentModel(space), areas = new Map<string, number>();
   const add = (colour: string, area: number) => areas.set(colour.toLowerCase(), (areas.get(colour.toLowerCase()) ?? 0) + area);
@@ -214,7 +244,8 @@ function score(design: Design, pieces: Placement[], space: Measurements, catalog
   const total = [...areas.values()].reduce((s, a) => s + a, 0);
   const shares = [...areas].map(([colour, a]) => ({ colour, share: a / total })).sort((a, b) => b.share - a.share);
   const target = [.6, .3, .1], off = target.reduce((s, t, i) => s + Math.abs((shares[i]?.share ?? 0) - t), 0);
-  const rooms = [...new Set(pieces.map(p => p.room))];
+  // A room is furnished by what stands on its floor; a mirror or wall rail alone does not call for a focal point.
+  const rooms = [...new Set(pieces.filter(p => !catalogue.item(p.item).mount).map(p => p.room))];
   const tagged = pieces.filter(p => catalogue.item(p.item).tags.length).length;
   return {
     colour: { shares, score: Math.max(0, 1 - off / 2) },
