@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import type { MixRecipe } from './design-actions';
+import { diffDesigns, type MixRecipe } from './design-actions';
 import type { DesignCheck, Layout } from './design-check';
-import type { Design, DesignStatus } from './designs';
+import { catalogue, type Design, type DesignStatus } from './designs';
 
 const ORDER: DesignStatus[] = ['chosen', 'kept', 'proposed', 'rejected'];
 
@@ -46,6 +46,7 @@ export function DesignPanel({ designs, previewId, compareId, check, writable, no
           {designs.filter(d => d.id !== preview.id).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </label>
+      <DesignDiff from={designs.find(d => d.id === compareId) ?? designs.find(d => d.status === 'chosen' && d.id !== preview.id)} to={preview} />
       {writable && <>
         <div className="views design-actions">
           <button onClick={() => onStatus(preview.id, 'kept')} disabled={preview.status === 'kept'}>Keep</button>
@@ -60,6 +61,23 @@ export function DesignPanel({ designs, previewId, compareId, check, writable, no
       </>}
     </section>}
   </div>;
+}
+
+/** What the previewed Design changes from the compared one (or, with none picked, from the chosen one). */
+function DesignDiff({ from, to }: { from?: Design; to: Design }) {
+  if (!from) return null;
+  const { palette, rooms } = diffDesigns(from, to);
+  const names = (items: string[]) => items.map(i => catalogue.item(i).name).join(', ');
+  return <section className="design-diff" aria-label="Differences">
+    <h3>Changes from {from.name}</h3>
+    {!palette.length && !rooms.length && <p>Same furniture and palette.</p>}
+    {palette.length > 0 && <p><b>palette</b> {palette.map(k => <span key={k}><i className="chip" style={{ background: from.palette[k] }} />→<i className="chip" style={{ background: to.palette[k] }} /> {k} </span>)}</p>}
+    <ul>{rooms.map(r => <li key={r.room}><b>{r.room}</b>
+      {r.added.length > 0 && <span className="added"> adds {names(r.added)}</span>}
+      {r.removed.length > 0 && <span className="removed"> drops {names(r.removed)}</span>}
+      {r.moved.length > 0 && <span className="moved"> moves {names(r.moved)}</span>}
+    </li>)}</ul>
+  </section>;
 }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
