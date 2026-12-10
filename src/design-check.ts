@@ -186,6 +186,10 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   for (const [roomId, spec] of Object.entries(program)) for (const req of spec.required) {
     const pieces = placed.filter(x => x.p.room === roomId && x.f.item.uses.includes(req.use));
     if (pieces.length < req.count) reject('program', roomId, `${roomId} needs ${req.count} × ${req.use}, has ${pieces.length}`);
+    if (req.flat) {
+      const across = placed.filter(x => req.flat!.rooms.includes(x.p.room) && x.f.item.uses.includes(req.use)).length;
+      if (across < req.flat.count) reject('program', roomId, `the flat needs ${req.flat.count} × ${req.use} in ${req.flat.rooms.join(' or ')}, has ${across}`);
+    }
   }
   for (const { p, f } of placed) {
     if (f.item.uses.includes('workstation')) {

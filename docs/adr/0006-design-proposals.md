@@ -29,6 +29,12 @@ The flat is 41.64 m² for a couple who both work from home. Small-space fit is t
 - **Moods.** A Design overrides the mood palette and light levels for every mood. Devices and camera framing stay in `moods.json`, and the twin contract is unchanged.
 - **Where it runs.** Design mode, next to Live and Edit, lets anyone view and compare Designs. Keep, reject, mix and choose write only through the dev save middleware (ADR 0005). Live shows the chosen Design.
 
+## Amendment (2026-12-09, #76)
+Round 1 was impractical: the living room was cramped, zoning poor, flow awkward and orientations odd.
+- **Program.** The flat needs 2 workstations, at least 1 in the living room; the second may go in the bedroom. Bed and wardrobe access stay hard rules.
+- **Method.** Agents set zones and main paths first, then place a minimal set: the required pieces plus at most 2 extras. A round's 3 proposals use different minimal strategies.
+- **Scorecard.** Adds zoning, free floor, path directness and orientation as separate lines, never rejecting. Optional uses show neutrally as extras (#74).
+
 ## Consequences
 - Extend the save allowlist to `data/designs/*.json`.
 - Re-check Designs whenever the Space changes.

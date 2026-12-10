@@ -3,7 +3,7 @@
   "rooms": {
     "living": {
       "required": [
-        { "use": "workstation", "count": 2, "rule": "Separate desks at least 1.0 x 0.5 m, each with a 0.75 m chair zone, not back to back." },
+        { "use": "workstation", "count": 1, "flat": { "count": 2, "rooms": ["living", "bedroom"] }, "rule": "2 desks in the flat, at least 1 in living; each at least 1.0 x 0.5 m with a 0.75 m chair zone, not back to back." },
         { "use": "seating-2", "count": 1, "rule": "Faces the TV (living-tv)." },
         { "use": "dining-2", "count": 1 }
       ],

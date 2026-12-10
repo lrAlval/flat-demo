@@ -7,7 +7,8 @@ import type { Palette } from './twin-contract.ts';
 // Designs (ADR 0006): furniture catalogue, room program and Design files. Parsers are pure and fail loudly;
 // whether a Design fits the Space is the checker's job (#57).
 export type FurnitureItem = { id: string; name: string; size: [number, number, number]; tags: string[]; uses: string[]; deployedDepth?: number; mount?: number };
-export type Requirement = { use: string; count: number; rule?: string };
+/** `flat`: the use also counts across these rooms, which together need `flat.count` (ADR 0006 amendment, #73). */
+export type Requirement = { use: string; count: number; flat?: { count: number; rooms: string[] }; rule?: string };
 export type Program = Record<string, { required: Requirement[]; optional: Requirement[]; rule?: string }>;
 export type DesignStatus = 'proposed' | 'kept' | 'rejected' | 'chosen';
 export type Placement = { id: string; item: string; room: string; position: [number, number]; rotation: number; focal?: boolean };
@@ -46,6 +47,11 @@ export function createProgram(program: Program, catalogue: Catalogue, space: Mea
     for (const r of [...spec.required, ...spec.optional]) {
       if (!uses.has(r.use)) throw new Error(`Program ${room}: no furniture provides ${r.use}`);
       if (!(Number.isInteger(r.count) && r.count > 0)) throw new Error(`Program ${room}: ${r.use} count must be a positive integer`);
+      if (r.flat) {
+        if (!(Number.isInteger(r.flat.count) && r.flat.count >= r.count)) throw new Error(`Program ${room}: ${r.use} flat count must be an integer of at least ${r.count}`);
+        const unknown = r.flat.rooms.find(id => !space.rooms.some(s => s.id === id));
+        if (unknown || !r.flat.rooms.includes(room)) throw new Error(`Program ${room}: ${r.use} flat rooms must be known and include ${room}`);
+      }
     }
   }
   return program;
