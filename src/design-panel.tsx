@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { MixRecipe } from './design-actions';
-import type { DesignCheck } from './design-check';
+import type { DesignCheck, Layout } from './design-check';
 import type { Design, DesignStatus } from './designs';
 
 const ORDER: DesignStatus[] = ['chosen', 'kept', 'proposed', 'rejected'];
@@ -36,8 +36,9 @@ export function DesignPanel({ designs, previewId, compareId, check, writable, no
         <dt>60-30-10</dt><dd>{Math.round(check.scorecard.colour.score * 100)}% <small>({check.scorecard.colour.shares.slice(0, 3).map(s => Math.round(s.share * 100)).join(' / ')})</small></dd>
         <dt>Focal points</dt><dd>{Object.entries(check.scorecard.focal).map(([room, ok]) => `${room} ${ok ? '✓' : '✗'}`).join(' · ') || '-'}</dd>
         <dt>Multifunction</dt><dd>{Math.round(check.scorecard.multifunction * 100)}%</dd>
-        <dt>Optional uses</dt><dd>{check.scorecard.optional.filter(o => o.met).length} / {check.scorecard.optional.length}</dd>
+        <dt>Extras</dt><dd className="neutral">{check.scorecard.optional.filter(o => o.met).length} / {check.scorecard.optional.length} optional uses</dd>
       </dl>
+      <LayoutScores layout={check.scorecard.layout} />
       <p className="design-notes-text">{preview.notes}</p>
       <label className="compare">Compare with
         <select value={compareId ?? ''} onChange={e => onCompare(e.target.value || null)}>
@@ -59,6 +60,22 @@ export function DesignPanel({ designs, previewId, compareId, check, writable, no
       </>}
     </section>}
   </div>;
+}
+
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+
+/** Practicality, one line per score with what to fix (ADR 0006 amendment). */
+function LayoutScores({ layout: { zoning, freeFloor, paths, orientation } }: { layout: Layout }) {
+  const detour = paths.zones.reduce((a, z) => z.ratio > a.ratio ? z : a, { zone: '', ratio: 1 });
+  const lines: [string, number, string][] = [
+    ['Zoning', zoning.score, zoning.issues[0] ?? 'zones are compact and separate'],
+    ['Free floor', freeFloor.score, Object.entries(freeFloor.rooms).map(([room, s]) => `${room} ${pct(s)}`).join(' · ')],
+    ['Paths', paths.score, detour.zone ? `longest detour: ${detour.zone} ×${detour.ratio.toFixed(2)}` : 'direct'],
+    ['Orientation', orientation.score, orientation.issues[0] ?? 'desks, sofa and bed well turned'],
+  ];
+  return <dl className="scorecard layout-scores" aria-label="Layout">
+    {lines.map(([name, score, reason]) => <div key={name}><dt>{name}</dt><dd>{pct(score)} <small>{reason}</small></dd></div>)}
+  </dl>;
 }
 
 /** Pick each room's furniture and the palette from any Design; the result is checked before it is saved. */

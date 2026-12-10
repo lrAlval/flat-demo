@@ -226,6 +226,7 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.wait("window.apartment.getState().twin.mode === 'design'");
           await client.wait("!!document.querySelector('.design-gallery button')");
           assert.match(await client.evaluate("document.querySelector('.design-verdict .ok')?.textContent ?? ''"), /Fits/);
+          assert.deepEqual(await client.evaluate("[...document.querySelectorAll('.layout-scores dt')].map(d => d.textContent)"), ['Zoning', 'Free floor', 'Paths', 'Orientation']);
           assert.equal(await client.evaluate("[...document.querySelectorAll('.design-panel button')].some(b => ['Keep', 'Reject', 'Choose'].includes(b.textContent))"), false);
           assert((await client.inspect()).render.designPieces > 0);
           await capture('design-mode');
