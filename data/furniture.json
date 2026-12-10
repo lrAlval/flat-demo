@@ -21,9 +21,9 @@
     { "id": "bed-wall-140", "name": "Double wall bed 140", "size": [1.5, 0.45, 2.1], "tags": ["fold-away", "multifunctional"], "uses": ["bed-double"], "deployedDepth": 2.1 },
     { "id": "wardrobe-120", "name": "Wardrobe 120", "size": [1.2, 0.6, 2.0], "tags": ["storage"], "uses": ["wardrobe"] },
     { "id": "wardrobe-sliding-150", "name": "Sliding-door wardrobe 150", "size": [1.5, 0.6, 2.0], "tags": ["storage"], "uses": ["wardrobe"] },
-    { "id": "nightstand-wall", "name": "Wall-mounted bedside shelf", "size": [0.35, 0.25, 0.5], "tags": ["storage"], "uses": ["bedside"] },
+    { "id": "nightstand-wall", "name": "Wall-mounted bedside shelf", "size": [0.35, 0.25, 0.5], "tags": ["storage"], "uses": ["bedside"], "mount": 0.45 },
     { "id": "balcony-fold-table", "name": "Fold-down balcony table", "size": [0.6, 0.4, 0.75], "tags": ["fold-away", "multifunctional"], "uses": ["balcony-table"] },
-    { "id": "kitchen-wall-rail", "name": "Wall rail and shelf", "size": [0.8, 0.2, 0.3], "tags": ["storage"], "uses": ["storage"] },
-    { "id": "mirror-cabinet", "name": "Mirror cabinet", "size": [0.5, 0.15, 0.6], "tags": ["storage", "multifunctional"], "uses": ["mirror"] }
+    { "id": "kitchen-wall-rail", "name": "Wall rail and shelf", "size": [0.8, 0.2, 0.3], "tags": ["storage"], "uses": ["storage"], "mount": 1.15 },
+    { "id": "mirror-cabinet", "name": "Mirror cabinet", "size": [0.5, 0.15, 0.6], "tags": ["storage", "multifunctional"], "uses": ["mirror"], "mount": 1.2 }
   ]
 }

@@ -6,7 +6,7 @@ import type { Palette } from './twin-contract.ts';
 
 // Designs (ADR 0006): furniture catalogue, room program and Design files. Parsers are pure and fail loudly;
 // whether a Design fits the Space is the checker's job (#57).
-export type FurnitureItem = { id: string; name: string; size: [number, number, number]; tags: string[]; uses: string[]; deployedDepth?: number };
+export type FurnitureItem = { id: string; name: string; size: [number, number, number]; tags: string[]; uses: string[]; deployedDepth?: number; mount?: number };
 export type Requirement = { use: string; count: number; rule?: string };
 export type Program = Record<string, { required: Requirement[]; optional: Requirement[]; rule?: string }>;
 export type DesignStatus = 'proposed' | 'kept' | 'rejected' | 'chosen';
@@ -30,6 +30,7 @@ export function createCatalogue(items: FurnitureItem[]) {
     const tag = item.tags.find(t => !TAGS.has(t));
     if (tag) throw new Error(`Furniture ${item.id}: unknown tag ${tag}`);
     if (!item.uses.length) throw new Error(`Furniture ${item.id}: needs at least one use`);
+    if (item.mount !== undefined && !positive(item.mount)) throw new Error(`Furniture ${item.id}: mount must be a positive height in metres`);
     byId.set(item.id, item);
   }
   const item = (id: string) => byId.get(id) ?? (() => { throw new Error(`No furniture ${id}`); })();
