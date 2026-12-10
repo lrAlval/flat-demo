@@ -30,7 +30,7 @@ test('the dev endpoint writes valid Spaces atomically and refuses invalid ones',
   const target = join(dataDir, 'measurements.json');
   writeFileSync(target, shipped.replace(/\r?\n/g, '\r\n'));
   const server = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'),
-    logLevel: 'silent', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, plugins: [dataSaveApi({ dataDir })] });
+    logLevel: 'silent', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: { strict: false } }, plugins: [dataSaveApi({ dataDir })] });
   await server.listen();
   t.after(() => server.close());
   const base = server.resolvedUrls.local[0].replace(/\/$/, '');
