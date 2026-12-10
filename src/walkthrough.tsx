@@ -1,21 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { canStandAt, createWalkWorld, EYE_HEIGHT, stepWalk, WALK_START } from './walk-motion';
+import type { ApartmentModel } from './apartment-model';
+import { createWalkWorld, EYE_HEIGHT, stepWalk, walkStart } from './walk-motion';
 
 export type WalkInput = { keys: Set<string>; touch: Set<string>; yaw: number; pitch: number };
 export const newWalkInput = (): WalkInput => ({ keys: new Set(), touch: new Set(), yaw: Math.PI / 2, pitch: 0 });
-const world = createWalkWorld();
 const movementKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'];
 
-export function WalkCamera({ input, reset }: { input: RefObject<WalkInput>; reset: number }) {
+export function WalkCamera({ model, input, reset }: { model: ApartmentModel; input: RefObject<WalkInput>; reset: number }) {
   const { camera, gl } = useThree();
+  const world = useMemo(() => createWalkWorld(model), [model]);
   useLayoutEffect(() => {
-    if (!canStandAt(world, WALK_START)) throw new Error('Walkthrough start is obstructed; correct geometry before walking');
-    camera.position.set(WALK_START[0], EYE_HEIGHT, WALK_START[1]);
+    const [x, z] = walkStart(world);
+    camera.position.set(x, EYE_HEIGHT, z);
     input.current.keys.clear(); input.current.touch.clear();
     input.current.yaw = Math.PI / 2; input.current.pitch = 0;
     gl.domElement.focus();
-  }, [camera, gl, input, reset]);
+  }, [camera, gl, input, reset, world]);
   useEffect(() => {
     const canvas = gl.domElement;
     let drag: { id: number; x: number; y: number } | undefined;

@@ -1,4 +1,5 @@
-import { createApartmentModel, polygonArea, polygonContains, type Measurements, type XZ } from './apartment-model.ts';
+import { createApartmentModel, polygonArea, polygonContains, segmentDistance, type Measurements, type XZ } from './apartment-model.ts';
+import { soffitFits } from './plan-graph.ts';
 import { devices, type DeviceRecord } from './devices.ts';
 
 // validateMeasurements: one pure judgement of a Space, shared by the editor, the save
@@ -58,12 +59,8 @@ export function validateMeasurements(data: Measurements, deviceRecords: DeviceRe
   for (const s of data.soffits) {
     const room = data.rooms.find(r => r.id === s.room);
     if (!room) { error(s.id, `Soffit ${s.id} is in unknown room ${s.room}`); continue; }
-    const a = model.point(s.a), b = model.point(s.b);
-    if (!(Number.isFinite(s.depth) && s.depth > 0 && a[1] === b[1] && b[0] > a[0])) error(s.id, `Soffit ${s.id} footprint is invalid`);
     if (!(Number.isFinite(s.underside) && s.underside > 0 && s.underside < room.ceiling.height)) error(s.id, `Soffit ${s.id} underside must be between the floor and its ceiling`);
-    // shortcut: soffits support horizontal rectangular bands only; extend when measured footprints need other shapes.
-    if (![a, b, [a[0], a[1] + s.depth], [b[0], b[1] + s.depth]].every(q => polygonContains(model.polygon(room.polygon), q as XZ)))
-      error(s.id, `Soffit ${s.id} is outside room ${s.room}`);
+    if (!soffitFits(data, s)) error(s.id, `Soffit ${s.id} is not a level band inside the flat`);
     provenance(s.id, `Soffit ${s.id}`, s.status, s.source);
   }
   if (!(data.defaults.frameWidth > 0 && data.defaults.frameDepth > 0)) error('defaults', 'Frame width and depth must be positive');
@@ -76,6 +73,7 @@ export function validateMeasurements(data: Measurements, deviceRecords: DeviceRe
     }
     const length = model.wallAxis(w).length;
     if (!(length > 0)) error(w.id, `Wall ${w.id} has no length`);
+    if (!(w.thickness > 0)) error(w.id, `Wall ${w.id} needs a thickness`);
     let end = 0;
     for (const o of model.openingsOf(w)) {
       if (o.offset < end - EPS) error(o.id, `Opening ${o.id} overlaps the previous opening on ${w.id}`);
@@ -102,6 +100,9 @@ export function validateMeasurements(data: Measurements, deviceRecords: DeviceRe
   if (Math.abs(result.roomAreaSum - result.perimeterArea) > 1e-6) error('perimeter', 'Room polygons must partition the perimeter');
   if (Math.abs(result.perimeterArea - PRINTED_AREA) / PRINTED_AREA > AREA_DRIFT)
     warn('perimeter', `Traced area ${result.perimeterArea.toFixed(2)} m2 is more than ${AREA_DRIFT * 100}% off the printed ${PRINTED_AREA} m2`);
+  const original = data.originalOutline.polygon as XZ[];
+  if (model.polygon(data.perimeter).some(p => !polygonContains(original, p) && edges(original).every(([a, b]) => segmentDistance(p, a, b) > .01)))
+    warn('perimeter', 'The flat reaches past its original outline');
   const reached = new Set(['outside']);
   for (let changed = true; changed;) {
     changed = false;
@@ -111,8 +112,9 @@ export function validateMeasurements(data: Measurements, deviceRecords: DeviceRe
 
   for (const d of deviceRecords) {
     const room = data.rooms.find(r => r.id === d.room);
-    if (!room) { error(d.id, `Device ${d.id} is in unknown room ${d.room}`); continue; }
-    for (const id of d.openings ?? []) if (!data.openings.some(o => o.id === id)) error(d.id, `Device ${d.id} covers missing opening ${id}`);
+    // The editor never writes devices.json, so a device left behind by an edit must not block saving (ADR 0007).
+    if (!room) { warn(d.id, `Device ${d.id} is in missing room ${d.room}`); continue; }
+    for (const id of d.openings ?? []) if (!data.openings.some(o => o.id === id)) warn(d.id, `Device ${d.id} covers missing opening ${id}`);
     const p = d.position;
     if (p && !polygonContains(model.polygon(room.polygon), [p[0], p[2]])) warn(d.id, `Device ${d.id} is outside room ${d.room}`);
     if (p && (p[1] < 0 || p[1] > room.ceiling.height)) warn(d.id, `Device ${d.id} height ${p[1]} is outside 0-${room.ceiling.height}`);

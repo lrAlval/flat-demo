@@ -38,11 +38,12 @@ test('edited values are valid; editing without a source warns', () => {
   assert(validateMeasurements(data).errors.some(e => e.id === room.id && /not one of/.test(e.message)));
 });
 
-test('blinds over a missing opening block; a device outside its room warns', () => {
+test('devices an edit left behind warn and never block', () => {
   const data = shipped();
   data.openings = data.openings.filter(o => o.id !== 'bedroom-window');
-  const { errors } = validateMeasurements(data);
-  assert(errors.some(e => e.id === 'bedroom-blinds' && /missing opening bedroom-window/.test(e.message)));
+  const { errors, warnings } = validateMeasurements(data);
+  assert.deepEqual(errors, []);
+  assert(warnings.some(e => e.id === 'bedroom-blinds' && /missing opening bedroom-window/.test(e.message)));
   const moved = devices.records.map(r => r.id === 'living-tv' ? { ...r, position: [0.5, 1, 0.5] } : r);
   const result = validateMeasurements(shipped(), moved);
   assert.deepEqual(result.errors, []);
@@ -55,4 +56,12 @@ test('unknown references stop early instead of crashing', () => {
   const { errors, stats } = validateMeasurements(data);
   assert.equal(stats, null);
   assert(errors.some(e => /unknown vertex ZZ/.test(e.message)));
+});
+
+test('growing past the original outline warns; shrinking does not', () => {
+  const grown = shipped(), shrunk = shipped();
+  grown.vertices.M[0] -= .3; grown.vertices.N[0] -= .3;
+  shrunk.vertices.M[0] += .3; shrunk.vertices.N[0] += .3;
+  const outside = data => validateMeasurements(data).warnings.some(w => /original outline/.test(w.message));
+  assert(outside(grown)); assert(!outside(shrunk)); assert(!outside(shipped()));
 });

@@ -36,8 +36,6 @@ export function EditPanel({ draft, selection, validation, onSelect, onEdit, hist
             onBlur={e => {
               const n = Number(e.target.value);
               if (f.derived || !Number.isFinite(n) || n.toFixed(2) === f.value.toFixed(2)) return void (e.target.value = f.value.toFixed(2));
-              // ADR 0004: a drawing-verified value changes only on purpose, and becomes `edited`.
-              if (f.status === 'verified' && !confirm(`${f.label} is drawing-verified. Edit it and mark it "edited"?`)) return void (e.target.value = f.value.toFixed(2));
               onEdit(f.key, n);
             }}
             onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />

@@ -262,6 +262,27 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await capture('edit-kitchen');
           await client.browser('press', '0');
           await client.wait(`Math.abs(Number(document.querySelector('.plan-view').getAttribute('viewBox').split(' ')[2]) - ${width}) < .01`);
+        });
+        if (name === 'desktop') await check('plan edits land, say what they changed and undo in one step', async () => {
+          const centre = id => client.evaluate(`(() => { const r = document.querySelector('.plan-view [data-id="${id}"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+          const press = async ({ x, y }) => { await client.browser('mouse', 'move', String(x), String(y)); await client.browser('mouse', 'down', 'left'); };
+          const notice = () => client.evaluate("document.querySelector('.plan-notice span')?.textContent ?? ''");
+          // The bedroom window carries blinds, which used to make deleting it impossible.
+          await press(await centre('bedroom-window')); await client.browser('mouse', 'up', 'left');
+          await client.browser('press', 'Delete');
+          await client.wait("!document.querySelector('.plan-view [data-id=bedroom-window]')");
+          assert.match(await notice(), /Removed bedroom-window/);
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Undo', '--exact');
+          await client.wait("!!document.querySelector('.plan-view [data-id=bedroom-window]')");
+          // B sits on an outline that passes through Q; moving it used to be refused.
+          const b = await centre('B');
+          await press(b);
+          await client.browser('mouse', 'move', String(b.x), String(b.y - 30), '--steps', '5');
+          await client.browser('mouse', 'up', 'left');
+          assert((await centre('B')).y !== b.y, 'the corner stays where it was dropped');
+          assert.match(await client.evaluate("document.querySelector('.status-strip').textContent"), /^0 errors/);
+          await capture('edit-landed');
+          await client.browser('press', 'Control+z');
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");
         });

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../data/measurements.json' with { type: 'json' };
+import { keepDraft, keptDraft } from '../src/draft-store.ts';
 import { editField, initialEditor, isDirty, reduceEditor } from '../src/editor-state.ts';
 
 test('a typed ceiling rounds to 1 cm and becomes edited', () => {
@@ -32,6 +33,31 @@ test('saving makes the draft the new baseline', () => {
   let s = reduceEditor(initialEditor(raw), { type: 'COMMIT', draft: editField(raw, { kind: 'room', id: 'living' }, 'ceiling', 2.4) });
   s = reduceEditor(s, { type: 'SAVED', draft: s.draft });
   assert(!isDirty(s));
+});
+
+test('a landed edit reports its repairs with undo, and undo clears the message', () => {
+  const draft = editField(raw, { kind: 'room', id: 'living' }, 'ceiling', 2.3);
+  let s = reduceEditor(initialEditor(raw), { type: 'COMMIT', draft, notice: 'Refitted kitchen-entry' });
+  assert.deepEqual(s.notice, { text: 'Refitted kitchen-entry', undoable: true });
+  s = reduceEditor(s, { type: 'UNDO' });
+  assert.equal(s.notice, null);
+});
+
+test('a draft from an earlier visit is restored unsaved and can be undone', () => {
+  const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
+  const draft = editField(raw, { kind: 'room', id: 'living' }, 'ceiling', 2.3);
+  keepDraft(storage, raw, draft);
+  const kept = keptDraft(storage, raw);
+  assert.deepEqual(kept.draft, draft);
+  const s = initialEditor(raw, kept);
+  assert(isDirty(s));
+  assert(!isDirty(reduceEditor(s, { type: 'UNDO' })));
+  assert.match(keptDraft(storage, draft).notice, /changed since/);
+  keepDraft(storage, raw, raw);
+  assert.equal(keptDraft(storage, raw), null, 'a clean editor keeps nothing');
+  storage.setItem('apartment.draft', '{"draft":{}}');
+  assert.equal(keptDraft(storage, raw), null);
+  assert.equal(store.size, 0, 'an unreadable draft is dropped');
 });
 
 test('undo drops a selection whose item no longer exists', () => {

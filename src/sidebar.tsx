@@ -1,12 +1,12 @@
-import { apartment } from './apartment-model';
+import type { Room } from './apartment-model';
 import type { Mode } from './twin-contract';
 import type { Layers, View } from './view-mode';
 
 const LAYER_LABELS: [keyof Layers, string][] = [['ceiling', 'Ceiling'], ['labels', 'Room labels'], ['measurements', 'Measurements']];
 
 /** Study notes, view mode buttons, layer toggles and the room legend. */
-export function Sidebar({ mode, onMode, view, layers, onSelect, onWalk, onLayer, children }: {
-  children?: React.ReactNode; mode: Mode; onMode(mode: Mode): void; view: View; layers: Layers; onSelect(view: '3d' | '2d' | 'dollhouse'): void; onWalk(): void; onLayer(layer: keyof Layers, on: boolean): void;
+export function Sidebar({ rooms, mode, onMode, view, layers, onSelect, onWalk, onLayer, children }: {
+  rooms: Room[]; children?: React.ReactNode; mode: Mode; onMode(mode: Mode): void; view: View; layers: Layers; onSelect(view: '3d' | '2d' | 'dollhouse'): void; onWalk(): void; onLayer(layer: keyof Layers, on: boolean): void;
 }) {
   return <aside>
     <div className="eyebrow">ARCHITECTURAL STUDY / 01</div>
@@ -35,7 +35,7 @@ export function Sidebar({ mode, onMode, view, layers, onSelect, onWalk, onLayer,
     </label>)}
     </>}
     <h2>Spaces</h2>
-    <div className="legend">{apartment.measurements.rooms.map(r => <div key={r.id}><i style={{ background: r.color }} />{r.name}</div>)}</div>
+    <div className="legend">{rooms.map(r => <div key={r.id}><i style={{ background: r.color }} />{r.name}</div>)}</div>
     <div className="note">
       <strong>Provisional reconstruction</strong>
       <p>Room heights are approximate owner measurements. Soffit footprints and window proportions are provisional. Bedroom window spans the exterior and balcony sides; exact jambs need on-site confirmation.</p>

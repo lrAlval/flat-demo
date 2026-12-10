@@ -226,7 +226,9 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   }
   // Fixture fronts that must stay clear, such as the doors of a built-in wardrobe.
   for (const [roomId, spec] of Object.entries(program)) for (const k of spec.keepClear ?? []) {
-    const fx = space.fixtures.find(f => f.id === k.fixture)!, [x, , z] = fx.position, [sx, , sz] = fx.size, [dx, dz] = k.side;
+    const fx = space.fixtures.find(f => f.id === k.fixture);
+    if (!fx) continue; // edited out of the Space
+    const [x, , z] = fx.position, [sx, , sz] = fx.size, [dx, dz] = k.side;
     const face: XZ = [x + dx * sx / 2, z + dz * sz / 2], half = dx ? sz / 2 : sx / 2;
     const samples = [.1, k.depth / 2, k.depth - .05].flatMap(out => [-.8, 0, .8].map(t => [face[0] + dx * out + (dx ? 0 : t * half), face[1] + dz * out + (dz ? 0 : t * half)] as XZ));
     for (const { p, f } of placed) if (!f.mount && samples.some(q => f.contains(q))) reject('opening', p.id, `${p.id} blocks the front of ${k.fixture} in ${roomId}`);

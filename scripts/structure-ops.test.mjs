@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../data/measurements.json' with { type: 'json' };
-import { addOpening, addWall, deleteOpening, deleteWall } from '../src/structure-ops.ts';
+import { addOpening, addWall, deleteOpening, deleteSoffit, deleteVertex, deleteWall } from '../src/structure-ops.ts';
+import { settle } from '../src/settle.ts';
 import { validateMeasurements } from '../src/validate-measurements.ts';
 import { createApartmentModel } from '../src/apartment-model.ts';
 
@@ -21,8 +22,40 @@ test('walls outside one room or along an edge are rejected', () => {
   assert.throws(() => addWall(raw, 'N', 'M'), /already/);
 });
 
-test('perimeter walls cannot be deleted', () => {
-  assert.throws(() => deleteWall(raw, 'exterior-11'), /perimeter/);
+test('deleting an outer wall leaves an open edge and takes its openings', () => {
+  const draft = deleteWall(raw, 'exterior-2');
+  assert(!draft.walls.some(w => w.id === 'exterior-2') && !draft.openings.some(o => o.id === 'entrance'));
+  assert.deepEqual(draft.rooms.map(r => r.id), raw.rooms.map(r => r.id));
+  assert.deepEqual(errors(draft), []);
+});
+
+test('deleting the only wall between two rooms joins them, whatever it carried', () => {
+  // Bedroom and bathroom share S-L only.
+  const { draft } = settle(deleteWall(raw, 'bedroom-east'));
+  assert.deepEqual(draft.rooms.map(r => r.id), ['living', 'bedroom', 'kitchen', 'balcony']);
+  assert(draft.openings.find(o => o.id === 'bath-door').connects.includes('bedroom'));
+  assert(draft.fixtures.every(f => draft.rooms.some(r => r.id === f.room)));
+  assert.deepEqual(errors(draft), []);
+});
+
+test('rooms already open to each other, or a wall along three rooms, stay separate', () => {
+  for (const id of ['bathroom-approach-return', 'bedroom-top', 'bathroom-hall-front']) {
+    const draft = deleteWall(raw, id);
+    assert.equal(draft.rooms.length, raw.rooms.length, id);
+    assert.deepEqual(errors(draft), [], id);
+  }
+});
+
+test('a corner between two walls goes and they become one, keeping their openings', () => {
+  const split = addWall(raw, 'S', 'M'), straight = deleteVertex(raw, 'C');
+  assert(!straight.rooms[0].polygon.includes('C') && !straight.perimeter.includes('C'));
+  assert(straight.openings.some(o => o.id === 'entrance'));
+  assert.equal(straight.walls.length, raw.walls.length - 1);
+  assert(split.walls.length > raw.walls.length);
+});
+
+test('a soffit can be deleted', () => {
+  assert.equal(deleteSoffit(raw, 'kitchen-entry').soffits.length, raw.soffits.length - 1);
 });
 
 test('deleting the wall between two rooms merges them back', () => {
@@ -34,8 +67,10 @@ test('deleting the wall between two rooms merges them back', () => {
   assert.deepEqual(errors(merged), []);
 });
 
-test('deleting an opening the blinds use is refused, naming the device', () => {
-  assert.throws(() => deleteOpening(raw, 'bedroom-window'), /bedroom-blinds/);
+test('deleting an opening the blinds use lands, with a warning naming the device', () => {
+  const { errors, warnings } = validateMeasurements(deleteOpening(raw, 'bedroom-window'));
+  assert.deepEqual(errors, []);
+  assert(warnings.some(w => w.id === 'bedroom-blinds'));
   assert.equal(deleteOpening(raw, 'bath-door').openings.length, raw.openings.length - 1);
 });
 
@@ -51,6 +86,6 @@ test('a door is placed on a wall with defaults, joins both sides, and may not ov
   assert.throws(() => addOpening(raw, entrance.wall, 'door', ax.at(entrance.offset + .1)), /entrance/);
 });
 
-test('a split through a soffit is left for validation to refuse', () => {
-  assert.match(errors(addWall(raw, 'R', 'M')).map(e => e.message).join(), /Soffit/);
+test('a wall may pass under a soffit: the band spans both rooms', () => {
+  assert.deepEqual(errors(addWall(raw, 'R', 'M')), []);
 });

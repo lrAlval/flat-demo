@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import { useMachine } from '@xstate/react';
 import './style.css';
-import { apartment, createApartmentModel } from './apartment-model';
+import { apartment, createApartmentModel, type Measurements } from './apartment-model';
 import { AutomationBridge } from './automation';
 import { checkDesign } from './design-check';
 import { mixDesigns, setStatus, type MixRecipe } from './design-actions';
@@ -13,11 +13,13 @@ import type { Design, DesignStatus } from './designs';
 import { ComparePane, DesignScene } from './design-scene';
 import { moods } from './moods';
 import { EditPanel } from './edit-panel';
-import { editRefusal, editField, initialEditor, isDirty, reduceEditor } from './editor-state';
+import { keepDraft, keptDraft } from './draft-store';
+import { editField, initialEditor, isDirty, newProblems, reduceEditor } from './editor-state';
 import { saveDesign, saveSpace } from './save-client';
 import { frameAround } from './plan-frame';
 import { PlanView, type Tool, type ToolTarget } from './plan-view';
-import { addOpening, addWall, deleteOpening, deleteWall } from './structure-ops';
+import { removals, settle } from './settle';
+import { addOpening, addWall, deleteOpening, deleteSoffit, deleteVertex, deleteWall } from './structure-ops';
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
 import { DevicesScene, MoodLighting } from './devices-scene';
@@ -41,7 +43,8 @@ function App() {
   const [snapshot, send] = useMachine(viewMachine);
   const [twin, sendTwin] = useReducer(reduceTwin, undefined, () => initialTwin(devices.states));
   const [layers, setLayers] = useState<Layers>({ ceiling: false, labels: true, measurements: false });
-  const [editor, sendEditor] = useReducer(reduceEditor, apartment.measurements, initialEditor);
+  const [editor, sendEditor] = useReducer(reduceEditor, apartment.measurements,
+    data => initialEditor(data, import.meta.env.DEV ? keptDraft(localStorage, data) : null));
   const [preview, setPreview] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editFocus, setEditFocus] = useState<Pose | null>(null);
@@ -97,17 +100,17 @@ function App() {
       const draft = editor.draft;
       await saveSpace(draft);
       sendEditor({ type: 'SAVED', draft });
-    } catch (error) {
-      sendEditor({ type: 'SET_DRAFT', draft: editor.draft, notice: `Not saved: ${(error as Error).message}` });
-    } finally { setSaving(false); }
+    } catch (error) { notify(`Not saved: ${(error as Error).message}`); } finally { setSaving(false); }
   };
-  /** Apply a structural edit: refused with a notice when it throws or adds blocking errors, otherwise one undo step. */
-  const apply = (change: () => ReturnType<typeof editField>) => {
-    let draft;
-    try { draft = change(); } catch (error) { sendEditor({ type: 'SET_DRAFT', draft: editor.draft, notice: (error as Error).message }); return false; }
-    const refused = editRefusal(editor.draft, draft);
-    sendEditor(refused ? { type: 'SET_DRAFT', draft: editor.draft, notice: `Edit refused: ${refused}` } : { type: 'COMMIT', draft });
-    return !refused;
+  const notify = (text: string) => sendEditor({ type: 'NOTIFY', notice: { text, undoable: false } });
+  /** Land an edit as one undo step: repair it, then say what went, what was refitted and what is still wrong (ADR 0007). */
+  const land = (edited: Measurements, from = editor.draft) => {
+    const { draft, changes } = settle(edited);
+    sendEditor({ type: 'COMMIT', draft, from, notice: [removals(from, draft), ...changes, ...newProblems(from, draft)].filter(Boolean).join('. ') });
+  };
+  /** Land an operation; one with nothing to do throws, and its message is shown. */
+  const apply = (change: () => Measurements) => {
+    try { land(change()); return true; } catch (error) { notify((error as Error).message); return false; }
   };
   const edit = (key: string, value: number) => apply(() => editField(editor.draft, editor.selection!, key, value));
   const pickTool = (next: Tool) => { setTool(next); setChain(null); };
@@ -120,10 +123,10 @@ function App() {
   };
   const remove = () => {
     const sel = editor.selection;
-    if (sel?.kind === 'opening') apply(() => deleteOpening(editor.draft, sel.id));
-    else if (sel?.kind === 'wall' && confirm('Delete this wall and merge the rooms on either side?')) {
-      if (apply(() => deleteWall(editor.draft, sel.id))) select(null);
-    } else if (sel) sendEditor({ type: 'SET_DRAFT', draft: editor.draft, notice: `A ${sel.kind} cannot be deleted; select a wall, door or window` });
+    if (!sel) return;
+    if (sel.kind === 'room') return notify('Delete a wall to join two rooms');
+    const op = { opening: deleteOpening, wall: deleteWall, soffit: deleteSoffit, vertex: deleteVertex }[sel.kind];
+    apply(() => op(editor.draft, sel.id));
   };
   useEffect(() => {
     if (live) return;
@@ -141,14 +144,13 @@ function App() {
     return () => removeEventListener('keydown', key);
   });
   useEffect(() => {
-    if (!dirty) return;
-    const leave = (e: BeforeUnloadEvent) => e.preventDefault();
-    addEventListener('beforeunload', leave);
-    return () => removeEventListener('beforeunload', leave);
-  }, [dirty]);
+    if (!import.meta.env.DEV) return;
+    try { keepDraft(localStorage, editor.saved, editor.draft); }
+    catch (error) { notify(`This browser cannot keep your draft (${(error as Error).message}). Save before closing.`); }
+  }, [editor.saved, editor.draft]);
   return <main className={view === 'walk' ? 'walking' : live ? undefined : 'editing'}>
     {/* Live opens the dollhouse with devices and moods; Edit shows the structure on the plan, without them. */}
-    <Sidebar mode={twin.mode} view={view} layers={layers}
+    <Sidebar rooms={editor.draft.rooms} mode={twin.mode} view={view} layers={layers}
       onMode={mode => { sendTwin({ type: 'SET_MODE', mode }); send({ type: mode === 'edit' ? 'SELECT_3D' : 'SELECT_DOLLHOUSE' }); }}
       onSelect={next => send({ type: next === '2d' ? 'SELECT_2D' : next === 'dollhouse' ? 'SELECT_DOLLHOUSE' : 'SELECT_3D' })}
       onWalk={() => send({ type: 'ENTER_WALK', overview: captureOverview.current?.() })}
@@ -166,23 +168,24 @@ function App() {
         <div className="tools" role="group" aria-label="Tools">{TOOLS.map(([t, key, label]) =>
           <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
       <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onTool={useTool}
-        onDraft={(draft, notice) => sendEditor({ type: 'SET_DRAFT', draft, notice })}
-        onCommit={(draft, from) => sendEditor({ type: 'COMMIT', draft, from })} onFocusRoom={focusRoom} />
-      {editor.notice && <div className="plan-notice" role="alert">{editor.notice}</div>}
+        onDraft={draft => sendEditor({ type: 'SET_DRAFT', draft })} onCommit={land} onFocusRoom={focusRoom} />
+      {editor.notice && <div className="plan-notice" role="alert"><span>{editor.notice.text}</span>
+        {editor.notice.undoable && <button onClick={() => sendEditor({ type: 'UNDO' })}>Undo</button>}
+        <button onClick={() => sendEditor({ type: 'NOTIFY', notice: null })} aria-label="Dismiss">×</button></div>}
     </section>}
     {compared && <ComparePane design={compared} model={model} />}
     <section className={'viewport' + (!live && !preview ? ' collapsed' : '')} aria-label="Interactive apartment model">
       <div className="view-heading"><span>DPTO 309–2009 · 2209 · 2309 · 2509</span><b>{HEADINGS[view]}</b>{dirty && <b className="unsaved">Unsaved changes</b>}</div>
       <Canvas dpr={[1, 2]} onPointerMissed={() => twin.selected && sendTwin({ type: 'SELECT_DEVICE', id: null })}>
         <MoodLighting ambient={live ? twin.ambient : 1} palette={live ? twin.palette : DEFAULT_PALETTE} grid={visible.grid} />
-        <CameraRig view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={live ? twin.focus : editFocus} />
-        <ProjectRoomOverlays container={overlays} plan={view === '2d'} />
+        <CameraRig model={model} view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={live ? twin.focus : editFocus} />
+        <ProjectRoomOverlays model={model} container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
         <ApartmentScene model={model} visible={visible} finish={live && shown ? shown.palette : null} selected={live ? null : editor.selection} onPick={live ? undefined : select} />
         {live && shown && <DesignScene design={shown} stale={stale} />}
-        {live && <DevicesScene states={twin.devices} blinds={visible.openingFills} onPick={id => sendTwin({ type: 'SELECT_DEVICE', id })} />}
+        {live && <DevicesScene model={model} states={twin.devices} blinds={visible.openingFills} onPick={id => sendTwin({ type: 'SELECT_DEVICE', id })} />}
       </Canvas>
-      <RoomOverlays container={overlays} labels={visible.layers.labels} dimensions={visible.layers.measurements} />
+      <RoomOverlays model={model} container={overlays} labels={visible.layers.labels} dimensions={visible.layers.measurements} />
       {view !== 'walk' && live && <TwinOverlay twin={twin} send={sendTwin} moodEvent={moodEvent} />}
       {view === 'walk'
         ? <WalkPanel input={input} onReset={() => send({ type: 'RESET_WALK' })} onExit={() => send({ type: 'EXIT_WALK' })} />

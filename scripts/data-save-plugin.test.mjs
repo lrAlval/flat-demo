@@ -30,7 +30,7 @@ test('the dev endpoint writes valid Spaces atomically and refuses invalid ones',
   const target = join(dataDir, 'measurements.json');
   writeFileSync(target, shipped.replace(/\r?\n/g, '\r\n'));
   const server = await createServer({ configFile: false, root: new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'),
-    logLevel: 'silent', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null }, plugins: [dataSaveApi({ dataDir })] });
+    logLevel: 'silent', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: { strict: false } }, plugins: [dataSaveApi({ dataDir })] });
   await server.listen();
   t.after(() => server.close());
   const base = server.resolvedUrls.local[0].replace(/\/$/, '');
@@ -39,6 +39,8 @@ test('the dev endpoint writes valid Spaces atomically and refuses invalid ones',
   const status = await fetch(base + '/__data-save/status');
   assert.deepEqual(await status.json(), { saveApi: 1 });
 
+  const served = async () => (await server.transformRequest(`/@fs/${target.replace(/\\/g, '/')}`)).code;
+  assert.doesNotMatch(await served(), /save test/);
   const edited = structuredClone(space);
   edited.rooms[0].ceiling = { ...edited.rooms[0].ceiling, status: 'edited', source: 'save test' };
   const saved = await put(edited);
@@ -47,6 +49,7 @@ test('the dev endpoint writes valid Spaces atomically and refuses invalid ones',
   const written = readFileSync(target, 'utf8');
   assert(written.includes('\r\n') && !/[^\r]\n/.test(written), 'line endings stay CRLF');
   assert.equal(JSON.parse(written).rooms[0].ceiling.source, 'save test');
+  assert.match(await served(), /save test/, 'the next page load gets the saved Space, not a cached one');
 
   const broken = structuredClone(space);
   broken.soffits[0].underside = 9;
