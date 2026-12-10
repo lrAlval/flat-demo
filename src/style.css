@@ -106,3 +106,9 @@ main.editing .viewport.collapsed{display:none}
 
 .wall-in-progress{pointer-events:none}.wall-in-progress line{stroke:#2c6fd6;stroke-opacity:.55}.wall-in-progress circle{fill:#2c6fd6}
 .plan-view .wall.snap{stroke:#d9a441}
+
+.context-menu{position:fixed;z-index:10;min-width:200px;padding:5px;background:#faf9f5;border:1px solid #cfd6cb;border-radius:9px;box-shadow:0 14px 40px rgba(38,60,54,.22);animation:menu-in .11s ease-out}
+.context-menu button{display:flex;justify-content:space-between;align-items:center;gap:20px;width:100%;padding:8px 10px;font-size:12px;color:#263c36;text-align:left}
+.context-menu button:hover,.context-menu button:focus{background:#304f43;color:#fff;outline:none}.context-menu kbd{font:10px 'DM Mono',monospace;opacity:.6}
+.context-menu .danger{color:#a2402c}.context-menu .danger:hover,.context-menu .danger:focus{background:#a2402c;color:#fff}
+@keyframes menu-in{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.context-menu{animation:none}}

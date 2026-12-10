@@ -179,6 +179,17 @@ export function deleteWall(draft: Measurements, wallId: string): Measurements {
   return next;
 }
 
+/** Put a corner on a wall, so its two halves can move apart. */
+export function splitWallAt(draft: Measurements, wallId: string, at: XZ): Measurements {
+  const next = structuredClone(draft), wall = next.walls.find(w => w.id === wallId);
+  if (!wall) throw new Error(`No wall ${wallId}`);
+  const axis = createApartmentModel(next).wallAxis(wall), along = (at[0] - axis.a[0]) * Math.cos(axis.angle) + (at[1] - axis.a[1]) * Math.sin(axis.angle);
+  const [x, z] = axis.at(Math.max(0, Math.min(axis.length, Math.round(along * 100) / 100)));
+  cornerAt(next, [Number(x.toFixed(6)), Number(z.toFixed(6))]);
+  if (next.walls.length === draft.walls.length) throw new Error('A door, window or corner is already there; split the wall beside it');
+  return next;
+}
+
 /** A door or window as near `at` as the wall has room for, narrower where only a small gap is left. */
 export function addOpening(draft: Measurements, wallId: string, type: OpeningType, at: XZ): Measurements {
   const wall = draft.walls.find(w => w.id === wallId);

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import type { MenuTarget } from './edit-menu';
 import { createApartmentModel, type Measurements, type XZ } from './apartment-model';
 import { newProblems, dragVertices, MAX_SNAP, type ItemKind, type Selection } from './editor-state';
 import { snapPoint, type Snapped } from './plan-snap';
 import { stopsOn } from './plan-graph';
-import { frameAround, ZOOM_STEP } from './plan-frame';
+import { centreOf, frameAround, ZOOM_STEP } from './plan-frame';
 import { isTyping, planPoint, usePlanFrame } from './use-plan-frame';
 
 /** SVG units per metre, and the margins around the flat and around a focused item, in metres. */
@@ -16,6 +17,9 @@ export type Tool = 'select' | 'wall' | 'door' | 'window';
 /** Where a tool was used: a wall drawn between two points, or a point on a wall for a door or window. `done` ends the chain of walls. */
 export type ToolTarget = { from: XZ; to: XZ; done: boolean } | { wall: string; at: XZ };
 type Drag = { ids: string[]; start: Measurements; origin: XZ; snapTo: string | null; breaks: boolean };
+
+/** What the editor can ask of the plan. */
+export type PlanHandle = { zoomTo(selection: Selection): void; /** Open the menu on the selected item, for the keyboard. */ openMenu(): void };
 
 /** World points that span the selected item, to zoom the plan to it. */
 function pointsOf(model: ReturnType<typeof createApartmentModel>, selection: NonNullable<Selection>): XZ[] {
@@ -34,7 +38,8 @@ function pointsOf(model: ReturnType<typeof createApartmentModel>, selection: Non
  * vertex handles over openings over walls over soffits over room floors.
  * Vertices and walls drag on the 1 cm grid. Every move lands; one that leaves a problem shows red meanwhile (ADR 0007).
  */
-export function PlanView({ draft, selection, flagged, tool, chain, onChain, onTool, onSelect, onDraft, onCommit, onFocusRoom }: {
+export function PlanView({ ref, draft, selection, flagged, tool, chain, onChain, onTool, onSelect, onDraft, onCommit, onFocusRoom, onMenu }: {
+  ref: Ref<PlanHandle>; onMenu(target: MenuTarget): void;
   draft: Measurements; selection: Selection; flagged: Set<string>; tool: Tool;
   /** Where the wall being drawn starts. */
   chain: XZ | null; onChain(start: XZ): void; onTool(target: ToolTarget): void;
@@ -54,20 +59,32 @@ export function PlanView({ draft, selection, flagged, tool, chain, onChain, onTo
   const px = ([x, z]: number[]) => [x * SCALE, z * SCALE];
   /** SVG units per screen pixel: handles and labels keep their size at any zoom. */
   const u = pixel * SCALE;
-  const world = (e: React.PointerEvent): XZ => planPoint(svg.current!, e, SCALE);
+  const world = (e: React.MouseEvent): XZ => planPoint(svg.current!, e, SCALE);
   const focusRoom = (id: string | null) => {
     show(id ? frameAround(model.polygon(model.room(id).polygon), FOCUS_PAD) : null);
     onFocusRoom(id);
   };
-  const focusSelection = () => {
-    if (selection?.kind === 'room') focusRoom(selection.id);
-    else if (selection) show(frameAround(pointsOf(model, selection), FOCUS_PAD));
+  const zoomTo = (target: Selection) => {
+    if (!target || target.kind === 'room') focusRoom(target?.id ?? null);
+    else show(frameAround(pointsOf(model, target), FOCUS_PAD));
   };
+  const menu = (target: Selection) => (e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    onMenu({ selection: target, at: planPoint(svg.current!, e, SCALE), x: e.clientX, y: e.clientY });
+  };
+  useImperativeHandle(ref, () => ({
+    zoomTo,
+    openMenu: () => {
+      if (!selection) return;
+      const at = centreOf(frameAround(pointsOf(model, selection), 0)), p = new DOMPoint(at[0] * SCALE, at[1] * SCALE).matrixTransform(svg.current!.getScreenCTM()!);
+      onMenu({ selection, at, x: p.x, y: p.y });
+    },
+  }));
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (isTyping(e) || e.ctrlKey || e.metaKey) return;
       if (e.key === '0') focusRoom(null);
-      else if (e.key.toLowerCase() === 'f') focusSelection();
+      else if (e.key.toLowerCase() === 'f' && selection) zoomTo(selection);
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
@@ -122,23 +139,23 @@ export function PlanView({ draft, selection, flagged, tool, chain, onChain, onTo
   return <div className="plan-canvas">
   <svg ref={svg} className={`plan-view tool-${tool}` + (drag?.breaks ? ' breaks' : '') + (panning ? ' panning' : '')} {...pan}
     viewBox={[frame.x, frame.z, frame.width, frame.depth].map(n => n * SCALE).join(' ')} role="img" aria-label="Editable floor plan"
-    onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={drop} onPointerLeave={() => setHover(null)}>
+    onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={drop} onPointerLeave={() => setHover(null)} onContextMenu={menu(null)}>
     {draft.rooms.map(r => <polygon key={r.id} data-id={r.id} className={cls('room', r.id, 'room')} fill={r.color}
-      points={model.polygon(r.polygon).map(p => px(p).join(',')).join(' ')} onPointerDown={pick('room', r.id)} onDoubleClick={() => tool === 'select' && focusRoom(r.id)} />)}
+      points={model.polygon(r.polygon).map(p => px(p).join(',')).join(' ')} onPointerDown={pick('room', r.id)} onContextMenu={menu({ kind: 'room', id: r.id })} onDoubleClick={() => tool === 'select' && focusRoom(r.id)} />)}
     {draft.soffits.map(s => {
       const { min, max } = model.soffitBox(s), [x0, z0] = px([min[0], min[2]]), [x1, z1] = px([max[0], max[2]]);
       return <rect key={s.id} data-id={s.id} className={cls('soffit', s.id, 'soffit')} x={Math.min(x0, x1)} y={Math.min(z0, z1)}
-        width={Math.abs(x1 - x0)} height={Math.abs(z1 - z0)} onPointerDown={pick('soffit', s.id)} />;
+        width={Math.abs(x1 - x0)} height={Math.abs(z1 - z0)} onPointerDown={pick('soffit', s.id)} onContextMenu={menu({ kind: 'soffit', id: s.id })} />;
     })}
     {draft.walls.map(w => {
       const [a, b] = [px(model.point(w.a)), px(model.point(w.b))];
       return <line key={w.id} data-id={w.id} className={cls('wall', w.id, 'wall') + (moving.includes(w) ? ' moving' : '') + (drag?.snapTo === w.id || (tool === 'wall' && hover?.onto === w.id) ? ' snap' : '')} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
-        strokeWidth={Math.max(w.thickness * SCALE, 6 * u)} onPointerDown={e => pick('wall', w.id, stopsOn(draft, w))(e)} />;
+        strokeWidth={Math.max(w.thickness * SCALE, 6 * u)} onPointerDown={e => pick('wall', w.id, stopsOn(draft, w))(e)} onContextMenu={menu({ kind: 'wall', id: w.id })} />;
     })}
     {draft.openings.map(o => {
       const axis = model.wallAxis(draft.walls.find(w => w.id === o.wall)!), [a, b] = [px(axis.at(o.offset)), px(axis.at(o.offset + o.width))];
       return <line key={o.id} data-id={o.id} className={cls('opening', o.id, `opening ${o.type}`)} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
-        strokeWidth={7 * u} onPointerDown={pick('opening', o.id)} />;
+        strokeWidth={7 * u} onPointerDown={pick('opening', o.id)} onContextMenu={menu({ kind: 'opening', id: o.id })} />;
     })}
     {moving.map(w => {
       const axis = model.wallAxis(w), [x, y] = px(axis.at(axis.length / 2));
@@ -148,7 +165,7 @@ export function PlanView({ draft, selection, flagged, tool, chain, onChain, onTo
       const [x, y] = px(model.point(id));
       return <g key={id}>
         <rect data-id={id} className={cls('vertex', id, 'handle') + (drag?.snapTo === id || (tool === 'wall' && hover?.onto === id) ? ' snap' : '')} x={x - 6 * u} y={y - 6 * u} width={12 * u} height={12 * u}
-          onPointerDown={pick('vertex', id, [id])} />
+          onPointerDown={pick('vertex', id, [id])} onContextMenu={menu({ kind: 'vertex', id })} />
         <text className="vertex-id" x={x + 9 * u} y={y - 8 * u} style={{ fontSize: 10 * u }}>{id}</text>
       </g>;
     })}
@@ -162,7 +179,7 @@ export function PlanView({ draft, selection, flagged, tool, chain, onChain, onTo
     </select>
     <button onClick={() => zoom(1 / ZOOM_STEP)} aria-label="Zoom out" title="Zoom out (-)">−</button>
     <button onClick={() => zoom(ZOOM_STEP)} aria-label="Zoom in" title="Zoom in (+)">+</button>
-    <button onClick={focusSelection} disabled={!selection} title="Fit the selection (F)">Fit selection</button>
+    <button onClick={() => zoomTo(selection)} disabled={!selection} title="Fit the selection (F)">Fit selection</button>
     <button onClick={() => focusRoom(null)} title="Fit the whole flat (0)">Fit flat</button>
   </div>
   </div>;
