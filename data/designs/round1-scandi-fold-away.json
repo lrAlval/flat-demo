@@ -3,7 +3,7 @@
   "name": "Scandinavian: fold-away north wall",
   "status": "proposed",
   "style": "scandinavian",
-  "notes": "Round 1, strategy C. Two fold-down desks sit side by side on the north wall, west of the TV; folded up after work, they leave the wall bare. The sofa faces the TV. A drop-leaf table with two folding chairs on the east wall is the dining zone. Small-space moves: fold-away desks and table, a cool white and pale-oak palette that reflects light, a terracotta accent on the sofa, nothing tall in the middle of the room.",
+  "notes": "Round 1, strategy C. Two fold-down desks sit side by side on the north wall, west of the TV; folded up after work, they leave the wall bare. The sofa faces the TV. A drop-leaf table with two folding chairs on the east wall is the dining zone. Small-space moves: fold-away desks and table, a cool white and pale-oak palette that reflects light, a terracotta accent on the sofa, nothing tall in the middle of the room. A low sideboard under the TV gives the living room storage, and wall shelves sit on both sides of the bed.",
   "palette": {
     "dominant": "#f3f4f2",
     "secondary": "#b8bcb8",
@@ -162,6 +162,26 @@
       "position": [
         6.3,
         1.45
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "tv-stand",
+      "item": "sideboard",
+      "room": "living",
+      "position": [
+        4.67,
+        0.29
+      ],
+      "rotation": 0
+    },
+    {
+      "id": "bedside-2",
+      "item": "nightstand-wall",
+      "room": "bedroom",
+      "position": [
+        0.21,
+        5.4
       ],
       "rotation": 270
     }
