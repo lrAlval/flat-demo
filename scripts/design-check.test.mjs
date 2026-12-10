@@ -113,7 +113,7 @@ test('dining between the two desks scores lower on zoning, naming the piece', ()
 test('free floor and path scores stay within 0-1 and walking is never shorter than a straight line', () => {
   const { freeFloor, paths } = checkDesign(example).scorecard.layout;
   for (const s of [freeFloor.score, paths.score, ...Object.values(freeFloor.rooms)]) assert(s >= 0 && s <= 1, String(s));
-  assert(paths.zones.length >= 4 && paths.zones.every(z => z.ratio >= 1));
+  assert(paths.zones.length >= 4 && paths.zones.every(z => z.ratio >= 1 && Number.isFinite(z.ratio)));
 });
 
 test('a compact desk is allowed in the bedroom only, and the built-in wardrobe front stays clear', () => {
@@ -124,4 +124,11 @@ test('a compact desk is allowed in the bedroom only, and the built-in wardrobe f
   assert(inLiving.rejections.some(x => x.id === 'desk-west' && /smaller than a 1.0 × 0.50 m/.test(x.message)), messages(inLiving));
   const blocking = checkDesign(withPieces({ id: 'shelf', item: 'sideboard', room: 'bedroom', position: [3.1, 4.45], rotation: 90 }));
   assert(blocking.rejections.some(x => x.id === 'shelf' && /blocks the front of wardrobe/.test(x.message)), messages(blocking));
+});
+
+test('every zone, a bed included, is reachable on foot from the entrance', () => {
+  const split = parseDesign(JSON.parse(readFileSync(new URL('../data/designs/round2-split-rooms.json', import.meta.url), 'utf8')), catalogue);
+  const { zones } = checkDesign(split).scorecard.layout.paths;
+  assert(zones.some(z => z.zone === 'bedroom sleep'));
+  for (const z of zones) assert(Number.isFinite(z.ratio), `${z.zone} unreachable`);
 });
