@@ -1,0 +1,168 @@
+{
+  "id": "round2-split-rooms",
+  "status": "proposed",
+  "notes": "",
+  "name": "Split rooms: one desk per room",
+  "style": "warm minimal",
+  "palette": {
+    "dominant": "#efe9df",
+    "secondary": "#a98b6d",
+    "accent": "#3d5a4c",
+    "floor": "#c4a682",
+    "walls": "#efe9df"
+  },
+  "moods": {
+    "reading": {
+      "palette": {
+        "sky": "#2a2019",
+        "fill": "#ffc98f"
+      },
+      "ambient": 0.35
+    },
+    "work": {
+      "palette": {
+        "sky": "#e8e4dc",
+        "fill": "#f8f4ec"
+      },
+      "ambient": 1
+    },
+    "evening": {
+      "palette": {
+        "sky": "#2c2420",
+        "fill": "#ffbe82"
+      },
+      "ambient": 0.45
+    },
+    "movie": {
+      "palette": {
+        "sky": "#121212",
+        "fill": "#6f7f99"
+      },
+      "ambient": 0.12
+    }
+  },
+  "placements": [
+    {
+      "id": "desk-living",
+      "item": "desk-100",
+      "room": "living",
+      "position": [
+        2.56,
+        0.33
+      ],
+      "rotation": 0
+    },
+    {
+      "id": "chair-living",
+      "item": "desk-chair",
+      "room": "living",
+      "position": [
+        2.56,
+        0.9
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "sofa",
+      "item": "sofa-2",
+      "room": "living",
+      "position": [
+        4.4,
+        1.6
+      ],
+      "rotation": 180,
+      "focal": true
+    },
+    {
+      "id": "dining",
+      "item": "table-drop-leaf",
+      "room": "living",
+      "position": [
+        6.74,
+        1.2
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "dining-chair-1",
+      "item": "folding-chair",
+      "room": "living",
+      "position": [
+        6.3,
+        0.95
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "dining-chair-2",
+      "item": "folding-chair",
+      "room": "living",
+      "position": [
+        6.3,
+        1.45
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "bed",
+      "item": "bed-double-140",
+      "room": "bedroom",
+      "position": [
+        2.1,
+        4.79
+      ],
+      "rotation": 180,
+      "focal": true
+    },
+    {
+      "id": "desk-bedroom",
+      "item": "desk-100",
+      "room": "bedroom",
+      "position": [
+        0.36,
+        3.6
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "chair-bedroom",
+      "item": "desk-chair",
+      "room": "bedroom",
+      "position": [
+        0.92,
+        3.6
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "wardrobe",
+      "item": "wardrobe-120",
+      "room": "bedroom",
+      "position": [
+        0.41,
+        5.16
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "mirror",
+      "item": "mirror-cabinet",
+      "room": "bathroom",
+      "position": [
+        5.12,
+        4.2
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "kitchen-rail",
+      "item": "kitchen-wall-rail",
+      "room": "kitchen",
+      "position": [
+        5.38,
+        3.5
+      ],
+      "rotation": 270
+    }
+  ]
+}
