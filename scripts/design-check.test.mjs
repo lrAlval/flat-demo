@@ -78,3 +78,15 @@ test('a wall-mounted piece leaves the floor below it walkable', () => {
   const hung = checkDesign(cabinet);
   assert.equal(hung.ok, true, messages(hung));
 });
+
+test('the second desk may move to the bedroom, but living keeps at least one', () => {
+  const bedroomDesk = { ...example, placements: example.placements.map(p =>
+    p.id === 'desk-east' ? { ...p, room: 'bedroom', position: [3.0, 5.08], rotation: 180 } : p.id === 'chair-east' ? { ...p, room: 'bedroom', position: [3.0, 4.5], rotation: 0 } : p)
+    .filter(p => p.id !== 'wardrobe').concat({ id: 'wardrobe', item: 'wardrobe-120', room: 'bedroom', position: [1.3, 5.5], rotation: 180 }) };
+  const split = checkDesign(bedroomDesk);
+  assert(!split.rejections.some(x => x.rule === 'program' && /workstation/.test(x.message)), messages(split));
+  const none = checkDesign({ ...example, placements: example.placements.filter(p => !['desk-west', 'chair-west'].includes(p.id))
+    .map(p => p.id === 'desk-east' ? { ...p, room: 'bedroom', position: [3.0, 5.08], rotation: 180 } : p.id === 'chair-east' ? { ...p, room: 'bedroom', position: [3.0, 4.5], rotation: 0 } : p) });
+  assert(none.rejections.some(x => x.rule === 'program' && /living needs 1 × workstation/.test(x.message)), messages(none));
+  assert(none.rejections.some(x => x.rule === 'program' && /flat needs 2 × workstation/.test(x.message)), messages(none));
+});

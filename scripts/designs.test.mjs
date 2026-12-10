@@ -33,9 +33,10 @@ test('malformed colours, statuses, moods and positions are refused', () => {
   for (const change of variants) { const d = structuredClone(example); change(d); assert.throws(() => parseDesign(d, catalogue)); }
 });
 
-test('the program asks for two desks, seating for 2 facing the TV and dining for 2 in living', () => {
+test('the program asks for two desks (one may be in the bedroom), seating for 2 facing the TV and dining for 2 in living', () => {
   const need = Object.fromEntries(program.living.required.map(r => [r.use, r.count]));
-  assert.deepEqual(need, { workstation: 2, 'seating-2': 1, 'dining-2': 1 });
+  assert.deepEqual(need, { workstation: 1, 'seating-2': 1, 'dining-2': 1 });
+  assert.deepEqual(program.living.required.find(r => r.use === 'workstation').flat, { count: 2, rooms: ['living', 'bedroom'] });
   assert.match(program.living.required.find(r => r.use === 'seating-2').rule, /TV/);
   assert(catalogue.items.some(i => i.uses.includes('workstation') && i.size[0] >= 1 && i.size[1] >= .5));
 });
