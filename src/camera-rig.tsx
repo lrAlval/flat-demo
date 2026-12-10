@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentRef, type RefObject } from 'react';
 import { OrbitControls, OrthographicCamera, PerspectiveCamera } from '@react-three/drei';
 import type * as THREE from 'three';
+import type { ApartmentModel } from './apartment-model';
 import { DOLLHOUSE_POSE, PLAN_POSE, type Pose, type View } from './view-mode';
 import { EYE_HEIGHT, WALK_START } from './walk-motion';
 import { WalkCamera, type WalkInput } from './walkthrough';
@@ -9,8 +10,8 @@ import { WalkCamera, type WalkInput } from './walkthrough';
 export type CaptureOverview = () => Pose | undefined;
 
 /** The camera and controls for each view mode: orbit perspective, top-down plan, or eye-level walk. */
-export function CameraRig({ view, overview, walkResets, input, capture, focus }: {
-  view: View; overview: Pose; walkResets: number; input: RefObject<WalkInput>; capture: RefObject<CaptureOverview | null>; focus: Pose | null;
+export function CameraRig({ model, view, overview, walkResets, input, capture, focus }: {
+  model: ApartmentModel; view: View; overview: Pose; walkResets: number; input: RefObject<WalkInput>; capture: RefObject<CaptureOverview | null>; focus: Pose | null;
 }) {
   const camera = useRef<THREE.PerspectiveCamera>(null);
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
@@ -27,7 +28,7 @@ export function CameraRig({ view, overview, walkResets, input, capture, focus }:
   }, [capture, view]);
   if (view === 'walk') return <>
     <PerspectiveCamera key="walk" makeDefault position={[WALK_START[0], EYE_HEIGHT, WALK_START[1]]} fov={65} near={.04} />
-    <WalkCamera input={input} reset={walkResets} />
+    <WalkCamera model={model} input={input} reset={walkResets} />
   </>;
   const plan = view === '2d', pose = view === 'dollhouse' ? DOLLHOUSE_POSE : overview;
   return <>

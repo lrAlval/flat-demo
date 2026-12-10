@@ -41,9 +41,10 @@ export function createDevices(records: DeviceRecord[]) {
 
 export const devices = createDevices(raw.devices as DeviceRecord[]);
 
-/** World point and wall angle at the middle of an opening, for blinds. */
+/** World point and wall angle at the middle of an opening, for blinds; null once the owner deleted the opening. */
 export function openingFrame(id: string, model: ApartmentModel = apartment) {
-  const o = model.measurements.openings.find(o => o.id === id)!;
+  const o = model.measurements.openings.find(o => o.id === id);
+  if (!o) return null;
   const axis = model.wallAxis(model.measurements.walls.find(w => w.id === o.wall)!);
   const [x, z] = axis.at(o.offset + o.width / 2);
   return { center: [x, o.sill + o.height / 2, z] as Vec3, angle: axis.angle, width: o.width, height: o.height };

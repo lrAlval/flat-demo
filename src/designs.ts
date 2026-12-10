@@ -41,23 +41,26 @@ export function createCatalogue(items: FurnitureItem[]) {
 }
 export type Catalogue = ReturnType<typeof createCatalogue>;
 
-/** The program, checked against the Space's rooms and the uses the catalogue can meet. */
+/**
+ * The program, checked against the uses the catalogue can meet. Rooms and fixtures the owner has edited out of
+ * the Space are left out, so an edited flat still loads (ADR 0007).
+ */
 export function createProgram(program: Program, catalogue: Catalogue, space: Measurements = apartment.measurements) {
   const uses = new Set(catalogue.items.flatMap(i => i.uses));
-  for (const [room, spec] of Object.entries(program)) {
-    if (!space.rooms.some(r => r.id === room)) throw new Error(`Program: unknown room ${room}`);
-    for (const k of spec.keepClear ?? []) if (!space.fixtures.some(f => f.id === k.fixture)) throw new Error(`Program ${room}: unknown fixture ${k.fixture} to keep clear`);
+  const has = (id: string) => space.rooms.some(r => r.id === id);
+  const present: Program = Object.fromEntries(Object.entries(program).filter(([room]) => has(room))
+    .map(([room, spec]) => [room, { ...spec, ...(spec.keepClear && { keepClear: spec.keepClear.filter(k => space.fixtures.some(f => f.id === k.fixture)) }) }]));
+  for (const [room, spec] of Object.entries(present)) {
     for (const r of [...spec.required, ...spec.optional]) {
       if (!uses.has(r.use)) throw new Error(`Program ${room}: no furniture provides ${r.use}`);
       if (!(Number.isInteger(r.count) && r.count > 0)) throw new Error(`Program ${room}: ${r.use} count must be a positive integer`);
       if (r.flat) {
         if (!(Number.isInteger(r.flat.count) && r.flat.count >= r.count)) throw new Error(`Program ${room}: ${r.use} flat count must be an integer of at least ${r.count}`);
-        const unknown = r.flat.rooms.find(id => !space.rooms.some(s => s.id === id));
-        if (unknown || !r.flat.rooms.includes(room)) throw new Error(`Program ${room}: ${r.use} flat rooms must be known and include ${room}`);
+        if (!r.flat.rooms.includes(room)) throw new Error(`Program ${room}: ${r.use} flat rooms must include ${room}`);
       }
     }
   }
-  return program;
+  return present;
 }
 
 /**

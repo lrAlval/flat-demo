@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../data/measurements.json' with { type: 'json' };
 import { createApartmentModel } from '../src/apartment-model.ts';
-import { editRefusal, dragVertices } from '../src/editor-state.ts';
+import { newProblems, dragVertices } from '../src/editor-state.ts';
+import { validateMeasurements } from '../src/validate-measurements.ts';
 
 const at = (d, id) => d.vertices[id];
 
@@ -23,11 +24,19 @@ test('ending within 2 cm of another vertex snaps onto it without merging ids', (
   assert.equal(dragVertices(raw, ['A'], [qx - ax - .015, qz - az], { free: true }).snapTo, null, 'Alt disables snapping');
 });
 
-test('a move that makes rooms overlap is refused; a harmless one is not', () => {
+test('a move that makes rooms overlap reports the problem; a harmless one reports none', () => {
   const [ux, uz] = raw.vertices.U;
   const crossing = dragVertices(raw, ['R'], [ux - raw.vertices.R[0] + .5, uz - raw.vertices.R[1] + .5]).draft;
-  assert(editRefusal(raw, crossing));
-  assert.equal(editRefusal(raw, dragVertices(raw, ['H'], [0, .1]).draft), null);
+  assert(newProblems(raw, crossing).length > 0);
+  assert.deepEqual(newProblems(raw, dragVertices(raw, ['H'], [0, .1]).draft), []);
+});
+
+test('outlines that pass through a corner follow it: moving B or P leaves no gaps', () => {
+  // Q lies on the perimeter edge A-B, and P on the wall O-R, without being a corner of either.
+  for (const [id, delta] of [['B', [0, -.2]], ['P', [0, .1]], ['A', [-.1, .1]], ['Q', [.1, 0]]]) {
+    const { draft } = dragVertices(raw, [id], delta);
+    assert.deepEqual(validateMeasurements(draft).errors, [], id);
+  }
 });
 
 test('shortening a wall below an opening clamps the opening to it', () => {

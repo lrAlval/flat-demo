@@ -1,15 +1,12 @@
 import { createApartmentModel, polygonContains, type Measurements, type XZ } from './apartment-model.ts';
-import { devices, type DeviceRecord } from './devices.ts';
+import { edgesOf, freeId, joinOutlines, roomsOnEdge, stopsOn, verticesOf } from './plan-graph.ts';
 
-// Structural edits for the Wall, Door and Window tools and Delete (ADR 0003, #45). Pure: each returns a new
-// draft or throws an Error whose message is shown to the owner. Callers still refuse results that fail validation.
+// Structural edits for the Wall, Door and Window tools and Delete (ADR 0007). Pure: each returns a new draft,
+// which the editor then settles. They throw only when there is nothing to do, with a message for the owner.
 type Room = Measurements['rooms'][number];
 type OpeningType = 'door' | 'window';
 const DEFAULTS = { door: { width: .8, height: 2.1, sill: 0 }, window: { width: 1, height: 1.2, sill: .9 } };
 
-const freeId = (taken: { id: string }[], base: string) => {
-  for (let n = 1; ; n++) if (!taken.some(t => t.id === `${base}-${n}`)) return `${base}-${n}`;
-};
 /** The polygon walked from index i to index j (inclusive), wrapping. */
 const arc = (ids: string[], i: number, j: number) => {
   const out = [ids[i]];
@@ -20,9 +17,6 @@ const centroid = (ps: XZ[]): [number, number] => {
   const c = ps.reduce((s, p) => [s[0] + p[0] / ps.length, s[1] + p[1] / ps.length], [0, 0]);
   return [Number(c[0].toFixed(2)), Number(c[1].toFixed(2))];
 };
-/** Rooms whose polygon has a-b as an edge, in either direction. */
-const roomsOnEdge = (draft: Measurements, a: string, b: string) => draft.rooms.filter(r =>
-  r.polygon.some((id, i) => { const next = r.polygon[(i + 1) % r.polygon.length]; return (id === a && next === b) || (id === b && next === a); }));
 
 /** A wall from vertex a to vertex b inside one room, splitting that room into two authored polygons. */
 export function addWall(draft: Measurements, a: string, b: string): Measurements {
@@ -61,30 +55,50 @@ export function addWall(draft: Measurements, a: string, b: string): Measurements
   return next;
 }
 
-/** Remove a wall shared by exactly two rooms, merging them. Perimeter walls and walls with openings stay. */
-export function deleteWall(draft: Measurements, wallId: string): Measurements {
-  const wall = draft.walls.find(w => w.id === wallId);
-  if (!wall) throw new Error(`No wall ${wallId}`);
-  const rooms = roomsOnEdge(draft, wall.a, wall.b);
-  if (rooms.length < 2) throw new Error(`Wall ${wall.a}–${wall.b} is part of the perimeter or spans several room edges; it cannot be deleted`);
-  const openings = draft.openings.filter(o => o.wall === wallId);
-  if (openings.length) throw new Error(`Delete ${openings.map(o => o.id).join(', ')} first`);
-  const [keep, gone] = rooms;
-  const next = structuredClone(draft), kept = next.rooms.find(r => r.id === keep.id)!;
-  // Walk the kept room from b round to a, then the other room from a round to b, dropping the shared edge.
-  const ka = keep.polygon.indexOf(wall.a), kb = keep.polygon.indexOf(wall.b);
-  const [from, to] = keep.polygon[(ka + 1) % keep.polygon.length] === wall.b ? [kb, ka] : [ka, kb];
-  const first = arc(keep.polygon, from, to);
-  const second = arc(gone.polygon, gone.polygon.indexOf(first[first.length - 1]), gone.polygon.indexOf(first[0]));
-  kept.polygon = [...first, ...second.slice(1, -1)];
-  kept.label = centroid(createApartmentModel(next).polygon(kept.polygon));
-  kept.status = 'edited';
+/** The outline around two rooms that share edges, or null when together they would enclose a hole. */
+function stitch(draft: Measurements, a: string[], b: string[]): string[] | null {
+  const vertices = verticesOf(draft);
+  const turn = (ids: string[]) => edgesOf(ids).reduce((s, [p, q]) => s + vertices[p][0] * vertices[q][1] - vertices[q][0] * vertices[p][1], 0) < 0 ? [...ids].reverse() : ids;
+  const [ea, eb] = [edgesOf(turn(a)), edgesOf(turn(b))], has = (es: [string, string][], [p, q]: [string, string]) => es.some(([x, y]) => x === q && y === p);
+  const left = [...ea.filter(e => !has(eb, e)), ...eb.filter(e => !has(ea, e))], next = new Map(left);
+  if (!left.length || next.size !== left.length) return null;
+  const out = [left[0][0]];
+  for (let at = next.get(out[0])!; at !== out[0]; at = next.get(at)!) { if (at === undefined || out.length > left.length) return null; out.push(at); }
+  return out.length === left.length ? out : null;
+}
+
+/** Make `gone` part of `keep`, with everything that refers to it. */
+function mergeRooms(next: Measurements, keep: Room, gone: Room, outline: string[]) {
+  keep.polygon = outline;
+  keep.label = centroid(createApartmentModel(next).polygon(outline));
+  keep.status = 'edited';
   next.rooms = next.rooms.filter(r => r.id !== gone.id);
-  next.walls = next.walls.filter(w => w.id !== wallId);
-  const swap = (ids: string[]) => [...new Set(ids.map(r => r === gone.id ? keep.id : r))];
-  for (const w of next.walls) if (w.heightRooms) w.heightRooms = swap(w.heightRooms);
-  for (const o of next.openings) if (o.connects) o.connects = swap(o.connects);
-  for (const s of next.soffits) if (s.room === gone.id) s.room = keep.id;
+  const swap = (id: string) => id === gone.id ? keep.id : id;
+  for (const w of next.walls) if (w.heightRooms) w.heightRooms = [...new Set(w.heightRooms.map(swap))];
+  for (const o of next.openings) if (o.connects) o.connects = o.connects.map(swap);
+  for (const s of next.soffits) s.room = swap(s.room);
+  for (const f of next.fixtures) f.room = swap(f.room);
+}
+
+/**
+ * Remove a wall with its openings. Two rooms it alone kept apart become one. Otherwise the outlines stay as
+ * open edges: the perimeter, rooms already open to each other, and walls that border more than two rooms.
+ */
+export function deleteWall(draft: Measurements, wallId: string): Measurements {
+  const next = structuredClone(draft), wall = next.walls.find(w => w.id === wallId);
+  if (!wall) throw new Error(`No wall ${wallId}`);
+  const stops = stopsOn(next, wall);
+  for (const id of stops) joinOutlines(next, id);
+  const sides = stops.slice(1).map((id, i) => roomsOnEdge(next, stops[i], id));
+  const [keep, gone] = sides[0], apart = sides.every(rooms => rooms.length === 2 && rooms[0] === keep && rooms[1] === gone);
+  if (apart) {
+    const walled = (a: string, b: string) => next.walls.some(w => { const on = stopsOn(next, w); return on.includes(a) && on.includes(b); });
+    const open = edgesOf(keep.polygon).some(([a, b]) => roomsOnEdge(next, a, b).includes(gone) && !walled(a, b));
+    const outline = open ? null : stitch(next, keep.polygon, gone.polygon);
+    if (outline) mergeRooms(next, keep, gone, outline);
+  }
+  next.walls = next.walls.filter(w => w !== wall);
+  next.openings = next.openings.filter(o => o.wall !== wallId);
   return next;
 }
 
@@ -110,12 +124,46 @@ export function addOpening(draft: Measurements, wallId: string, type: OpeningTyp
   return next;
 }
 
-/** Remove a door or window, unless a device such as blinds covers it (ADR 0005: devices are never auto-edited). */
-export function deleteOpening(draft: Measurements, openingId: string, deviceRecords: DeviceRecord[] = devices.records): Measurements {
+/** Remove a door or window. A device that covers it, such as blinds, is hidden and reported as a warning. */
+export function deleteOpening(draft: Measurements, openingId: string): Measurements {
   if (!draft.openings.some(o => o.id === openingId)) throw new Error(`No opening ${openingId}`);
-  const users = deviceRecords.filter(d => d.openings?.includes(openingId));
-  if (users.length) throw new Error(`${openingId} is used by ${users.map(d => d.id).join(', ')}; edit data/devices.json first`);
-  const next = structuredClone(draft);
-  next.openings = next.openings.filter(o => o.id !== openingId);
+  return { ...structuredClone(draft), openings: structuredClone(draft.openings.filter(o => o.id !== openingId)) };
+}
+
+export function deleteSoffit(draft: Measurements, soffitId: string): Measurements {
+  if (!draft.soffits.some(s => s.id === soffitId)) throw new Error(`No soffit ${soffitId}`);
+  return { ...structuredClone(draft), soffits: structuredClone(draft.soffits.filter(s => s.id !== soffitId)) };
+}
+
+/**
+ * Remove a corner. Where two edges meet they become one straight edge, a loose wall end takes its wall along,
+ * and a corner where more meet moves onto its nearest neighbour (settling then makes them one).
+ */
+export function deleteVertex(draft: Measurements, id: string): Measurements {
+  const next = structuredClone(draft), vertices = verticesOf(next);
+  if (!vertices[id]) throw new Error(`No vertex ${id}`);
+  for (const v of Object.keys(vertices)) joinOutlines(next, v);
+  const walls = next.walls.filter(w => w.a === id || w.b === id), far = (w: { a: string; b: string }) => w.a === id ? w.b : w.a;
+  const around = new Set([...walls.map(far), ...[...next.rooms.map(r => r.polygon), next.perimeter].flatMap(edgesOf).filter(e => e.includes(id)).map(([a, b]) => a === id ? b : a)]);
+  if (around.size < 2) return walls.length ? deleteWall(next, walls[0].id) : next;
+  if (around.size > 2) {
+    const [x, z] = vertices[id], distance = (v: string) => Math.hypot(vertices[v][0] - x, vertices[v][1] - z);
+    vertices[id] = [...vertices[[...around].sort((a, b) => distance(a) - distance(b))[0]]];
+    return next;
+  }
+  if (walls.length === 2) {
+    const [kept, gone] = walls, model = createApartmentModel(next);
+    const centres = next.openings.filter(o => walls.some(w => w.id === o.wall)).map(o => ({ o, at: model.wallAxis(next.walls.find(w => w.id === o.wall)!).at(o.offset + o.width / 2) }));
+    [kept.a, kept.b] = [far(kept), far(gone)];
+    next.walls = next.walls.filter(w => w !== gone);
+    if (gone.heightRooms && kept.heightRooms) kept.heightRooms = [...new Set([...kept.heightRooms, ...gone.heightRooms])];
+    const axis = createApartmentModel(next).wallAxis(kept);
+    for (const { o, at } of centres) {
+      const along = (at[0] - axis.a[0]) * Math.cos(axis.angle) + (at[1] - axis.a[1]) * Math.sin(axis.angle);
+      o.wall = kept.id; o.offset = Number((along - o.width / 2).toFixed(2));
+    }
+  }
+  for (const r of next.rooms) r.polygon = r.polygon.filter(v => v !== id);
+  next.perimeter = next.perimeter.filter(v => v !== id);
   return next;
 }

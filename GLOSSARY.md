@@ -8,12 +8,12 @@
 - **Mode** - `live` (the twin: cutaway, devices, moods) or `edit` (the structure editor). Separate from the view mode.
 - **Device** - a simulated smart-home device (light, speaker, TV, blinds) whose state lives in the twin contract. Records live in `data/devices.json` (positions `estimated`; blinds reference the openings they cover) and are checked by `src/devices.ts`; a real bridge would send the same `SET_DEVICE` events.
 - **Mood** - a named preset (reading, work, movie, evening) that sets devices and a camera focus in one event; later device changes keep the mood. Moods are data in `data/moods.json` (checked by `src/moods.ts`) and also set the twin's `ambient` fill level and **palette** (`sky` background, `fill` light colour; grid lines derive from the sky).
-- **validateMeasurements** - the one pure judgement of a Space (`src/validate-measurements.ts`): blocking errors (geometry invariants, heights, provenance status, devices over missing openings or in unknown rooms) and warnings (area drift from the printed 41.64 m2, edited values without a source, unreachable rooms, devices outside their room). Used by `npm run validate`, the editor and the save middleware (ADR 0004).
+- **validateMeasurements** - the one pure judgement of a Space (`src/validate-measurements.ts`): blocking errors (geometry invariants, heights, provenance status) and warnings (devices over missing openings or in missing rooms, a flat past its original outline, area drift from the printed 41.64 m2, edited values without a source, unreachable rooms, devices outside their room). Used by `npm run validate`, the editor and the save middleware (ADR 0004).
 
 **Editor state**: the draft Space and the single selection in Edit mode (`src/editor-state.ts`). The draft is a copy; the shipped `measurements.json` changes only through Save.
 **Selection**: at most one vertex, wall, opening, room or soffit, picked on the plan in ADR 0002's hover priority; Esc clears it.
-**Structure operation**: a pure edit from `src/structure-ops.ts` (add or delete a wall, door or window). It throws a message for edits ADR 0003 forbids; the editor also refuses results that add validation errors.
-**Room split / merge**: a wall drawn vertex to vertex inside a room splits it into two authored rooms; deleting a wall shared by two rooms merges them.
+**Structure operation**: a pure edit from `src/structure-ops.ts` (add or delete a wall, door or window). The editor settles the result and always lands it (ADR 0007).
+**Room split / merge**: a wall drawn vertex to vertex inside a room splits it into two authored rooms; deleting the only wall between two rooms merges them.
 **Design**: a proposed interior in `data/designs/<id>.json` (ADR 0006). It has placements, a palette, a palette and ambient level per mood, a status (`proposed`, `kept`, `rejected` or `chosen`) and notes.
 **Furniture catalogue**: `data/furniture.json`, generic real-size pieces with tags (`multifunctional`, `storage`, `fold-away`) and the uses they meet. Designs place only catalogue items.
 **Program**: `data/program.json`, the uses each room must (required) or may (optional) hold for the couple. A use is met by catalogue items that list it.
@@ -27,3 +27,6 @@
 - Paths: walking detour from the entrance to each zone.
 - Orientation: desks side-lit, the sofa not backing onto the entrance, the bed seeing its door.
 **Plan frame**: the part of the Space the plan editor shows (`src/plan-frame.ts`), in metres. It follows the whole flat until the owner zooms, pans or focuses a room; a focused room is also framed in the 3D preview.
+**Settle**: the repair after every edit (`src/settle.ts`): coinciding corners merge, and openings, wall heights and soffits are refitted. It reports its changes; what it cannot fix stays in the draft as a validation error.
+**Open edge**: a stretch of room outline or perimeter without a wall, such as the one between living room and kitchen.
+**Kept draft**: the unsaved draft in the browser's storage (`src/draft-store.ts`), restored on the next visit.

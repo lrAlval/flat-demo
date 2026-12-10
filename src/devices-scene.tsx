@@ -1,5 +1,6 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { ApartmentModel } from './apartment-model';
 import { DAYLIGHT_INTENSITY, devices, lightIntensity, openingFrame } from './devices';
 import type { Blinds, Device, Light, Palette, Speaker, Tv } from './twin-contract';
 
@@ -24,24 +25,24 @@ export function MoodLighting({ ambient, palette, grid }: { ambient: number; pale
 }
 
 /** Simulated devices as placeholder primitives, drawn from twin state. Clicking one picks it. */
-export function DevicesScene({ states, blinds, onPick }: { states: Record<string, Device>; blinds: boolean; onPick(id: string): void }) {
+export function DevicesScene({ model, states, blinds, onPick }: { model: ApartmentModel; states: Record<string, Device>; blinds: boolean; onPick(id: string): void }) {
   // A drag that orbits the camera is not a pick.
   const pick = (id: string) => (event: ThreeEvent<MouseEvent>) => { event.stopPropagation(); if (event.delta < 6) onPick(id); };
   return <group name="devices">
     {Object.entries(states).map(([id, device]) => {
       const at = devices.record(id).position as Vec3;
       if (device.kind === 'blinds' && !blinds) return null;
-      return <group key={id} name={id} onClick={pick(id)}>{deviceMesh(id, at, device)}</group>;
+      return <group key={id} name={id} onClick={pick(id)}>{deviceMesh(id, at, device, model)}</group>;
     })}
   </group>;
 }
 
-function deviceMesh(id: string, at: Vec3, device: Device) {
+function deviceMesh(id: string, at: Vec3, device: Device, model: ApartmentModel) {
   switch (device.kind) {
     case 'light': return <LightDevice key={id} at={at} light={device} />;
     case 'speaker': return <SpeakerDevice key={id} at={at} speaker={device} />;
     case 'tv': return <TvDevice key={id} at={at} tv={device} />;
-    case 'blinds': return <BlindsDevice key={id} openings={devices.record(id).openings!} blinds={device} />;
+    case 'blinds': return <BlindsDevice key={id} model={model} openings={devices.record(id).openings!} blinds={device} />;
   }
 }
 
@@ -74,9 +75,11 @@ function TvDevice({ at, tv }: { at: Vec3; tv: Tv }) {
 }
 
 /** A roller blind per opening: down covers the glass, up rolls to the head. Open blinds let daylight in. */
-function BlindsDevice({ openings, blinds }: { openings: string[]; blinds: Blinds }) {
+function BlindsDevice({ model, openings, blinds }: { model: ApartmentModel; openings: string[]; blinds: Blinds }) {
   return <>{openings.map(id => {
-    const { center: [x, y, z], angle, width, height } = openingFrame(id);
+    const frame = openingFrame(id, model);
+    if (!frame) return null;
+    const { center: [x, y, z], angle, width, height } = frame;
     const drop = blinds.open ? .12 : height;
     return <group key={id} position={[x, y, z]} rotation={[0, -angle, 0]}>
       <mesh position={[0, (height - drop) / 2, .06]}>

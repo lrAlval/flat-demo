@@ -1,30 +1,38 @@
 import { createApartmentModel, polygonArea, type Measurements, type XZ } from './apartment-model.ts';
+import { joinAt, verticesOf } from './plan-graph.ts';
+import { refit } from './settle.ts';
 import { validateMeasurements } from './validate-measurements.ts';
 
 // Editor state for the structure editor (ADR 0005): the draft Space and the single selection.
 // Pure: components render it and send events. Undo history holds whole drafts; the Space is small.
 export type ItemKind = 'vertex' | 'wall' | 'opening' | 'room' | 'soffit';
 export type Selection = { kind: ItemKind; id: string } | null;
-/** `saved` is the Space on disk; the draft is unsaved while it differs. `notice` reports a refused edit. */
+/** A message over the plan. `undoable`: it reports the last edit, so it can offer Undo. */
+export type Notice = { text: string; undoable: boolean };
+/** `saved` is the Space on disk; the draft is unsaved while it differs. */
 export type EditorState = {
-  saved: Measurements; draft: Measurements; selection: Selection; notice: string | null;
+  saved: Measurements; draft: Measurements; selection: Selection; notice: Notice | null;
   past: Measurements[]; future: Measurements[];
 };
 export type EditorEvent =
   | { type: 'SELECT'; selection: Selection }
-  /** Show a draft without recording it: drag previews and refused edits. */
-  | { type: 'SET_DRAFT'; draft: Measurements; notice?: string }
+  /** Show a draft without recording it: drag previews. */
+  | { type: 'SET_DRAFT'; draft: Measurements }
+  | { type: 'NOTIFY'; notice: Notice | null }
   /** Record an edit; `from` is the draft it started from (a drag's start), default the current draft. */
-  | { type: 'COMMIT'; draft: Measurements; from?: Measurements }
+  | { type: 'COMMIT'; draft: Measurements; from?: Measurements; notice?: string | null }
   | { type: 'UNDO' } | { type: 'REDO' }
   /** The draft was written to disk and is the new baseline. */
   | { type: 'SAVED'; draft: Measurements };
 
-export const initialEditor = (data: Measurements): EditorState => {
-  const saved = structuredClone(data);
-  return { saved, draft: saved, selection: null, notice: null, past: [], future: [] };
+/** The editor on the saved Space, or on a draft kept from an earlier visit, which undo can still take back. */
+export const initialEditor = (data: Measurements, kept: { draft: Measurements; notice: string } | null = null): EditorState => {
+  const saved = structuredClone(data), base = { saved, draft: saved, selection: null, notice: null, past: [], future: [] };
+  return kept ? { ...base, draft: kept.draft, past: [saved], notice: { text: kept.notice, undoable: true } } : base;
 };
 export const isDirty = (state: EditorState) => state.draft !== state.saved;
+
+const stillThere = (draft: Measurements, selection: Selection) => selection && findItem(draft, selection.id) ? selection : null;
 
 export function reduceEditor(state: EditorState, event: EditorEvent): EditorState {
   switch (event.type) {
@@ -32,19 +40,22 @@ export function reduceEditor(state: EditorState, event: EditorEvent): EditorStat
       if (event.selection && !findItem(state.draft, event.selection.id)) throw new Error(`No ${event.selection.kind} ${event.selection.id}`);
       return { ...state, selection: event.selection };
     case 'SET_DRAFT':
-      return { ...state, draft: event.draft, notice: event.notice ?? null };
+      return { ...state, draft: event.draft, notice: null };
+    case 'NOTIFY':
+      return { ...state, notice: event.notice };
     case 'COMMIT':
-      return { ...state, draft: event.draft, notice: null, past: [...state.past, event.from ?? state.draft], future: [] };
+      return { ...state, draft: event.draft, notice: event.notice ? { text: event.notice, undoable: true } : null,
+        selection: stillThere(event.draft, state.selection), past: [...state.past, event.from ?? state.draft], future: [] };
     case 'UNDO': case 'REDO': {
       const [from, to] = event.type === 'UNDO' ? ['past', 'future'] as const : ['future', 'past'] as const;
       const stack = state[from];
       if (!stack.length) return state;
       const draft = stack[stack.length - 1];
       return { ...state, draft, notice: null, [from]: stack.slice(0, -1), [to]: [...state[to], state.draft],
-        selection: state.selection && findItem(draft, state.selection.id) ? state.selection : null };
+        selection: stillThere(draft, state.selection) };
     }
     case 'SAVED':
-      return { ...state, saved: event.draft, draft: event.draft };
+      return { ...state, saved: event.draft, draft: event.draft, notice: null };
   }
 }
 
@@ -101,8 +112,8 @@ export const GRID = .01, SNAP = .02, MAX_SNAP = .12;
 const toGrid = (n: number) => Number((Math.round(n / GRID + 1e-9) * GRID).toFixed(2));
 
 /**
- * The draft after moving `ids` by `delta` from `start`: one vertex, or both ends of a wall.
- * Openings on the affected walls are clamped to fit, never rejected.
+ * The draft after moving `ids` by `delta` from `start`: one vertex, or every vertex on a wall.
+ * Walls and outlines passing through a moving corner get a corner there, so they follow. Openings and soffits are refitted.
  */
 export function dragVertices(start: Measurements, ids: string[], delta: XZ, { free = false, angle = false, snap = SNAP } = {}) {
   let [dx, dz] = delta;
@@ -111,7 +122,8 @@ export function dragVertices(start: Measurements, ids: string[], delta: XZ, { fr
     [dx, dz] = [length * Math.cos(a), length * Math.sin(a)];
   }
   if (!free) [dx, dz] = [toGrid(dx), toGrid(dz)];
-  const draft = structuredClone(start), vertices = draft.vertices as Record<string, number[]>;
+  const draft = structuredClone(start), vertices = verticesOf(draft), moves = (id: string) => ids.includes(id);
+  for (const v of Object.keys(vertices)) joinAt(draft, v, (a, b) => (moves(v) || moves(a) || moves(b)) && !(moves(v) && moves(a) && moves(b)));
   let snapTo: string | null = null;
   for (const id of ids) {
     const [x, z] = vertices[id];
@@ -123,21 +135,13 @@ export function dragVertices(start: Measurements, ids: string[], delta: XZ, { fr
     const near = Object.entries(vertices).filter(([id, v]) => id !== ids[0] && distance(v) <= snap + 1e-9).sort((a, b) => distance(a[1]) - distance(b[1]))[0];
     if (near) { vertices[ids[0]] = [...near[1]]; snapTo = near[0]; }
   }
-  const model = createApartmentModel(draft), floor = (n: number) => Math.floor(n / GRID + 1e-9) * GRID;
-  for (const o of draft.openings) {
-    const wall = draft.walls.find(w => w.id === o.wall)!;
-    if (!ids.includes(wall.a) && !ids.includes(wall.b)) continue;
-    const length = model.wallAxis(wall).length;
-    o.width = Math.min(o.width, floor(length));
-    o.offset = Math.max(0, Math.min(o.offset, toGrid(floor(length - o.width))));
-  }
-  return { draft, snapTo };
+  return { draft: refit(draft).draft, snapTo };
 }
 
-/** Why an edit must be refused: it adds blocking errors to the Space it started from. */
-export function editRefusal(start: Measurements, draft: Measurements) {
+/** The blocking errors an edit adds to the Space it started from. They are shown, never a reason to refuse it (ADR 0007). */
+export function newProblems(start: Measurements, draft: Measurements): string[] {
   const before = new Set(validateMeasurements(start).errors.map(f => f.message));
-  return validateMeasurements(draft).errors.find(f => !before.has(f.message))?.message ?? null;
+  return validateMeasurements(draft).errors.map(f => f.message).filter(m => !before.has(m));
 }
 
 /** The draft with one inspector field set, rounded to 1 cm and marked `edited` (ADR 0004). */

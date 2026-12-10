@@ -1,7 +1,7 @@
 import { closeSync, existsSync, fsyncSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import type { Plugin, ViteDevServer } from 'vite';
+import { normalizePath, type Plugin, type ViteDevServer } from 'vite';
 
 // Dev-only save endpoint for the structure editor (#41, contract #11, ADR 0001/0004/0005).
 // `apply: 'serve'` keeps it out of builds; the dev server binds 0.0.0.0, so every write is guarded.
@@ -95,6 +95,8 @@ export function dataSaveApi({ dataDir }: { dataDir: string }): Plugin {
             }
             const target = join(dataDir, route.file);
             await writeAtomic(target, serialize(candidate, existsSync(target) ? readFileSync(target, 'utf8') : ''));
+            // The file is not watched, so drop Vite's cached copy or the next page load would show the old data.
+            server.moduleGraph.onFileChange(normalizePath(target));
             send(res, 200, { ok: true, warnings });
           } catch (error) {
             // A malformed Space makes the validator throw (for example a missing array): report, never crash the server.

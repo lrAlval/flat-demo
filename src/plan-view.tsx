@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createApartmentModel, type Measurements, type XZ } from './apartment-model';
-import { editRefusal, dragVertices, MAX_SNAP, type ItemKind, type Selection } from './editor-state';
+import { newProblems, dragVertices, MAX_SNAP, type ItemKind, type Selection } from './editor-state';
+import { stopsOn } from './plan-graph';
 import { frameAround, ZOOM_STEP } from './plan-frame';
 import { isTyping, planPoint, usePlanFrame } from './use-plan-frame';
 
@@ -11,7 +12,7 @@ const SNAP_PIXELS = 10;
 export type Tool = 'select' | 'wall' | 'door' | 'window';
 /** Where a tool was used: a vertex (Wall tool) or a point on a wall (Door and Window tools). */
 export type ToolTarget = { vertex: string } | { wall: string; at: XZ };
-type Drag = { ids: string[]; start: Measurements; origin: XZ; snapTo: string | null; refused: string | null };
+type Drag = { ids: string[]; start: Measurements; origin: XZ; snapTo: string | null; breaks: boolean };
 
 /** World points that span the selected item, to zoom the plan to it. */
 function pointsOf(model: ReturnType<typeof createApartmentModel>, selection: NonNullable<Selection>): XZ[] {
@@ -28,11 +29,11 @@ function pointsOf(model: ReturnType<typeof createApartmentModel>, selection: Non
 /**
  * The draft Space as an editable plan. Draw order is the hover priority of ADR 0002:
  * vertex handles over openings over walls over soffits over room floors.
- * Vertices and walls drag on the 1 cm grid; a move that breaks the Space snaps back (ADR 0003).
+ * Vertices and walls drag on the 1 cm grid. Every move lands; one that leaves a problem shows red meanwhile (ADR 0007).
  */
 export function PlanView({ draft, selection, flagged, tool, chain, onTool, onSelect, onDraft, onCommit, onFocusRoom }: {
   draft: Measurements; selection: Selection; flagged: Set<string>; tool: Tool; chain: string | null; onTool(target: ToolTarget): void;
-  onSelect(selection: Selection): void; onDraft(draft: Measurements, notice?: string): void;
+  onSelect(selection: Selection): void; onDraft(draft: Measurements): void;
   onCommit(draft: Measurements, from: Measurements): void;
   /** The plan now fills with one room, or shows the whole flat again (null). */
   onFocusRoom(id: string | null): void;
@@ -76,25 +77,24 @@ export function PlanView({ draft, selection, flagged, tool, chain, onTool, onSel
     onSelect({ kind, id });
     if (!ids) return;
     svg.current!.setPointerCapture(e.pointerId);
-    setDrag({ ids, start: draft, origin: world(e), snapTo: null, refused: null });
+    setDrag({ ids, start: draft, origin: world(e), snapTo: null, breaks: false });
   };
   const move = (e: React.PointerEvent) => {
     if (!drag) return;
     const [x, z] = world(e);
     const { draft: next, snapTo } = dragVertices(drag.start, drag.ids, [x - drag.origin[0], z - drag.origin[1]], { free: e.altKey, angle: e.shiftKey, snap: Math.min(MAX_SNAP, SNAP_PIXELS * pixel) });
-    setDrag({ ...drag, snapTo, refused: editRefusal(drag.start, next) });
+    setDrag({ ...drag, snapTo, breaks: newProblems(drag.start, next).length > 0 });
     onDraft(next);
   };
   const drop = () => {
     if (!drag) return;
-    if (drag.refused) onDraft(drag.start, `Move refused: ${drag.refused}`);
-    else if (draft !== drag.start) onCommit(draft, drag.start);
+    if (draft !== drag.start) onCommit(draft, drag.start);
     setDrag(null);
   };
   const moving = drag ? draft.walls.filter(w => drag.ids.includes(w.a) || drag.ids.includes(w.b)) : [];
 
   return <div className="plan-canvas">
-  <svg ref={svg} className={`plan-view tool-${tool}` + (drag?.refused ? ' refused' : '') + (panning ? ' panning' : '')} {...pan}
+  <svg ref={svg} className={`plan-view tool-${tool}` + (drag?.breaks ? ' breaks' : '') + (panning ? ' panning' : '')} {...pan}
     viewBox={[frame.x, frame.z, frame.width, frame.depth].map(n => n * SCALE).join(' ')} role="img" aria-label="Editable floor plan"
     onPointerDown={e => e.button === 0 && tool === 'select' && onSelect(null)} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
     {draft.rooms.map(r => <polygon key={r.id} data-id={r.id} className={cls('room', r.id, 'room')} fill={r.color}
@@ -107,7 +107,7 @@ export function PlanView({ draft, selection, flagged, tool, chain, onTool, onSel
     {draft.walls.map(w => {
       const [a, b] = [px(model.point(w.a)), px(model.point(w.b))];
       return <line key={w.id} data-id={w.id} className={cls('wall', w.id, 'wall') + (moving.includes(w) ? ' moving' : '')} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
-        strokeWidth={Math.max(w.thickness * SCALE, 6 * u)} onPointerDown={pick('wall', w.id, [w.a, w.b])} />;
+        strokeWidth={Math.max(w.thickness * SCALE, 6 * u)} onPointerDown={e => pick('wall', w.id, stopsOn(draft, w))(e)} />;
     })}
     {draft.openings.map(o => {
       const axis = model.wallAxis(draft.walls.find(w => w.id === o.wall)!), [a, b] = [px(axis.at(o.offset)), px(axis.at(o.offset + o.width))];
