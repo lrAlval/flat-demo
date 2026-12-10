@@ -1,0 +1,169 @@
+{
+  "id": "round2-split-rooms",
+  "status": "proposed",
+  "name": "Split rooms: one desk per room",
+  "style": "warm minimal",
+  "notes": "Round 2, strategy A: split rooms. Each of you works in a different room, so two video calls never overlap. Living: work zone in the north-west corner (desk side-lit by the glazing), lounge in the centre (sofa facing the TV), dining on the east wall (drop-leaf table, 2 folding chairs). Bedroom: sleep zone with the bed's head on the west wall, facing the door; a compact work corner in the south-east, side-lit by the window, with the built-in wardrobe's doors kept clear. Main path: from the entrance along the south of the living room (z 2.1-3.0) to the balcony door, with the hall branching to the bedroom and bathroom. Extras: bathroom mirror cabinet and kitchen rail.",
+  "palette": {
+    "dominant": "#efe9df",
+    "secondary": "#a98b6d",
+    "accent": "#3d5a4c",
+    "floor": "#c4a682",
+    "walls": "#efe9df"
+  },
+  "moods": {
+    "reading": {
+      "palette": {
+        "sky": "#2a2019",
+        "fill": "#ffc98f"
+      },
+      "ambient": 0.35
+    },
+    "work": {
+      "palette": {
+        "sky": "#e8e4dc",
+        "fill": "#f8f4ec"
+      },
+      "ambient": 1
+    },
+    "evening": {
+      "palette": {
+        "sky": "#2c2420",
+        "fill": "#ffbe82"
+      },
+      "ambient": 0.45
+    },
+    "movie": {
+      "palette": {
+        "sky": "#121212",
+        "fill": "#6f7f99"
+      },
+      "ambient": 0.12
+    }
+  },
+  "placements": [
+    {
+      "id": "desk-living",
+      "item": "desk-100",
+      "room": "living",
+      "position": [
+        2.56,
+        0.33
+      ],
+      "rotation": 0
+    },
+    {
+      "id": "chair-living",
+      "item": "desk-chair",
+      "room": "living",
+      "position": [
+        2.56,
+        0.9
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "sofa",
+      "item": "sofa-2",
+      "room": "living",
+      "position": [
+        4.4,
+        1.6
+      ],
+      "rotation": 180,
+      "focal": true
+    },
+    {
+      "id": "dining",
+      "item": "table-drop-leaf",
+      "room": "living",
+      "position": [
+        6.74,
+        1.2
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "dining-chair-1",
+      "item": "folding-chair",
+      "room": "living",
+      "position": [
+        6.3,
+        0.95
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "dining-chair-2",
+      "item": "folding-chair",
+      "room": "living",
+      "position": [
+        6.3,
+        1.45
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "bed",
+      "item": "bed-double-140",
+      "room": "bedroom",
+      "position": [
+        1.07,
+        4.45
+      ],
+      "rotation": 270,
+      "focal": true
+    },
+    {
+      "id": "desk-bedroom",
+      "item": "desk-80",
+      "room": "bedroom",
+      "position": [
+        3.72,
+        5.37
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "chair-bedroom",
+      "item": "desk-chair",
+      "room": "bedroom",
+      "position": [
+        3.21,
+        5.37
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "balcony-table",
+      "item": "balcony-fold-table",
+      "room": "balcony",
+      "position": [
+        1.42,
+        1.2
+      ],
+      "rotation": 270,
+      "focal": true
+    },
+    {
+      "id": "mirror",
+      "item": "mirror-cabinet",
+      "room": "bathroom",
+      "position": [
+        5.12,
+        4.2
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "kitchen-rail",
+      "item": "kitchen-wall-rail",
+      "room": "kitchen",
+      "position": [
+        5.38,
+        3.5
+      ],
+      "rotation": 270
+    }
+  ]
+}

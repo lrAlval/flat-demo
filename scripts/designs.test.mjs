@@ -39,6 +39,8 @@ test('the program asks for two desks (one may be in the bedroom), seating for 2 
   assert.deepEqual(program.living.required.find(r => r.use === 'workstation').flat, { count: 2, rooms: ['living', 'bedroom'] });
   assert.match(program.living.required.find(r => r.use === 'seating-2').rule, /TV/);
   assert(catalogue.items.some(i => i.uses.includes('workstation') && i.size[0] >= 1 && i.size[1] >= .5));
+  assert.deepEqual(program.living.required.find(r => r.use === 'workstation').compact, { rooms: ['bedroom'], size: [0.8, 0.45] });
+  assert(program.bedroom.optional.some(r => r.use === 'wardrobe') && !program.bedroom.required.some(r => r.use === 'wardrobe'));
 });
 
 test('the catalogue refuses bad sizes and unknown tags', () => {

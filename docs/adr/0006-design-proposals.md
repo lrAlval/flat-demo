@@ -33,6 +33,7 @@ The flat is 41.64 m² for a couple who both work from home. Small-space fit is t
 Round 1 was impractical: the living room was cramped, zoning poor, flow awkward and orientations odd.
 - **Program.** The flat needs 2 workstations, at least 1 in the living room; the second may go in the bedroom. Bed and wardrobe access stay hard rules.
 - **Method.** Agents set zones and main paths first, then place a minimal set: the required pieces plus at most 2 extras. A round's 3 proposals use different minimal strategies.
+- **Bedroom (#75).** A search showed that a 1.0 m desk, the bed with 0.60 m access, a 1.2 m wardrobe and paths can't all fit in the 2.7 m deep bedroom. Owner decision: the bedroom may take a compact desk (0.80 × 0.45 m), the extra wardrobe becomes optional (the built-in one remains), and the built-in wardrobe's front must stay clear (`keepClear` in the program).
 - **Scorecard.** Adds zoning, free floor, path directness and orientation as separate lines, never rejecting. Optional uses show neutrally as extras (#74).
 
 ## Consequences

@@ -115,3 +115,13 @@ test('free floor and path scores stay within 0-1 and walking is never shorter th
   for (const s of [freeFloor.score, paths.score, ...Object.values(freeFloor.rooms)]) assert(s >= 0 && s <= 1, String(s));
   assert(paths.zones.length >= 4 && paths.zones.every(z => z.ratio >= 1));
 });
+
+test('a compact desk is allowed in the bedroom only, and the built-in wardrobe front stays clear', () => {
+  const compact = { id: 'desk-bedroom', item: 'desk-80', room: 'bedroom', position: [3.72, 5.37], rotation: 90 };
+  const inBedroom = checkDesign(withPieces(compact));
+  assert(!inBedroom.rejections.some(x => /smaller than/.test(x.message)), messages(inBedroom));
+  const inLiving = checkDesign({ ...example, placements: example.placements.map(p => p.id === 'desk-west' ? { ...p, item: 'desk-80' } : p) });
+  assert(inLiving.rejections.some(x => x.id === 'desk-west' && /smaller than a 1.0 × 0.50 m/.test(x.message)), messages(inLiving));
+  const blocking = checkDesign(withPieces({ id: 'shelf', item: 'sideboard', room: 'bedroom', position: [3.1, 4.45], rotation: 90 }));
+  assert(blocking.rejections.some(x => x.id === 'shelf' && /blocks the front of wardrobe/.test(x.message)), messages(blocking));
+});
