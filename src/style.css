@@ -93,3 +93,8 @@ main.editing .viewport.collapsed{display:none}
 @media (max-width:760px){.compare-pane{display:none}}
 .layout-scores{border-top:1px solid #e3e7e0;padding-top:8px}.layout-scores div{display:contents}.layout-scores small{display:block;color:#7a8279;font-size:10px;line-height:1.35}
 .scorecard dd.neutral{color:#7a8279}
+.design-diff{border-top:1px solid #d8ded5;margin-top:10px;padding-top:8px;font-size:12px}
+.design-diff h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px}
+.design-diff ul{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.design-diff .added{color:#2f6b45}.design-diff .removed{color:#a3412b}.design-diff .moved{color:#6a6150}
+.design-diff .chip{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;border:1px solid #0002}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalogue, parseDesign } from '../src/designs.ts';
-import { mixDesigns, setStatus } from '../src/design-actions.ts';
+import { diffDesigns, mixDesigns, setStatus } from '../src/design-actions.ts';
 
 const example = parseDesign(JSON.parse(readFileSync(new URL('../data/designs/example-scandi.json', import.meta.url), 'utf8')), catalogue);
 const other = { ...structuredClone(example), id: 'other', status: 'proposed', palette: { ...example.palette, accent: '#aa3311' } };
@@ -29,4 +29,17 @@ test('a mix that breaks a rule is reported, not hidden', () => {
   const { check } = mixDesigns([example, third], { rooms: { living: 'third', bedroom: 'example-scandi' }, palette: 'example-scandi' });
   assert.equal(check.ok, false);
   assert(check.rejections.some(r => /does not face/.test(r.message)));
+});
+
+test('a diff names the pieces added, removed and moved per room, and the palette roles that change', () => {
+  const p = (item, room, position, rotation = 0) => ({ id: `${item}-${position}`, item, room, position, rotation });
+  const base = { ...example, placements: [p('sofa', 'living', [1, 1]), p('desk', 'living', [2, 2]), p('bed', 'bedroom', [1, 4])] };
+  const next = { ...example, palette: { ...example.palette, accent: '#000000' },
+    placements: [p('sofa', 'living', [1, 1]), p('desk', 'living', [3, 2]), p('chair', 'living', [3, 3]), p('bed', 'bedroom', [1, 4], 90)] };
+  assert.deepEqual(diffDesigns(base, next), { palette: ['accent'], rooms: [
+    { room: 'living', added: ['chair'], removed: [], moved: ['desk'] },
+    { room: 'bedroom', added: [], removed: [], moved: ['bed'] },
+  ] });
+  assert.deepEqual(diffDesigns(base, base), { palette: [], rooms: [] });
+  assert.deepEqual(diffDesigns(next, base).rooms[0], { room: 'living', added: [], removed: ['chair'], moved: ['desk'] });
 });

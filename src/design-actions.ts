@@ -38,3 +38,28 @@ export function mixDesigns(designs: Design[], recipe: MixRecipe, space?: Measure
   };
   return { design, check: checkDesign(design, space ? { space } : {}) };
 }
+
+export type RoomDiff = { room: string; added: string[]; removed: string[]; moved: string[] };
+
+/**
+ * What changes from Design `from` to Design `to`: per room, the catalogue items only `to` has, only `from` has,
+ * and those both have but placed or turned differently. Pieces match by item, not id, since ids differ across Designs.
+ */
+export function diffDesigns(from: Design, to: Design): { palette: (keyof Design['palette'])[]; rooms: RoomDiff[] } {
+  const rooms = [...new Set([...from.placements, ...to.placements].map(p => p.room))];
+  const diffs = rooms.map(room => {
+    const left = from.placements.filter(p => p.room === room), right = to.placements.filter(p => p.room === room);
+    const diff: RoomDiff = { room, added: [], removed: [], moved: [] };
+    for (const p of right) {
+      // Prefer an identical placement, then any unmatched one of the same item.
+      const same = (q: typeof p) => Math.hypot(q.position[0] - p.position[0], q.position[1] - p.position[1]) < .05 && q.rotation % 360 === p.rotation % 360;
+      const i = left.findIndex(q => q.item === p.item && same(q)), j = i >= 0 ? i : left.findIndex(q => q.item === p.item);
+      if (j < 0) diff.added.push(p.item);
+      else { if (i < 0) diff.moved.push(p.item); left.splice(j, 1); }
+    }
+    diff.removed = left.map(p => p.item);
+    return diff;
+  }).filter(d => d.added.length + d.removed.length + d.moved.length);
+  const palette = (Object.keys(to.palette) as (keyof Design['palette'])[]).filter(k => to.palette[k].toLowerCase() !== from.palette[k].toLowerCase());
+  return { palette, rooms: diffs };
+}
