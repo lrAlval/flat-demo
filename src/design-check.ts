@@ -352,13 +352,14 @@ function scoreLayout(g: Grid): Layout {
       }
     }
     for (const z of zones.values()) {
-      const target: XZ = [(z.min[0] + z.max[0]) / 2, (z.min[1] + z.max[1]) / 2];
+      // Measure to the zone's edge, not its centre: a bed's centre is out of reach of any walkable cell.
+      const toZone = (q: XZ) => Math.hypot(Math.max(z.min[0] - q[0], 0, q[0] - z.max[0]), Math.max(z.min[1] - q[1], 0, q[1] - z.max[1]));
       let walked = Infinity;
       for (let i = 0; i < dist.length; i++) if (dist[i] < Infinity) {
-        const q = g.centre(i), rest = Math.hypot(q[0] - target[0], q[1] - target[1]);
+        const rest = toZone(g.centre(i));
         if (rest <= .8) walked = Math.min(walked, dist[i] * CELL + rest);
       }
-      const straight = Math.hypot(target[0] - g.entrance[0], target[1] - g.entrance[1]);
+      const straight = toZone(g.entrance);
       zonesWalked.push({ zone: `${z.room} ${z.zone}`, ratio: walked === Infinity ? Infinity : Math.max(1, walked / Math.max(straight, .5)) });
     }
   }
