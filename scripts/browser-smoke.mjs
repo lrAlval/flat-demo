@@ -283,6 +283,21 @@ export async function runSmoke({ url, out, headed, createClient }) {
           assert.match(await client.evaluate("document.querySelector('.status-strip').textContent"), /^0 errors/);
           await capture('edit-landed');
           await client.browser('press', 'Control+z');
+          // A wall from mid-wall to mid-wall: one drag across the living room divides it.
+          await client.browser('press', 'w');
+          const [q, b2] = [await centre('Q'), await centre('B')], [r, p] = [await centre('R'), await centre('P')];
+          const x = q.x + (b2.x - q.x) * .3;
+          assert(x > p.x && x < r.x);
+          await press({ x, y: q.y });
+          await client.browser('mouse', 'move', String(x + 3), String(r.y + 2), '--steps', '8');
+          await capture('wall-in-progress');
+          await client.browser('mouse', 'up', 'left');
+          await client.wait("!!document.querySelector('.plan-view [data-id=living-1]')");
+          assert.match(await client.evaluate("document.querySelector('.status-strip').textContent"), /^0 errors/);
+          await capture('wall-landed');
+          await client.browser('press', 'Escape');
+          await client.browser('press', 'Control+z');
+          await client.wait("!document.querySelector('.plan-view [data-id=living-1]')");
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");
         });

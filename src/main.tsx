@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import { useMachine } from '@xstate/react';
 import './style.css';
-import { apartment, createApartmentModel, type Measurements } from './apartment-model';
+import { apartment, createApartmentModel, type Measurements, type XZ } from './apartment-model';
 import { AutomationBridge } from './automation';
 import { checkDesign } from './design-check';
 import { mixDesigns, setStatus, type MixRecipe } from './design-actions';
@@ -19,7 +19,7 @@ import { saveDesign, saveSpace } from './save-client';
 import { frameAround } from './plan-frame';
 import { PlanView, type Tool, type ToolTarget } from './plan-view';
 import { removals, settle } from './settle';
-import { addOpening, addWall, deleteOpening, deleteSoffit, deleteVertex, deleteWall } from './structure-ops';
+import { addOpening, closeRooms, drawWall, deleteOpening, deleteSoffit, deleteVertex, deleteWall } from './structure-ops';
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
 import { DevicesScene, MoodLighting } from './devices-scene';
@@ -49,7 +49,7 @@ function App() {
   const [saving, setSaving] = useState(false);
   const [editFocus, setEditFocus] = useState<Pose | null>(null);
   const [tool, setTool] = useState<Tool>('select');
-  const [chain, setChain] = useState<string | null>(null);
+  const [chain, setChain] = useState<XZ | null>(null);
   const validation = useMemo(() => validateMeasurements(editor.draft), [editor.draft]);
   const model = useMemo(() => createApartmentModel(editor.draft), [editor.draft]), dirty = isDirty(editor);
   const flagged = useMemo(() => new Set(validation.errors.map(f => f.id)), [validation]);
@@ -114,11 +114,10 @@ function App() {
   };
   const edit = (key: string, value: number) => apply(() => editField(editor.draft, editor.selection!, key, value));
   const pickTool = (next: Tool) => { setTool(next); setChain(null); };
-  // The Wall tool chains: each wall starts where the last one ended, until Esc.
+  // The Wall tool chains: each wall starts where the last one ended, until one meets a wall or corner, or Esc.
   const useTool = (target: ToolTarget) => {
-    if ('vertex' in target) {
-      if (!chain) return setChain(target.vertex);
-      if (apply(() => addWall(editor.draft, chain, target.vertex))) setChain(target.vertex);
+    if ('from' in target) {
+      if (apply(() => drawWall(editor.draft, target.from, target.to))) setChain(target.done ? null : target.to);
     } else if (tool === 'door' || tool === 'window') apply(() => addOpening(editor.draft, target.wall, tool, target.at));
   };
   const remove = () => {
@@ -167,8 +166,8 @@ function App() {
       <div className="plan-toolbar"><b>PLAN / EDIT</b>
         <div className="tools" role="group" aria-label="Tools">{TOOLS.map(([t, key, label]) =>
           <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
-      <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onTool={useTool}
-        onDraft={draft => sendEditor({ type: 'SET_DRAFT', draft })} onCommit={land} onFocusRoom={focusRoom} />
+      <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
+        onDraft={draft => sendEditor({ type: 'SET_DRAFT', draft })} onCommit={(draft, from, moved) => land(closeRooms(from, draft, moved), from)} onFocusRoom={focusRoom} />
       {editor.notice && <div className="plan-notice" role="alert"><span>{editor.notice.text}</span>
         {editor.notice.undoable && <button onClick={() => sendEditor({ type: 'UNDO' })}>Undo</button>}
         <button onClick={() => sendEditor({ type: 'NOTIFY', notice: null })} aria-label="Dismiss">×</button></div>}

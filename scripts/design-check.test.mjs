@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import raw from '../data/measurements.json' with { type: 'json' };
 import { catalogue, parseDesign } from '../src/designs.ts';
 import { checkDesign } from '../src/design-check.ts';
-import { addWall } from '../src/structure-ops.ts';
+import { drawWall } from '../src/structure-ops.ts';
 
 const example = parseDesign(JSON.parse(readFileSync(new URL('../data/designs/example-scandi.json', import.meta.url), 'utf8')), catalogue);
 const withPieces = (...pieces) => ({ ...example, placements: [...example.placements, ...pieces] });
@@ -40,7 +40,7 @@ test('one desk in the living room fails the program', () => {
 });
 
 test('splitting the bedroom in the editor makes the pieces left outside it stale, never moved', () => {
-  const space = addWall(raw, 'S', 'M');
+  const space = drawWall(raw, raw.vertices.S, raw.vertices.M);
   const r = checkDesign(example, { space });
   assert(r.stale.length > 0 && r.stale.every(s => ['bed', 'wardrobe'].includes(s.id)), JSON.stringify(r.stale));
   assert.equal(r.ok, false);

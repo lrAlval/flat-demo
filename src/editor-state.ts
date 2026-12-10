@@ -1,5 +1,6 @@
 import { createApartmentModel, polygonArea, type Measurements, type XZ } from './apartment-model.ts';
 import { joinAt, verticesOf } from './plan-graph.ts';
+import { snapPoint, toGrid } from './plan-snap.ts';
 import { refit } from './settle.ts';
 import { validateMeasurements } from './validate-measurements.ts';
 
@@ -106,10 +107,9 @@ export function inspectorFields(data: Measurements, selection: Selection): { tit
   return { title: `Soffit ${s.id}`, fields: [field('depth', 'Depth', s.depth, s.status, s.source), field('underside', 'Underside', s.underside, s.status, s.source)] };
 }
 
-// Drag rules (ADR 0002, 0007): a 1 cm grid, vertex snap, Shift for 15° steps, Alt for a free move.
+// Drag rules (ADR 0002, 0007): a 1 cm grid, snapping a corner to corners and walls, Shift for 15° steps, Alt for a free move.
 /** SNAP is the default snap distance in metres; the plan passes one measured on screen, at most MAX_SNAP. */
-export const GRID = .01, SNAP = .02, MAX_SNAP = .12;
-const toGrid = (n: number) => Number((Math.round(n / GRID + 1e-9) * GRID).toFixed(2));
+export const SNAP = .02, MAX_SNAP = .12;
 
 /**
  * The draft after moving `ids` by `delta` from `start`: one vertex, or every vertex on a wall.
@@ -130,10 +130,8 @@ export function dragVertices(start: Measurements, ids: string[], delta: XZ, { fr
     vertices[id] = free ? [x + dx, z + dz] : [toGrid(x + dx), toGrid(z + dz)];
   }
   if (!free && ids.length === 1) {
-    const [x, z] = vertices[ids[0]];
-    const distance = (v: number[]) => Math.hypot(v[0] - x, v[1] - z);
-    const near = Object.entries(vertices).filter(([id, v]) => id !== ids[0] && distance(v) <= snap + 1e-9).sort((a, b) => distance(a[1]) - distance(b[1]))[0];
-    if (near) { vertices[ids[0]] = [...near[1]]; snapTo = near[0]; }
+    const { at, onto } = snapPoint(draft, vertices[ids[0]] as XZ, { snap }, null, ids);
+    if (onto) { vertices[ids[0]] = at; snapTo = onto; }
   }
   return { draft: refit(draft).draft, snapTo };
 }

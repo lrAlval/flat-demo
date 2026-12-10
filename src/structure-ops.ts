@@ -1,11 +1,13 @@
-import { createApartmentModel, polygonContains, type Measurements, type XZ } from './apartment-model.ts';
-import { edgesOf, freeId, joinOutlines, roomsOnEdge, stopsOn, verticesOf } from './plan-graph.ts';
+import { createApartmentModel, polygonArea, polygonContains, segmentDistance, type Measurements, type Opening, type XZ } from './apartment-model.ts';
+import { edgesOf, EPS, freeId, freeVertex, joinAt, joinOutlines, outlines, roomsBeside, roomsOnEdge, same, stopsOn, verticesOf } from './plan-graph.ts';
 
 // Structural edits for the Wall, Door and Window tools and Delete (ADR 0007). Pure: each returns a new draft,
 // which the editor then settles. They throw only when there is nothing to do, with a message for the owner.
 type Room = Measurements['rooms'][number];
 type OpeningType = 'door' | 'window';
 const DEFAULTS = { door: { width: .8, height: 2.1, sill: 0 }, window: { width: 1, height: 1.2, sill: .9 } };
+/** The narrowest gap worth putting a door or window in. */
+const NARROWEST = .4;
 
 /** The polygon walked from index i to index j (inclusive), wrapping. */
 const arc = (ids: string[], i: number, j: number) => {
@@ -18,41 +20,116 @@ const centroid = (ps: XZ[]): [number, number] => {
   return [Number(c[0].toFixed(2)), Number(c[1].toFixed(2))];
 };
 
-/** A wall from vertex a to vertex b inside one room, splitting that room into two authored polygons. */
-export function addWall(draft: Measurements, a: string, b: string): Measurements {
-  if (a === b) throw new Error('A wall needs two different vertices');
-  if (draft.walls.some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a))) throw new Error(`A wall ${a}–${b} already exists`);
-  const model = createApartmentModel(draft), [pa, pb] = [model.point(a), model.point(b)];
-  const mid: XZ = [(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2];
-  const room = draft.rooms.find(r => r.polygon.includes(a) && r.polygon.includes(b) && polygonContains(model.polygon(r.polygon), mid));
-  if (!room) throw new Error(`Wall ${a}–${b} must run between two corners of one room, through that room`);
-  const [i, j] = [room.polygon.indexOf(a), room.polygon.indexOf(b)];
-  if (roomsOnEdge(draft, a, b).length) throw new Error(`${a}–${b} is already a room edge`);
+/** The corner at a point: an existing one, or a new one that joins the outlines and walls it lies on. */
+function cornerAt(next: Measurements, p: XZ): string {
+  const vertices = verticesOf(next), found = Object.keys(vertices).find(id => same(vertices[id], p));
+  if (found) return found;
+  const id = freeVertex(next);
+  vertices[id] = [...p];
+  joinAt(next, id);
+  return id;
+}
+/** Where two segments cross or touch, or null for parallel ones. */
+function crossing(a: XZ, b: XZ, c: XZ, d: XZ): XZ | null {
+  const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], k = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(k) < 1e-9) return null;
+  const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / k, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / k;
+  return t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9 ? null : [Number((a[0] + r[0] * t).toFixed(6)), Number((a[1] + r[1] * t).toFixed(6))];
+}
+const pairs = (ids: string[]) => ids.slice(1).map((id, i): [string, string] => [ids[i], id]);
 
-  const next = structuredClone(draft);
-  const kept = next.rooms.find(r => r.id === room.id)!, other = arc(room.polygon, j, i);
-  kept.polygon = arc(room.polygon, i, j);
-  kept.label = centroid(createApartmentModel(next).polygon(kept.polygon));
-  const id = freeId(next.rooms, room.id);
-  const added: Room = { ...structuredClone(kept), id, name: `${room.name} (2)`, polygon: other, status: 'edited' };
-  next.rooms.push(added);
-  added.label = centroid(createApartmentModel(next).polygon(other));
-  // Walls, doors and soffits now on the new room's side refer to it.
-  const onNew = (x: string, y: string) => roomsOnEdge(next, x, y).some(r => r.id === id);
-  for (const w of next.walls) if (w.heightRooms?.includes(room.id) && onNew(w.a, w.b) && !roomsOnEdge(next, w.a, w.b).some(r => r.id === room.id))
-    w.heightRooms = w.heightRooms.map(r => r === room.id ? id : r);
-  for (const o of next.openings) {
-    const w = next.walls.find(w => w.id === o.wall)!;
-    if (o.connects?.includes(room.id) && onNew(w.a, w.b)) o.connects = o.connects.map(r => r === room.id ? id : r);
+/**
+ * A wall between any two points. It gets a corner wherever it meets or crosses a wall or outline, leaves
+ * stretches that already have a wall alone, and divides every room it closes part of off.
+ */
+export function drawWall(draft: Measurements, from: XZ, to: XZ): Measurements {
+  if (same(from, to)) throw new Error('A wall needs two different points');
+  const next = structuredClone(draft), vertices = verticesOf(next), point = (id: string) => vertices[id] as XZ;
+  const lines = [...next.walls.map((w): [string, string] => [w.a, w.b]), ...outlines(next).flatMap(edgesOf)];
+  const crossed = lines.map(([a, b]) => crossing(from, to, point(a), point(b))).filter(p => p !== null);
+  const [a, b] = [cornerAt(next, from), cornerAt(next, to)];
+  for (const p of crossed) cornerAt(next, p);
+  const stops = stopsOn(next, { a, b });
+  for (const id of stops) joinAt(next, id);
+  const walled = next.walls.map(w => stopsOn(next, w));
+  const bare = pairs(stops).filter(([p, q]) => !walled.some(on => on.includes(p) && on.includes(q)));
+  if (!bare.length) throw new Error('There is already a wall there');
+  for (const [p, q] of bare) {
+    const rooms = roomsBeside(next, { a: p, b: q }), heights = next.rooms.filter(r => rooms.includes(r.id)).map(r => r.ceiling.height);
+    next.walls.push({ id: freeId(next.walls, 'wall'), a: p, b: q, thickness: next.defaults.interiorWall, height: heights.length ? Math.max(...heights) : next.defaults.ceilingHeight,
+      ...(rooms.length && { heightRooms: rooms }), status: 'edited' } as Measurements['walls'][number]);
+    divideRoom(next, p, q);
   }
-  const split = createApartmentModel(next);
+  return next;
+}
+
+/**
+ * After a move: where a loose wall end has landed on an outline, its wall may now close off part of a room.
+ * Corners that were on an outline already change nothing, so rooms keep their authored shape.
+ */
+export function closeRooms(before: Measurements, moved: Measurements, ids: string[]): Measurements {
+  const next = structuredClone(moved), vertices = verticesOf(next), wasLoose = ids.filter(id => !outlines(before).flat().includes(id));
+  for (const id of wasLoose) {
+    joinAt(next, id);
+    const at = Object.keys(vertices).filter(other => same(vertices[other], vertices[id])).find(other => outlines(next).flat().includes(other));
+    if (!at) continue;
+    for (const w of next.walls) { if (w.a === id) w.a = at; if (w.b === id) w.b = at; }
+    for (const w of [...next.walls]) for (const [p, q] of pairs(stopsOn(next, w))) if (p === at || q === at) divideRoom(next, p, q);
+  }
+  return next;
+}
+
+/** If wall edge a-b completes a chain of walls across a room, divide the room along it. The larger part keeps the room's identity. */
+function divideRoom(next: Measurements, a: string, b: string) {
+  const model = createApartmentModel(next), middle = ([p, q]: [string, string]): XZ => [(model.point(p)[0] + model.point(q)[0]) / 2, (model.point(p)[1] + model.point(q)[1]) / 2];
+  const within = (r: Room, q: XZ) => polygonContains(model.polygon(r.polygon), q) && edgesOf(r.polygon).every(([c, d]) => segmentDistance(q, model.point(c), model.point(d)) > EPS);
+  const room = next.rooms.find(r => within(r, middle([a, b])));
+  if (!room) return;
+  const inner = next.walls.flatMap(w => pairs(stopsOn(next, w))).filter(e => !(e.includes(a) && e.includes(b)) && within(room, middle(e)));
+  /** The shortest chain of walls from a corner to the room's outline, avoiding some corners. */
+  const reach = (start: string, avoid: string[]): string[] | null => {
+    const queue = [[start]], seen = new Set([start, ...avoid]);
+    for (let path = queue.shift(); path; path = queue.shift()) {
+      const last = path[path.length - 1];
+      if (room.polygon.includes(last)) return path;
+      for (const e of inner) if (e.includes(last)) {
+        const on = e[0] === last ? e[1] : e[0];
+        if (!seen.has(on)) { seen.add(on); queue.push([...path, on]); }
+      }
+    }
+    return null;
+  };
+  // shortcut: walls that enclose floor without joining two points of the outline don't divide it, as an outline can't have a hole.
+  const left = reach(a, [b]), right = left && reach(b, left);
+  if (!left || !right) return;
+  const chain = [...left].reverse().concat(right), [i, j] = [room.polygon.indexOf(chain[0]), room.polygon.indexOf(chain[chain.length - 1])], bends = chain.slice(1, -1);
+  const parts = [[...arc(room.polygon, i, j), ...[...bends].reverse()], [...arc(room.polygon, j, i), ...bends]]
+    .sort((p, q) => polygonArea(model.polygon(q)) - polygonArea(model.polygon(p)));
+
+  const id = freeId(next.rooms, room.id), name = `${room.name} (${Number(id.split('-').pop()) + 1})`;
+  room.polygon = parts[0];
+  room.label = centroid(model.polygon(parts[0]));
+  next.rooms.push({ ...structuredClone(room), id, name, polygon: parts[1], label: centroid(model.polygon(parts[1])), status: 'edited' });
+  // Walls, doors, soffits and fixtures on the new room's side refer to it.
+  const holding = (q: XZ) => polygonContains(model.polygon(parts[1]), q) ? id : room.id;
+  for (const w of next.walls) if (w.heightRooms?.includes(room.id))
+    w.heightRooms = [...w.heightRooms.filter(r => r !== room.id), ...roomsBeside(next, w).filter(r => r === room.id || r === id)];
+  for (const o of next.openings) if (o.connects?.includes(room.id)) {
+    const sides = sidesOf(next, o), ours = sides.filter(r => r === room.id || r === id);
+    o.connects = o.connects.every(r => r === room.id) ? sides : o.connects.map(r => r === room.id ? ours[0] ?? r : r);
+  }
   for (const s of next.soffits) if (s.room === room.id) {
     const { min, max } = model.soffitBox(s);
-    if (polygonContains(split.polygon(other), [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2])) s.room = id;
+    s.room = holding([(min[0] + max[0]) / 2, (min[2] + max[2]) / 2]);
   }
-  const height = room.ceiling.height;
-  next.walls.push({ id: freeId(next.walls, 'wall'), a, b, thickness: .1, height, heightRooms: [room.id, id], status: 'edited' } as Measurements['walls'][number]);
-  return next;
+  for (const f of next.fixtures) if (f.room === room.id) f.room = holding([f.position[0], f.position[2]]);
+}
+
+/** What lies on each side of an opening: rooms, or outside. */
+function sidesOf(draft: Measurements, o: Pick<Opening, 'wall' | 'offset' | 'width'>): string[] {
+  const model = createApartmentModel(draft), axis = model.wallAxis(draft.walls.find(w => w.id === o.wall)!);
+  const [x, z] = axis.at(o.offset + o.width / 2), [nx, nz] = [-Math.sin(axis.angle), Math.cos(axis.angle)];
+  return [.2, -.2].map(k => draft.rooms.find(r => polygonContains(model.polygon(r.polygon), [x + nx * k, z + nz * k]))?.id ?? 'outside');
 }
 
 /** The outline around two rooms that share edges, or null when together they would enclose a hole. */
@@ -102,25 +179,23 @@ export function deleteWall(draft: Measurements, wallId: string): Measurements {
   return next;
 }
 
-/** A door or window centred at `at` on a wall, with default size, clamped to the wall. */
+/** A door or window as near `at` as the wall has room for, narrower where only a small gap is left. */
 export function addOpening(draft: Measurements, wallId: string, type: OpeningType, at: XZ): Measurements {
   const wall = draft.walls.find(w => w.id === wallId);
   if (!wall) throw new Error(`No wall ${wallId}`);
   const model = createApartmentModel(draft), axis = model.wallAxis(wall), size = DEFAULTS[type];
-  const width = Math.min(size.width, Number(axis.length.toFixed(2)));
   const along = (at[0] - axis.a[0]) * Math.cos(axis.angle) + (at[1] - axis.a[1]) * Math.sin(axis.angle);
-  const offset = Number(Math.max(0, Math.min(along - width / 2, axis.length - width)).toFixed(2));
-  const clash = draft.openings.find(o => o.wall === wallId && o.offset < offset + width && offset < o.offset + o.width);
-  if (clash) throw new Error(`The new ${type} would overlap ${clash.id}`);
-  const next = structuredClone(draft);
-  const opening: Record<string, unknown> = { id: freeId(next.openings, type), wall: wallId, ...size, offset, width, type, status: 'edited' };
-  if (type === 'door') {
-    // A door joins whatever lies on each side of the wall: rooms, or outside.
-    const [cx, cz] = axis.at(offset + width / 2), [nx, nz] = [-Math.sin(axis.angle), Math.cos(axis.angle)];
-    const side = (k: number) => next.rooms.find(r => polygonContains(model.polygon(r.polygon), [cx + nx * k, cz + nz * k]))?.id ?? 'outside';
-    opening.connects = [side(.2), side(-.2)];
-  }
-  next.openings.push(opening as Measurements['openings'][number]);
+  const spots = model.wallRuns(wall).filter(run => run.end - run.start >= NARROWEST).map(run => {
+    const width = Math.min(size.width, Math.floor((run.end - run.start) * 100 + 1e-6) / 100);
+    const offset = Math.max(run.start, Math.min(along - width / 2, run.end - width));
+    return { width, offset, far: Math.abs(offset + width / 2 - along) + (size.width - width) };
+  }).sort((a, b) => a.far - b.far);
+  if (!spots[0]) throw new Error(`This wall has no room for a ${type}`);
+  const { width, offset } = spots[0], next = structuredClone(draft);
+  // A window in a low wall, such as a parapet, sits lower rather than rising above it.
+  const sill = Math.max(0, Math.min(size.sill, wall.height - size.height));
+  const opening = { id: freeId(next.openings, type), wall: wallId, offset: Number(offset.toFixed(6)), width, height: size.height, sill: Number(sill.toFixed(2)), type, status: 'edited' };
+  next.openings.push((type === 'door' ? { ...opening, connects: sidesOf(next, opening) } : opening) as Opening);
   return next;
 }
 

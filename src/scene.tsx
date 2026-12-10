@@ -116,7 +116,7 @@ function WallMesh({ wall, top: cut, fills, selected, finish, onClick }: { wall: 
     {apartment.openingsOf(wall).map(o => <group key={o.id}>
       {block('below', o.offset, o.offset + o.width, 0, Math.min(top, o.sill))}
       {block('above', o.offset, o.offset + o.width, o.sill + o.height, top)}
-      {fills && <OpeningFill opening={o} framed={o.type === 'window' || wall.id === 'balcony-glazing'} />}
+      {fills && <OpeningFill opening={o} framed={o.type === 'window' || wall.id.startsWith('balcony-glazing')} />}
     </group>)}
   </group>;
 }
