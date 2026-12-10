@@ -8,8 +8,10 @@ import type { Palette } from './twin-contract.ts';
 // whether a Design fits the Space is the checker's job (#57).
 export type FurnitureItem = { id: string; name: string; size: [number, number, number]; tags: string[]; uses: string[]; deployedDepth?: number; mount?: number };
 /** `flat`: the use also counts across these rooms, which together need `flat.count` (ADR 0006 amendment, #73). */
-export type Requirement = { use: string; count: number; flat?: { count: number; rooms: string[] }; rule?: string };
-export type Program = Record<string, { required: Requirement[]; optional: Requirement[]; rule?: string }>;
+export type Requirement = { use: string; count: number; flat?: { count: number; rooms: string[] }; compact?: { rooms: string[]; size: [number, number] }; rule?: string };
+/** A fixture face that must stay clear `depth` metres out, e.g. the doors of a built-in wardrobe. `side` is the face's outward x/z direction. */
+export type KeepClear = { fixture: string; side: [number, number]; depth: number; rule?: string };
+export type Program = Record<string, { required: Requirement[]; optional: Requirement[]; keepClear?: KeepClear[]; rule?: string }>;
 export type DesignStatus = 'proposed' | 'kept' | 'rejected' | 'chosen';
 export type Placement = { id: string; item: string; room: string; position: [number, number]; rotation: number; focal?: boolean };
 export type Design = {
@@ -44,6 +46,7 @@ export function createProgram(program: Program, catalogue: Catalogue, space: Mea
   const uses = new Set(catalogue.items.flatMap(i => i.uses));
   for (const [room, spec] of Object.entries(program)) {
     if (!space.rooms.some(r => r.id === room)) throw new Error(`Program: unknown room ${room}`);
+    for (const k of spec.keepClear ?? []) if (!space.fixtures.some(f => f.id === k.fixture)) throw new Error(`Program ${room}: unknown fixture ${k.fixture} to keep clear`);
     for (const r of [...spec.required, ...spec.optional]) {
       if (!uses.has(r.use)) throw new Error(`Program ${room}: no furniture provides ${r.use}`);
       if (!(Number.isInteger(r.count) && r.count > 0)) throw new Error(`Program ${room}: ${r.use} count must be a positive integer`);
@@ -85,4 +88,4 @@ export function parseDesign(raw: unknown, catalogue: Catalogue, moodIds = moods.
 }
 
 export const catalogue = createCatalogue(catalogueRaw.items as unknown as FurnitureItem[]); // JSON tuples widen; createCatalogue checks.
-export const program = createProgram(programRaw.rooms as Program, catalogue);
+export const program = createProgram(programRaw.rooms as unknown as Program, catalogue);

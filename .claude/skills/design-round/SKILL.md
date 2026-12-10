@@ -14,7 +14,8 @@ Run `npm run designs -- context`.
 It prints the program, catalogue, rooms, walls, openings, fixtures, devices and every past Design with its notes.
 Rejected Designs' notes say what the owner disliked: never repeat it.
 
-The program is a hard rule. In particular, the flat needs 2 workstations, at least 1 in the living room; the second may go in the bedroom.
+The program is a hard rule. In particular, the flat needs 2 workstations, at least 1 in the living room; the second may go in the bedroom as a compact desk (`desk-80`).
+The bedroom is tight: only the bed with its head on the west wall leaves room for a desk, which goes in the south-east corner. A second wardrobe is optional, and the built-in wardrobe's doors must stay clear.
 
 ## 2. Choose 3 minimal strategies
 

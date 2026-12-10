@@ -202,7 +202,9 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   }
   for (const { p, f } of placed) {
     if (f.item.uses.includes('workstation')) {
-      if (f.w < 1 || f.d < .5) reject('program', p.id, `${p.id} is smaller than a 1.0 × 0.5 m workstation`);
+      const desk = Object.values(program).flatMap(s => s.required).find(r => r.use === 'workstation');
+      const [mw, md] = desk?.compact?.rooms.includes(p.room) ? desk.compact.size : [1, .5];
+      if (f.w < mw - 1e-9 || f.d < md - 1e-9) reject('program', p.id, `${p.id} is smaller than a ${mw.toFixed(1)} × ${md.toFixed(2)} m workstation`);
       const zone = [.15, .4, .65].flatMap(v => [-.4, 0, .4].map(u => f.at(u * f.w, f.d / 2 + v * CHAIR_ZONE / .75)));
       const intruder = placed.find(x => x.p !== p && !x.f.item.uses.includes('desk-seat') && zone.some(q => x.f.contains(q)));
       if (intruder || zone.some(q => blocked[cellAt(q)] === 1)) reject('program', p.id, `${p.id} lacks a ${CHAIR_ZONE} m chair zone${intruder ? ` (${intruder.p.id})` : ''}`);
@@ -221,6 +223,13 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
       const to: XZ = [tv.position[0] - p.position[0], tv.position[2] - p.position[1]], len = Math.hypot(...to);
       if ((f.front[0] * to[0] + f.front[1] * to[1]) / len < Math.cos(Math.PI / 4)) reject('program', p.id, `${p.id} does not face ${tv.id}`);
     }
+  }
+  // Fixture fronts that must stay clear, such as the doors of a built-in wardrobe.
+  for (const [roomId, spec] of Object.entries(program)) for (const k of spec.keepClear ?? []) {
+    const fx = space.fixtures.find(f => f.id === k.fixture)!, [x, , z] = fx.position, [sx, , sz] = fx.size, [dx, dz] = k.side;
+    const face: XZ = [x + dx * sx / 2, z + dz * sz / 2], half = dx ? sz / 2 : sx / 2;
+    const samples = [.1, k.depth / 2, k.depth - .05].flatMap(out => [-.8, 0, .8].map(t => [face[0] + dx * out + (dx ? 0 : t * half), face[1] + dz * out + (dz ? 0 : t * half)] as XZ));
+    for (const { p, f } of placed) if (!f.mount && samples.some(q => f.contains(q))) reject('opening', p.id, `${p.id} blocks the front of ${k.fixture} in ${roomId}`);
   }
   const desks = placed.filter(x => x.f.item.uses.includes('workstation'));
   for (let i = 0; i < desks.length; i++) for (let j = i + 1; j < desks.length; j++) {
