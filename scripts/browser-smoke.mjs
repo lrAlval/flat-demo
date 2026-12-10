@@ -245,6 +245,26 @@ export async function runSmoke({ url, out, headed, createClient }) {
           assert(await client.evaluate("!!document.querySelector('.twin-overlay')"));
           await client.view('3d');
         });
+        if (name === 'desktop') await check('the plan editor zooms at the pointer and focuses a room in both views', async () => {
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
+          await client.wait("!!document.querySelector('.plan-view')");
+          const box = () => client.evaluate("document.querySelector('.plan-view').getAttribute('viewBox').split(' ').map(Number)");
+          const basin = () => client.evaluate("(() => { const r = document.querySelector('.plan-view [data-id=T].handle').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, size: r.width }; })()");
+          const before = await basin(), [, , width] = await box();
+          await client.browser('mouse', 'move', String(before.x), String(before.y));
+          await client.browser('mouse', 'wheel', '-400');
+          await client.wait(`Number(document.querySelector('.plan-view').getAttribute('viewBox').split(' ')[2]) < ${width - 1}`);
+          const after = await basin();
+          assert(Math.hypot(after.x - before.x, after.y - before.y) < 2, 'the point under the pointer stays put');
+          assert(Math.abs(after.size - before.size) < 1, 'handles keep their screen size');
+          await client.browser('select', '[aria-label="Focus a room"]', 'kitchen');
+          await client.wait('Math.abs(window.apartment.getState().camera.target[0] - 6.445) < .05');
+          await capture('edit-kitchen');
+          await client.browser('press', '0');
+          await client.wait(`Math.abs(Number(document.querySelector('.plan-view').getAttribute('viewBox').split(' ')[2]) - ${width}) < .01`);
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
+          await client.wait("window.apartment.getState().twin.mode === 'live'");
+        });
         await check('mood bar applies each mood with its devices and camera', async () => {
           for (const mood of ['Reading', 'Work', 'Evening', 'Movie']) {
             await client.browser('find', 'role', 'button', 'click', '--name', mood);

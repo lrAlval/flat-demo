@@ -15,6 +15,7 @@ import { moods } from './moods';
 import { EditPanel } from './edit-panel';
 import { editRefusal, editField, initialEditor, isDirty, reduceEditor } from './editor-state';
 import { saveDesign, saveSpace } from './save-client';
+import { frameAround } from './plan-frame';
 import { PlanView, type Tool, type ToolTarget } from './plan-view';
 import { addOpening, addWall, deleteOpening, deleteWall } from './structure-ops';
 import { validateMeasurements } from './validate-measurements';
@@ -26,7 +27,7 @@ import { RoomOverlays, ProjectRoomOverlays } from './room-overlays';
 import { ApartmentScene } from './scene';
 import { Sidebar } from './sidebar';
 import { DEFAULT_PALETTE, initialTwin, reduceTwin } from './twin-contract';
-import { viewMachine, viewOf, visibility, type Layers } from './view-mode';
+import { closeUpPose, OVERVIEW_POSE, viewMachine, viewOf, visibility, type Layers, type Pose } from './view-mode';
 import { newWalkInput, WalkPanel } from './walkthrough';
 
 const TOOLS: [Tool, string, string][] = [['select', 'V', 'Select'], ['wall', 'W', 'Wall'], ['door', 'D', 'Door'], ['window', 'N', 'Window']];
@@ -43,6 +44,7 @@ function App() {
   const [editor, sendEditor] = useReducer(reduceEditor, apartment.measurements, initialEditor);
   const [preview, setPreview] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [editFocus, setEditFocus] = useState<Pose | null>(null);
   const [tool, setTool] = useState<Tool>('select');
   const [chain, setChain] = useState<string | null>(null);
   const validation = useMemo(() => validateMeasurements(editor.draft), [editor.draft]);
@@ -82,6 +84,12 @@ function App() {
     return own && event.type === 'APPLY_MOOD' ? { ...event, palette: own.palette, ambient: own.ambient } : event;
   };
   const select = (selection: typeof editor.selection) => sendEditor({ type: 'SELECT', selection });
+  /** The 3D preview follows the room the plan is zoomed to. */
+  const focusRoom = (id: string | null) => {
+    if (!id) return setEditFocus({ ...OVERVIEW_POSE });
+    const points = model.polygon(model.room(id).polygon), { x, z, width, depth } = frameAround(points, 0);
+    setEditFocus(closeUpPose([x + width / 2, z + depth / 2], Math.max(width, depth)));
+  };
   const save = async () => {
     if (saving || validation.errors.length || !dirty) return;
     setSaving(true);
@@ -159,7 +167,7 @@ function App() {
           <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
       <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onTool={useTool}
         onDraft={(draft, notice) => sendEditor({ type: 'SET_DRAFT', draft, notice })}
-        onCommit={(draft, from) => sendEditor({ type: 'COMMIT', draft, from })} />
+        onCommit={(draft, from) => sendEditor({ type: 'COMMIT', draft, from })} onFocusRoom={focusRoom} />
       {editor.notice && <div className="plan-notice" role="alert">{editor.notice}</div>}
     </section>}
     {compared && <ComparePane design={compared} model={model} />}
@@ -167,7 +175,7 @@ function App() {
       <div className="view-heading"><span>DPTO 309–2009 · 2209 · 2309 · 2509</span><b>{HEADINGS[view]}</b>{dirty && <b className="unsaved">Unsaved changes</b>}</div>
       <Canvas dpr={[1, 2]} onPointerMissed={() => twin.selected && sendTwin({ type: 'SELECT_DEVICE', id: null })}>
         <MoodLighting ambient={live ? twin.ambient : 1} palette={live ? twin.palette : DEFAULT_PALETTE} grid={visible.grid} />
-        <CameraRig view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={twin.focus} />
+        <CameraRig view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={live ? twin.focus : editFocus} />
         <ProjectRoomOverlays container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
         <ApartmentScene model={model} visible={visible} finish={live && shown ? shown.palette : null} selected={live ? null : editor.selection} onPick={live ? undefined : select} />
