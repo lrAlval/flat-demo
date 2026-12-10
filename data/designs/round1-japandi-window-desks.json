@@ -3,7 +3,7 @@
   "name": "Japandi: twin desks by the glazing",
   "status": "proposed",
   "style": "japandi",
-  "notes": "Round 1, strategy A. Both desks side by side along the west glazing, so the work zone has daylight and the living core stays open. The sofa faces the TV wall, which is the focal point. A drop-leaf table with two folding chairs on the east wall is the dining zone. The bed head is on the south wall so the bed faces the window. Small-space moves: fold-away dining, low furniture, warm cream walls with oak floor, charcoal-green accent, negative space (Ma).",
+  "notes": "Round 1, strategy A. Both desks side by side along the west glazing, so the work zone has daylight and the living core stays open. The sofa faces the TV wall, which is the focal point. A drop-leaf table with two folding chairs on the east wall is the dining zone. The bed head is on the south wall so the bed faces the window. Small-space moves: fold-away dining, low furniture, warm cream walls with oak floor, charcoal-green accent, negative space (Ma). A mirror cabinet hangs beside the basin and a wall rail runs under the sink cabinet.",
   "palette": {
     "dominant": "#ece6dc",
     "secondary": "#8a7a66",
@@ -164,6 +164,26 @@
       ],
       "rotation": 270,
       "focal": true
+    },
+    {
+      "id": "mirror",
+      "item": "mirror-cabinet",
+      "room": "bathroom",
+      "position": [
+        5.12,
+        4.2
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "kitchen-rail",
+      "item": "kitchen-wall-rail",
+      "room": "kitchen",
+      "position": [
+        5.38,
+        3.5
+      ],
+      "rotation": 270
     }
   ]
 }
