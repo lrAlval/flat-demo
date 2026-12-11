@@ -294,6 +294,7 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.browser('mouse', 'up', 'left');
           await client.wait("!!document.querySelector('.plan-view [data-id=living-1]')");
           assert.match(await client.evaluate("document.querySelector('.status-strip').textContent"), /^0 errors/);
+          assert.match(await notice(), /Moved .* out of the way/);
           await capture('wall-landed');
           await client.browser('press', 'Escape');
           await client.browser('press', 'Control+z');
