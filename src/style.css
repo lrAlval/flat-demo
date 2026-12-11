@@ -72,7 +72,7 @@ main.editing .plan-pane{flex:2;display:flex;flex-direction:column;min-width:0;ba
 main.editing .viewport{flex:1;border-left:1px solid var(--line)}
 main.editing .viewport.collapsed{display:none}
 .plan-toolbar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:11px;letter-spacing:.08em;border-bottom:1px solid var(--line)}
-.plan-toolbar button{flex:0;white-space:nowrap;padding:6px 10px}
+.plan-toolbar>b{white-space:nowrap}.plan-toolbar button{flex:0;white-space:nowrap;padding:6px 8px}
 .plan-canvas{position:relative;flex:1;min-height:0}.plan-view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none}.plan-view.panning,.plan-view.panning *{cursor:grabbing}
 .plan-zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 .plan-zoom button{flex:none;min-width:30px;padding:7px 9px;color:var(--accent)}.plan-zoom button:disabled{opacity:.4;cursor:default}.plan-zoom button:hover:enabled{background:var(--hover)}
@@ -119,7 +119,7 @@ main.editing .viewport.collapsed{display:none}
 .status-strip button:first-of-type{margin-left:auto}
 .status-strip .save{background:var(--accent);color:var(--on-accent);padding:5px 14px}
 .status-strip button:disabled{opacity:.4;cursor:default}
-.plan-toolbar .tools{display:flex;gap:4px;margin-right:auto;margin-left:16px}
+.plan-toolbar .tools{display:flex;gap:4px;margin-right:auto;margin-left:8px}
 .plan-toolbar kbd{font-size:9px;opacity:.6;margin-left:3px}
 .plan-view .stretch{cursor:move}.plan-view .stretch line{stroke:var(--select);stroke-opacity:.55}.plan-view .stretch path{fill:none;stroke:var(--select)}
 .inspector-field select{grid-column:2/-1;min-width:0;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--raised);font:inherit}.inspector .apply{margin-top:8px;padding:8px 14px;background:var(--accent);color:var(--on-accent)}
@@ -173,3 +173,7 @@ main.editing .viewport.collapsed{display:none}
 .catalogue-list p{font-size:12px;color:var(--muted)}
 .catalogue-drag{position:fixed;z-index:20;width:110px;margin:-55px 0 0 -55px;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(20,40,34,.3))}.catalogue-drag canvas{width:100%}
 @media(max-width:760px){.catalogue-panel{position:fixed;z-index:9;inset:auto 0 0;width:auto;height:60dvh;border-top:1px solid var(--line);box-shadow:0 -14px 40px rgba(38,60,54,.22)}}
+
+.plan-view .zones{pointer-events:none}.plan-view .walkway{fill:var(--muted);fill-opacity:.16}
+.plan-view .zone{fill:#7d8a86;fill-opacity:.24}.plan-view .zone.work{fill:#4d7fb3}.plan-view .zone.lounge{fill:#b8693f}.plan-view .zone.dining{fill:#a58a1f}.plan-view .zone.sleep{fill:#7a63a6}.plan-view .zone.entry{fill:#4c8d63}
+.plan-view .zone-names text{fill:var(--ink);font-weight:600;text-anchor:middle;paint-order:stroke;stroke:var(--sheet)}

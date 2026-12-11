@@ -43,5 +43,8 @@
 **Proposed addition**: a fitted catalogue item, such as a mirror or a cabinet, that the flat does not have today (`proposed`). Edit marks it apart from the existing fixtures.
 **Fixture front**: the side a fixture is used from. It is worked out from the walls around it (`fixtureFront`), not measured.
 **Front walls**: the walls between the orbiting camera and the rooms (`src/cutaway.ts`). The 3D view lowers them to a stub.
+**Standing run**: a stretch of wall furniture can stand against, with its length and free height (`src/room-shape.ts`). Unlike a wall run it belongs to one room, and fixtures, doors, low windows and soffits shorten it.
+**Walkway**: floor kept free: the 0.75 m way from the entrance to every room, door swings, and 0.60 m in front of fixtures.
+**Zone**: part of a room's floor for one activity (entry, work, lounge, dining, sleep), worked out from the walls, openings, TV and room program. Never drawn by hand.
 **Surface**: something small things can stand on (`src/stacking.ts`): a catalogue item marked `surface`, or a low counter, cabinet or washer. Items marked `stacks` rest on the surface under their middle (`on`), take their height from its top and go where it goes.
 **Custom piece**: a placement with its own `size` instead of its catalogue item's.

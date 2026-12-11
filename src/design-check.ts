@@ -271,7 +271,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
 }
 
 /** Cells from each cell to the nearest obstacle (city-block, two passes). */
-function distanceToObstacle(nx: number, nz: number, obstacle: (i: number) => boolean) {
+export function distanceToObstacle(nx: number, nz: number, obstacle: (i: number) => boolean) {
   const d = new Float32Array(nx * nz);
   for (let i = 0; i < d.length; i++) d[i] = obstacle(i) ? 0 : 1e9;
   for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const i = z * nx + x; if (x) d[i] = Math.min(d[i], d[i - 1] + 1); if (z) d[i] = Math.min(d[i], d[i - nx] + 1); }
@@ -308,7 +308,7 @@ function score(design: Design, pieces: Placement[], space: Measurements, catalog
 }
 
 // Each use belongs to one zone; a piece takes the zone of its first zoned use. Storage alone has no zone.
-const ZONES: Record<string, string> = {
+export const ZONES: Record<string, string> = {
   workstation: 'work', 'desk-seat': 'work', 'seating-2': 'lounge', 'coffee-table': 'lounge', 'tv-stand': 'lounge', 'guest-sleep': 'lounge',
   'dining-2': 'dining', 'dining-4': 'dining', 'dining-seat': 'dining', 'bed-double': 'sleep', bedside: 'sleep', wardrobe: 'sleep',
 };

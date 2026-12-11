@@ -28,6 +28,7 @@ import { snapPoint } from './plan-snap';
 import { isTyping } from './use-plan-frame';
 import { PlanView, type PlanHandle, type Tool, type ToolTarget } from './plan-view';
 import { addOpening, closeRooms, drawWall, pushWall, splitWallAt, stretchBetween, type Stretch } from './structure-ops';
+import { readRooms } from './room-shape';
 import { settleOn } from './stacking';
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
@@ -64,7 +65,7 @@ function App() {
   const [editor, sendEditor] = useReducer(reduceEditor, apartment.measurements,
     data => initialEditor(data, chosenDesign, import.meta.env.DEV ? keptDraft(localStorage, data, chosenDesign) : null));
   const now = useMemo<Snapshot>(() => ({ draft: editor.draft, layout: editor.layout }), [editor.draft, editor.layout]);
-  const [preview, setPreview] = useState(true);
+  const [preview, setPreview] = useState(true), [zoned, setZoned] = useState(false);
   const [saving, setSaving] = useState(false);
   const plan = useRef<PlanHandle>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
@@ -159,6 +160,8 @@ function App() {
   const buildOn = (wall: string, change: () => Measurements) => build(() => { requireUnlocked(now, { kind: 'wall', id: wall }); return change(); });
   const fixed = structureLocked(editor.draft), locked = editor.selection !== null && isLocked(now, editor.selection);
   const raisable = !live && !locked && editor.selection?.kind === 'piece' ? editor.layout?.placements.find(p => p.id === editor.selection!.id) : undefined;
+  /** Follows the walls as they move; a drag stays smooth because the zones may lag behind it. */
+  const zonedDraft = useDeferredValue(editor.draft), shape = useMemo(() => zoned && !live ? readRooms(zonedDraft) : null, [zoned, live, zonedDraft]);
   const swapping = editor.layout?.placements.find(p => p.id === furnishing?.piece);
   const toggleLock = (sel = editor.selection) => { if (sel) apply(() => lockItem(now, sel, !isLocked(now, sel))); };
   const edit = (key: string, value: number) => apply(() => editItem(now, editor.selection!, key, value));
@@ -298,8 +301,8 @@ function App() {
     {!live && <section className="plan-pane" aria-label="Plan editor">
       <div className="plan-toolbar"><b>PLAN / EDIT</b>
         <div className="tools" role="group" aria-label="Tools">{TOOLS.map(([t, key, label]) =>
-          <button key={t} aria-pressed={t === 'furniture' ? furnishing !== null : tool === t} onClick={() => t === 'furniture' && furnishing ? closeFurnishing() : pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button className="lock" aria-pressed={fixed} title="Walls, doors, windows, rooms, soffits and fixtures" onClick={() => { pickTool('select'); build(() => lockStructure(editor.draft, !fixed)); }}>{fixed ? 'Structure locked' : 'Lock structure'}</button><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
-      <PlanView ref={plan} stretch={stretch} onStretch={setStretch} onMenu={openMenu} onLocked={item => notify(lockedMessage(item))} draft={editor.draft} layout={editor.layout} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
+          <button key={t} aria-pressed={t === 'furniture' ? furnishing !== null : tool === t} onClick={() => t === 'furniture' && furnishing ? closeFurnishing() : pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button className="lock" aria-pressed={fixed} title="Walls, doors, windows, rooms, soffits and fixtures" onClick={() => { pickTool('select'); build(() => lockStructure(editor.draft, !fixed)); }}>{fixed ? 'Structure locked' : 'Lock structure'}</button><button aria-pressed={zoned} title="What each part of the floor is for, and the walkways to keep free" onClick={() => setZoned(z => !z)}>Zones</button><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
+      <PlanView ref={plan} shape={shape} stretch={stretch} onStretch={setStretch} onMenu={openMenu} onLocked={item => notify(lockedMessage(item))} draft={editor.draft} layout={editor.layout} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
         onDraft={next => sendEditor({ type: 'SET_DRAFT', ...next })} onCommit={(from, moved) => land(moved.length ? { ...now, draft: closeRooms(from.draft, now.draft, moved) } : now, from)} onFocusRoom={focusRoom} />
       {editor.notice && <div className="plan-notice" role="alert"><span>{editor.notice.text}</span>
         {editor.notice.undoable && <button onClick={() => sendEditor({ type: 'UNDO' })}>Undo</button>}
