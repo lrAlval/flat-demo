@@ -13,14 +13,15 @@ import { catalogue, heightOf, pieceSize, type Design, type DesignStatus } from '
 import { ComparePane, DesignScene } from './design-scene';
 import { moods } from './moods';
 import { ContextMenu } from './context-menu';
-import { furnitureMenu, menuFor, type EditAction, type MenuTarget } from './edit-menu';
+import { CataloguePanel } from './catalogue-panel';
+import { menuFor, type EditAction, type MenuTarget } from './edit-menu';
 import { EditPanel } from './edit-panel';
 import { keepDraft, keptDraft } from './draft-store';
 import { deleteItem, duplicateItem, editItem, isMovable, movedCorners, moveItem, rotateItem } from './editor-ops';
 import { initialEditor, isDirty, MAX_SNAP, reduceEditor, type Snapshot } from './editor-state';
 import { landEdit } from './land-edit';
 import { isLocked, lockedMessage, lockItem, lockStructure, requireUnlocked, structureLocked } from './locks';
-import { addPiece, changePiece, layoutProblems } from './layout-ops';
+import { addPiece, changePiece, layoutProblems, roomAt } from './layout-ops';
 import { saveDesign, saveSpace } from './save-client';
 import { centreOf, frameAround } from './plan-frame';
 import { snapPoint } from './plan-snap';
@@ -68,7 +69,7 @@ function App() {
   const plan = useRef<PlanHandle>(null);
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   /** The furniture list, open at a point: to add a piece there, or to swap `piece` for another. */
-  const [furnishing, setFurnishing] = useState<{ x: number; y: number; at: XZ; piece?: string } | null>(null);
+  const [furnishing, setFurnishing] = useState<{ at?: XZ; piece?: string } | null>(null);
   const [editFocus, setEditFocus] = useState<Pose>(() => poseOver(Object.values(editor.draft.vertices)));
   const [tool, setTool] = useState<Tool>('select');
   const [chain, setChain] = useState<XZ | null>(null);
@@ -158,10 +159,16 @@ function App() {
   const buildOn = (wall: string, change: () => Measurements) => build(() => { requireUnlocked(now, { kind: 'wall', id: wall }); return change(); });
   const fixed = structureLocked(editor.draft), locked = editor.selection !== null && isLocked(now, editor.selection);
   const raisable = !live && !locked && editor.selection?.kind === 'piece' ? editor.layout?.placements.find(p => p.id === editor.selection!.id) : undefined;
+  const swapping = editor.layout?.placements.find(p => p.id === furnishing?.piece);
   const toggleLock = (sel = editor.selection) => { if (sel) apply(() => lockItem(now, sel, !isLocked(now, sel))); };
   const edit = (key: string, value: number) => apply(() => editItem(now, editor.selection!, key, value));
   const layoutOf = () => now.layout ?? (() => { throw new Error('Choose a Design first, then change its furniture'); })();
-  const furnish = (item: string, { at, piece }: { at: XZ; piece?: string }) => {
+  /** Where a piece goes when no point was given: the middle of the plan's view, or of a room when that is not in one. */
+  const anyFloor = (): XZ => {
+    const at = plan.current!.middle(), chosen = editor.selection?.kind === 'room' ? model.room(editor.selection.id) : null;
+    return chosen || !roomAt(editor.draft, at) ? (chosen ?? editor.draft.rooms[0]).label as XZ : at;
+  };
+  const furnish = (item: string, { at = anyFloor(), piece }: { at?: XZ; piece?: string }) => {
     let id = piece;
     const done = apply(() => {
       if (piece) requireUnlocked(now, { kind: 'piece', id: piece });
@@ -170,7 +177,7 @@ function App() {
       id = added.id;
       return { ...now, layout: added.layout };
     });
-    if (done) { select({ kind: 'piece', id: id! }); pickTool('select'); }
+    if (done) { select({ kind: 'piece', id: id! }); pickTool('select'); setFurnishing(piece ? null : {}); }
   };
   const rotate = (sel = editor.selection) => { if (sel) apply(() => rotateItem(now, sel)); };
   const duplicate = (sel = editor.selection) => {
@@ -206,13 +213,14 @@ function App() {
   const pickTool = (next: Tool) => {
     if (next === 'wall' && fixed) return notify('The structure is locked. Unlock it to draw walls');
     setTool(next); setChain(null); setStretch(null);
+    if (next === 'furniture') setFurnishing({});
   };
   // The Wall tool chains: each wall starts where the last one ended, until one meets a wall or corner, or Esc.
   const useTool = (target: ToolTarget) => {
     if ('from' in target) {
       if (fixed) return pickTool('wall'); // Undo can lock the structure again while the tool is on
       if (build(() => drawWall(editor.draft, target.from, target.to))) setChain(target.done ? null : target.to);
-    } else if ('floor' in target) setFurnishing({ ...target, at: target.floor });
+    } else if ('floor' in target) setFurnishing({ at: target.floor });
     else if (tool === 'door' || tool === 'window') buildOn(target.wall, () => addOpening(editor.draft, target.wall, tool, target.at));
   };
   const remove = (sel = editor.selection) => {
@@ -220,16 +228,16 @@ function App() {
   };
   const openMenu = (target: MenuTarget) => { select(target.selection); setMenu(target); };
   const closeMenu = useCallback(() => setMenu(null), []);
-  const closeFurnishing = useCallback(() => setFurnishing(null), []);
-  const runAction = (action: EditAction, { selection, at, x, y }: MenuTarget) => {
+  const closeFurnishing = () => { setFurnishing(null); if (tool === 'furniture') pickTool('select'); };
+  const runAction = (action: EditAction, { selection, at }: MenuTarget) => {
     switch (action) {
       case 'add-door': return void build(() => addOpening(editor.draft, selection!.id, 'door', at));
       case 'add-window': return void build(() => addOpening(editor.draft, selection!.id, 'window', at));
       case 'split-wall': return void build(() => splitWallAt(editor.draft, selection!.id, at));
       case 'push-pull': pickTool('push'); return setStretch(stretchBetween(editor.draft, selection!.id, at, at));
       case 'start-wall': pickTool('wall'); return setChain(snapPoint(editor.draft, at, { snap: selection?.kind === 'room' ? 0 : MAX_SNAP }).at);
-      case 'add-furniture': return setFurnishing({ x, y, at });
-      case 'swap': return setFurnishing({ x, y, at, piece: selection!.id });
+      case 'add-furniture': return setFurnishing({ at });
+      case 'swap': return setFurnishing({ piece: selection!.id });
       case 'rotate': return rotate(selection);
       case 'duplicate': return duplicate(selection);
       case 'lock': return toggleLock(selection);
@@ -243,15 +251,18 @@ function App() {
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
       const k = e.key.toLowerCase(), step = e.shiftKey ? .1 : .01, arrow = ({ arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] } as Record<string, XZ>)[k];
-      if (arrow && !isTyping(e) && !menu && !furnishing) { e.preventDefault(); return nudge(arrow); }
+      if (arrow && !isTyping(e) && !menu) { e.preventDefault(); return nudge(arrow); }
       if (moving.current) dropMove(); // any other key acts on the move as landed
-      if (k === 'escape') { if (chain) setChain(null); else if (stretch) setStretch(null); else { select(null); pickTool('select'); } }
+      if (k === 'escape') { if (chain) setChain(null); else if (stretch) setStretch(null); else if (furnishing) closeFurnishing(); else { select(null); pickTool('select'); } }
       else if (k === 'delete' || k === 'backspace') remove();
       else if (k === 'contextmenu' || (k === 'f10' && e.shiftKey)) { e.preventDefault(); plan.current!.openMenu(); }
       else if (k === 'r' && !e.ctrlKey && !e.metaKey) rotate();
       else if (k === 'l' && !e.ctrlKey && !e.metaKey) toggleLock();
       else if (k === 'd' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); duplicate(); }
-      else if (!e.ctrlKey && !e.metaKey && TOOL_KEYS[k]) pickTool(TOOL_KEYS[k]);
+      else if (!e.ctrlKey && !e.metaKey && TOOL_KEYS[k]) {
+        e.preventDefault(); // the catalogue's search must not receive the key that opens it
+        if (TOOL_KEYS[k] === 'furniture' && furnishing) closeFurnishing(); else pickTool(TOOL_KEYS[k]);
+      }
       else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); sendEditor({ type: e.shiftKey ? 'REDO' : 'UNDO' }); }
       else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); sendEditor({ type: 'REDO' }); }
       else if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); void save(); }
@@ -282,10 +293,12 @@ function App() {
           history={{ canUndo: editor.past.length > 0, canRedo: editor.future.length > 0, dirty, saving,
             onUndo: () => sendEditor({ type: 'UNDO' }), onRedo: () => sendEditor({ type: 'REDO' }), onSave: () => void save() }} />}
     </Sidebar>
+    {furnishing && !live && <CataloguePanel swapping={swapping && catalogue.item(swapping.item)} colours={{ main: editor.layout?.palette.secondary ?? '#c9b79c', fabric: editor.layout?.palette.accent ?? '#3f6e73' }} onClose={closeFurnishing}
+      onPlace={item => furnish(item, furnishing)} onDrop={(item, x, y) => { const at = plan.current!.pointAt(x, y); if (at) furnish(item, { at }); }} />}
     {!live && <section className="plan-pane" aria-label="Plan editor">
       <div className="plan-toolbar"><b>PLAN / EDIT</b>
         <div className="tools" role="group" aria-label="Tools">{TOOLS.map(([t, key, label]) =>
-          <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button className="lock" aria-pressed={fixed} title="Walls, doors, windows, rooms, soffits and fixtures" onClick={() => { pickTool('select'); build(() => lockStructure(editor.draft, !fixed)); }}>{fixed ? 'Structure locked' : 'Lock structure'}</button><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
+          <button key={t} aria-pressed={t === 'furniture' ? furnishing !== null : tool === t} onClick={() => t === 'furniture' && furnishing ? closeFurnishing() : pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button className="lock" aria-pressed={fixed} title="Walls, doors, windows, rooms, soffits and fixtures" onClick={() => { pickTool('select'); build(() => lockStructure(editor.draft, !fixed)); }}>{fixed ? 'Structure locked' : 'Lock structure'}</button><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
       <PlanView ref={plan} stretch={stretch} onStretch={setStretch} onMenu={openMenu} onLocked={item => notify(lockedMessage(item))} draft={editor.draft} layout={editor.layout} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
         onDraft={next => sendEditor({ type: 'SET_DRAFT', ...next })} onCommit={(from, moved) => land(moved.length ? { ...now, draft: closeRooms(from.draft, now.draft, moved) } : now, from)} onFocusRoom={focusRoom} />
       {editor.notice && <div className="plan-notice" role="alert"><span>{editor.notice.text}</span>
@@ -293,8 +306,6 @@ function App() {
         <button onClick={() => sendEditor({ type: 'NOTIFY', notice: null })} aria-label="Dismiss">×</button></div>}
     </section>}
     {menu && !live && <ContextMenu key={`${menu.x},${menu.y}`} x={menu.x} y={menu.y} label="Edit" items={menuFor(menu.selection, { locked: menu.selection !== null && isLocked(now, menu.selection), structure: fixed })} onPick={action => runAction(action, menu)} onClose={closeMenu} />}
-    {furnishing && !live && <ContextMenu key={`furniture ${furnishing.x},${furnishing.y}`} x={furnishing.x} y={furnishing.y} label="Furniture" items={furnitureMenu(catalogue, editor.layout?.placements.find(p => p.id === furnishing.piece)?.item)}
-      onPick={item => furnish(item, furnishing)} onClose={closeFurnishing} />}
     {compared && <ComparePane design={compared} model={model} />}
     <section className={'viewport' + (!live && !preview ? ' collapsed' : '')} style={{ colorScheme: darkSky(palette.sky) ? 'dark' : 'light' }} aria-label="Interactive apartment model">
       <div className="view-heading"><span>DPTO 309–2009 · 2209 · 2309 · 2509</span><b>{HEADINGS[view]}</b>{dirty && <b className="unsaved">Unsaved changes</b>}</div>

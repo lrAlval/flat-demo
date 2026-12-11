@@ -27,7 +27,7 @@ type Drag = { item: NonNullable<Selection>; corners: string[]; start: Snapshot; 
 type Pull = { start: Snapshot; stretch: Stretch; origin: XZ; offset: number };
 
 /** What the editor can ask of the plan. */
-export type PlanHandle = { zoomTo(selection: Selection): void; /** Open the menu on the selected item, for the keyboard. */ openMenu(): void };
+export type PlanHandle = { zoomTo(selection: Selection): void; /** Open the menu on the selected item, for the keyboard. */ openMenu(): void; /** The plan's point under a point on screen, or null off the plan. */ pointAt(x: number, y: number): XZ | null; /** The point in the middle of what the plan shows. */ middle(): XZ };
 
 /** World points that span the selected item, to zoom the plan to it. */
 function pointsOf(model: ReturnType<typeof createApartmentModel>, layout: Design | null, selection: NonNullable<Selection>): XZ[] {
@@ -91,8 +91,14 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     e.preventDefault(); e.stopPropagation();
     onMenu({ selection: target, at: planPoint(svg.current!, e, SCALE), x: e.clientX, y: e.clientY });
   };
+  const toPlan = (x: number, y: number): XZ => { const p = new DOMPoint(x, y).matrixTransform(svg.current!.getScreenCTM()!.inverse()); return [p.x / SCALE, p.y / SCALE]; };
   useImperativeHandle(ref, () => ({
     zoomTo,
+    pointAt: (x, y) => {
+      const box = svg.current!.getBoundingClientRect();
+      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom ? toPlan(x, y) : null;
+    },
+    middle: () => { const box = svg.current!.getBoundingClientRect(); return toPlan(box.x + box.width / 2, box.y + box.height / 2); },
     openMenu: () => {
       if (!selection) return;
       const at = centreOf(frameAround(pointsOf(model, layout, selection), 0)), p = new DOMPoint(at[0] * SCALE, at[1] * SCALE).matrixTransform(svg.current!.getScreenCTM()!);

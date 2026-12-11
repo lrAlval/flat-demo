@@ -36,13 +36,32 @@ export function FurnitureModel({ model, size, colours }: { model: ModelKind; siz
   return <PartsModel parts={parts} colours={colours} />;
 }
 
+/** The colour a part is drawn in, and the rest of its look. */
+function lookOf({ finish }: Part, { main, fabric, tint }: Colours) {
+  const { opacity, color, ...look } = LOOKS[finish];
+  return { ...look, transparent: opacity !== undefined, opacity: opacity ?? 1, color: tint ?? (finish === 'main' ? main : finish === 'panel' ? lighter(main) : finish === 'fabric' ? fabric : color!) };
+}
+const lighter = (color: string) => '#' + new THREE.Color(color).lerp(new THREE.Color('#ffffff'), .22).getHexString();
+
+/** The same model outside React, for pictures. */
+export function buildModel(model: ModelKind, size: readonly number[], colours: Colours) {
+  const group = new THREE.Group(), materials: THREE.Material[] = [];
+  for (const part of partsOf(model, size)) {
+    const { geometry, scale } = shapeOf(part), material = new THREE.MeshStandardMaterial(lookOf(part, colours)), mesh = new THREE.Mesh(geometry, material);
+    mesh.scale.set(...scale);
+    mesh.position.set(...part.at);
+    mesh.rotation.set(...part.turn ?? [0, 0, 0]);
+    materials.push(material);
+    group.add(mesh);
+  }
+  return { model: group, dispose: () => materials.forEach(m => m.dispose()) };
+}
+
 export function PartsModel({ parts, colours }: { parts: Part[]; colours: Colours }) {
-  const light = useMemo(() => '#' + new THREE.Color(colours.main).lerp(new THREE.Color('#ffffff'), .22).getHexString(), [colours.main]);
   return <>{parts.map((part, i) => {
-    const { geometry, scale } = shapeOf(part), { opacity, color, ...look } = LOOKS[part.finish];
-    const own = part.finish === 'main' ? colours.main : part.finish === 'panel' ? light : part.finish === 'fabric' ? colours.fabric : color;
-    return <mesh key={i} geometry={geometry} scale={scale} position={part.at} rotation={part.turn} castShadow={opacity === undefined} receiveShadow>
-      <meshStandardMaterial color={colours.tint ?? own} {...look} transparent={opacity !== undefined} opacity={opacity ?? 1} />
+    const { geometry, scale } = shapeOf(part), look = lookOf(part, colours);
+    return <mesh key={i} geometry={geometry} scale={scale} position={part.at} rotation={part.turn} castShadow={!look.transparent} receiveShadow>
+      <meshStandardMaterial {...look} />
     </mesh>;
   })}</>;
 }
