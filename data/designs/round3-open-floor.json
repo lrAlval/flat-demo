@@ -1,0 +1,325 @@
+{
+  "id": "round3-open-floor",
+  "name": "Fold-away dining, open floor",
+  "status": "proposed",
+  "notes": "Strategy: open floor. Dining becomes a drop-leaf ledge on the glass, so the middle of the room is one rug instead of a table. Living: both desks as now; a drop-leaf table and one folding chair below the window with a pendant above; the lounge on a 160 x 230 rug; a mirror panel on the bedroom wall. Main path: entrance west behind the sofa to every door. Small-space moves: the leaf folds down after meals, the TV console floats,; a tripod floor lamp stands in the TV corner.",
+  "placements": [
+    {
+      "id": "tv-console",
+      "item": "console-floating",
+      "room": "living",
+      "position": [
+        4.4,
+        0.235
+      ],
+      "rotation": 0,
+      "focal": true
+    },
+    {
+      "id": "sofa",
+      "item": "sofa-2",
+      "room": "living",
+      "position": [
+        4.4,
+        1.65
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "lounge-rug",
+      "item": "rug-lattice-160",
+      "room": "living",
+      "position": [
+        3.9,
+        1.1
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "desk-west",
+      "item": "desk-100",
+      "room": "living",
+      "position": [
+        2.3,
+        0.7
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "chair-west",
+      "item": "desk-chair",
+      "room": "living",
+      "position": [
+        2.86,
+        0.7
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "desk-east",
+      "item": "desk-100",
+      "room": "living",
+      "position": [
+        6.62,
+        1.4
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "chair-east",
+      "item": "desk-chair",
+      "room": "living",
+      "position": [
+        6.06,
+        1.4
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "table",
+      "item": "table-drop-leaf",
+      "room": "living",
+      "position": [
+        2.18,
+        1.66
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "dining-chair",
+      "item": "folding-chair",
+      "room": "living",
+      "position": [
+        2.62,
+        1.66
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "pendant",
+      "item": "pendant-dome",
+      "room": "living",
+      "position": [
+        2.3,
+        1.66
+      ],
+      "rotation": 0
+    },
+    {
+      "id": "dining-mirror",
+      "item": "mirror-wall",
+      "room": "living",
+      "position": [
+        3.2,
+        2.935
+      ],
+      "rotation": 180,
+      "height": 0.7
+    },
+    {
+      "id": "table-shelf",
+      "item": "shelf-floating-lit",
+      "room": "living",
+      "position": [
+        4.4,
+        0.185
+      ],
+      "rotation": 0,
+      "height": 1.55
+    },
+    {
+      "id": "floor-lamp",
+      "item": "floor-lamp-tripod",
+      "room": "living",
+      "position": [
+        5.95,
+        0.35
+      ],
+      "rotation": 0
+    },
+    {
+      "id": "plant",
+      "item": "plant-tall",
+      "room": "living",
+      "position": [
+        3.45,
+        0.36
+      ],
+      "rotation": 0
+    },
+    {
+      "id": "bed-double-140-storage",
+      "item": "bed-double-140-storage",
+      "room": "bedroom",
+      "position": [
+        1.5,
+        4.8
+      ],
+      "rotation": 180,
+      "focal": true
+    },
+    {
+      "id": "laundry-basket",
+      "item": "laundry-basket",
+      "room": "bedroom",
+      "position": [
+        3.8,
+        5.625
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "nightstand-wall",
+      "item": "nightstand-wall",
+      "room": "bedroom",
+      "position": [
+        2.425,
+        5.65
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "balcony-table",
+      "item": "balcony-fold-table",
+      "room": "balcony",
+      "position": [
+        1.42,
+        1.2
+      ],
+      "rotation": 270,
+      "focal": true
+    },
+    {
+      "id": "mirror-cabinet",
+      "item": "mirror-cabinet",
+      "room": "bathroom",
+      "position": [
+        5.115,
+        4.2
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "pantry",
+      "item": "pantry",
+      "room": "kitchen",
+      "position": [
+        7.355,
+        3.25
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "microwave",
+      "item": "microwave",
+      "room": "kitchen",
+      "position": [
+        6.775,
+        4.875
+      ],
+      "rotation": 90,
+      "on": "fixture:kitchen-east-base",
+      "height": 0.9
+    },
+    {
+      "id": "kitchen-wall-rail",
+      "item": "kitchen-wall-rail",
+      "room": "kitchen",
+      "position": [
+        5.41,
+        4.3
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "towel-rail",
+      "item": "towel-rail",
+      "room": "bathroom",
+      "position": [
+        5.15,
+        4.7
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "shower-screen",
+      "item": "shower-screen",
+      "room": "bathroom",
+      "position": [
+        4.775,
+        5.375
+      ],
+      "rotation": 180,
+      "on": "fixture:shower",
+      "height": 0.08
+    },
+    {
+      "id": "shoe-cabinet",
+      "item": "shoe-cabinet",
+      "room": "living",
+      "position": [
+        6.58,
+        0.546
+      ],
+      "rotation": 43
+    },
+    {
+      "id": "coat-hooks",
+      "item": "coat-hooks",
+      "room": "living",
+      "position": [
+        6.845,
+        1.81
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "cleaning-cupboard",
+      "item": "cleaning-cupboard",
+      "room": "bedroom",
+      "position": [
+        3.815,
+        5.175
+      ],
+      "rotation": 90
+    }
+  ],
+  "style": "japandi",
+  "palette": {
+    "dominant": "#ece6dc",
+    "secondary": "#8a7a66",
+    "accent": "#2f3a33",
+    "floor": "#b89b7a",
+    "walls": "#ece6dc"
+  },
+  "moods": {
+    "reading": {
+      "palette": {
+        "sky": "#2a2019",
+        "fill": "#ffc98f"
+      },
+      "ambient": 0.35
+    },
+    "work": {
+      "palette": {
+        "sky": "#e8e4dc",
+        "fill": "#f8f4ec"
+      },
+      "ambient": 1
+    },
+    "evening": {
+      "palette": {
+        "sky": "#2c2420",
+        "fill": "#ffbe82"
+      },
+      "ambient": 0.45
+    },
+    "movie": {
+      "palette": {
+        "sky": "#121212",
+        "fill": "#6f7f99"
+      },
+      "ambient": 0.12
+    }
+  }
+}

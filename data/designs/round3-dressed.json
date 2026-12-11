@@ -1,0 +1,303 @@
+{
+  "id": "round3-dressed",
+  "name": "My layout, dressed",
+  "status": "proposed",
+  "notes": "Strategy: My layout unchanged, with only decor added. Living: a 120 x 170 rug under the lounge, one dome pendant over the table, a tripod floor lamp in the TV corner and a tall plant beside the sideboard. Main path: as My layout. Nothing that people walk past was moved.",
+  "placements": [
+    {
+      "id": "tv-stand",
+      "item": "sideboard",
+      "room": "living",
+      "position": [
+        4.4,
+        0.29
+      ],
+      "rotation": 0,
+      "focal": true
+    },
+    {
+      "id": "sofa",
+      "item": "sofa-2",
+      "room": "living",
+      "position": [
+        4.4,
+        1.65
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "desk-west",
+      "item": "desk-100",
+      "room": "living",
+      "position": [
+        2.3,
+        0.7
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "chair-west",
+      "item": "desk-chair",
+      "room": "living",
+      "position": [
+        2.86,
+        0.7
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "desk-east",
+      "item": "desk-100",
+      "room": "living",
+      "position": [
+        6.62,
+        1.4
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "chair-east",
+      "item": "desk-chair",
+      "room": "living",
+      "position": [
+        6.06,
+        1.4
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "table",
+      "item": "table-extending",
+      "room": "living",
+      "position": [
+        2.62,
+        1.72
+      ],
+      "rotation": 0
+    },
+    {
+      "id": "dining-chair",
+      "item": "folding-chair",
+      "room": "living",
+      "position": [
+        3.28,
+        1.72
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "bed-double-140-storage",
+      "item": "bed-double-140-storage",
+      "room": "bedroom",
+      "position": [
+        1.5,
+        4.8
+      ],
+      "rotation": 180,
+      "focal": true
+    },
+    {
+      "id": "laundry-basket",
+      "item": "laundry-basket",
+      "room": "bedroom",
+      "position": [
+        3.8,
+        5.625
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "nightstand-wall",
+      "item": "nightstand-wall",
+      "room": "bedroom",
+      "position": [
+        2.425,
+        5.65
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "lounge-rug",
+      "item": "rug-lattice-120",
+      "room": "living",
+      "position": [
+        4.4,
+        0.95
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "pendant",
+      "item": "pendant-dome",
+      "room": "living",
+      "position": [
+        2.62,
+        1.72
+      ],
+      "rotation": 0
+    },
+    {
+      "id": "floor-lamp",
+      "item": "floor-lamp-tripod",
+      "room": "living",
+      "position": [
+        5.95,
+        0.35
+      ],
+      "rotation": 0
+    },
+    {
+      "id": "plant",
+      "item": "plant-tall",
+      "room": "living",
+      "position": [
+        3.45,
+        0.36
+      ],
+      "rotation": 0
+    },
+    {
+      "id": "balcony-table",
+      "item": "balcony-fold-table",
+      "room": "balcony",
+      "position": [
+        1.42,
+        1.2
+      ],
+      "rotation": 270,
+      "focal": true
+    },
+    {
+      "id": "mirror-cabinet",
+      "item": "mirror-cabinet",
+      "room": "bathroom",
+      "position": [
+        5.115,
+        4.2
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "pantry",
+      "item": "pantry",
+      "room": "kitchen",
+      "position": [
+        7.355,
+        3.25
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "microwave",
+      "item": "microwave",
+      "room": "kitchen",
+      "position": [
+        6.775,
+        4.875
+      ],
+      "rotation": 90,
+      "on": "fixture:kitchen-east-base",
+      "height": 0.9
+    },
+    {
+      "id": "kitchen-wall-rail",
+      "item": "kitchen-wall-rail",
+      "room": "kitchen",
+      "position": [
+        5.41,
+        4.3
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "towel-rail",
+      "item": "towel-rail",
+      "room": "bathroom",
+      "position": [
+        5.15,
+        4.7
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "shower-screen",
+      "item": "shower-screen",
+      "room": "bathroom",
+      "position": [
+        4.775,
+        5.375
+      ],
+      "rotation": 180,
+      "on": "fixture:shower",
+      "height": 0.08
+    },
+    {
+      "id": "shoe-cabinet",
+      "item": "shoe-cabinet",
+      "room": "living",
+      "position": [
+        6.58,
+        0.546
+      ],
+      "rotation": 43
+    },
+    {
+      "id": "coat-hooks",
+      "item": "coat-hooks",
+      "room": "living",
+      "position": [
+        6.845,
+        1.81
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "cleaning-cupboard",
+      "item": "cleaning-cupboard",
+      "room": "bedroom",
+      "position": [
+        3.815,
+        5.175
+      ],
+      "rotation": 90
+    }
+  ],
+  "style": "scandinavian",
+  "palette": {
+    "dominant": "#eeeae2",
+    "secondary": "#c9b79c",
+    "accent": "#3f6e73",
+    "floor": "#d8c3a2",
+    "walls": "#f4f1ea"
+  },
+  "moods": {
+    "reading": {
+      "palette": {
+        "sky": "#2b2019",
+        "fill": "#ffcf9a"
+      },
+      "ambient": 0.4
+    },
+    "work": {
+      "palette": {
+        "sky": "#e6ebee",
+        "fill": "#f6f8ff"
+      },
+      "ambient": 1
+    },
+    "evening": {
+      "palette": {
+        "sky": "#30241e",
+        "fill": "#ffc38a"
+      },
+      "ambient": 0.5
+    },
+    "movie": {
+      "palette": {
+        "sky": "#111418",
+        "fill": "#7d8fb0"
+      },
+      "ambient": 0.15
+    }
+  }
+}

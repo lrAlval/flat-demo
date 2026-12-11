@@ -1,7 +1,7 @@
 import type { Catalogue, FurnitureItem } from './designs.ts';
 
 /** The order categories are shown in. */
-export const CATEGORIES = ['Work', 'Living', 'Dining', 'Sleep', 'Storage', 'Kitchen', 'Bathroom', 'Cleaning and laundry', 'Entrance', 'Balcony'] as const;
+export const CATEGORIES = ['Work', 'Living', 'Dining', 'Sleep', 'Storage', 'Kitchen', 'Bathroom', 'Cleaning and laundry', 'Entrance', 'Balcony', 'Decor'] as const;
 export type Category = typeof CATEGORIES[number];
 
 /** Catalogue pieces by category: those whose name or category has every word of `search`, and only what can stand in for `instead` (shares a use with it). */

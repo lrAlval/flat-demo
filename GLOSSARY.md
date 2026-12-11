@@ -21,6 +21,8 @@
 **Design check**: `checkDesign` in `src/design-check.ts`. On a 5 cm grid it applies ADR 0006's hard rules (fit, openings, devices, circulation, program) and builds the scorecard. Pieces whose room is gone or no longer holds them are **stale**.
 **Design mode**: the third mode, next to Live and Edit (ADR 0006). It shows the Design gallery, the previewed Design's verdict and scorecard, and a side-by-side compare pane. With the dev server it can also keep, reject, choose, add notes and mix (`src/design-actions.ts`).
 **Wall-mounted piece**: a catalogue item with a `mount` height (bottom above the floor, in metres). It must hang with its back against a wall. It may pass over or under fixtures and furniture that don't overlap its height, it leaves the floor below free for walking, and it is reached from up to 0.6 m in front, for example across a counter.
+**Rug**: a catalogue item with `rug: true`. It only has to lie within its room: furniture stands on it, people walk over it, and the checker and Move ignore it otherwise.
+**Hanging piece**: a catalogue item with `hangs: true` and a `mount` height, such as a pendant lamp. It hangs from the ceiling, so it needs no wall behind it and no path in front of it, but still clears what stands below.
 **Layout scores**: four practicality scores from the checker; they never reject a Design (ADR 0006 amendment).
 - Zoning: whether a piece stands inside another zone's box.
 - Free floor: the share of floor covered by open circles 0.6 m wide.

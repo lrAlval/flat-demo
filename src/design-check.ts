@@ -118,6 +118,11 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
     if (!room) return stale.push({ id: p.id, reason: `room ${p.room} no longer exists` }), [];
     if (!polygonContains(model.polygon(room.polygon), p.position)) return stale.push({ id: p.id, reason: `no longer inside ${p.room}` }), [];
     return [{ p, f: footprint(p, catalogue), polygon: model.polygon(room.polygon) }];
+  }).filter(({ p, f, polygon }) => {
+    // A rug only has to lie within its room: everything else stands on it or walks over it.
+    if (!f.item.rug) return true;
+    if (!f.corners.every(q => polygonContains(polygon, q))) reject('fit', p.id, `${p.id} (${f.item.name}) runs outside ${p.room}`);
+    return false;
   });
 
   const { nx, nz, centre, cellAt, around, room, blocked, fixturesAt } = floor ?? surveyFloor(space);
@@ -135,7 +140,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
     const hits = new Set<string>(), back = f.at(0, -f.d / 2 - CELL);
     if (p.on) {
       if (!surfaces.some(s => s.ref === p.on && s.contains(p.position) && Math.abs(s.top - f.mount) < .01)) reject('fit', p.id, `${p.id} (${f.item.name}) has nothing under it`);
-    } else if (!space.walls.some(w => { const axis = model.wallAxis(w); return segmentDistance(back, axis.a, axis.b) <= w.thickness / 2 + CELL; }))
+    } else if (!f.item.hangs && !space.walls.some(w => { const axis = model.wallAxis(w); return segmentDistance(back, axis.a, axis.b) <= w.thickness / 2 + CELL; }))
       reject('fit', p.id, `${p.id} (${f.item.name}) ${f.item.mount ? 'is wall-mounted' : 'hangs above the floor'} but its back is not against a wall`);
     for (const i of around(f)) {
       const q = centre(i);
@@ -215,7 +220,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   for (const { p, f } of placed) {
     const access = f.item.uses.includes('bed-double') ? [f.at(-f.w / 2 - BED_ACCESS / 2, 0), f.at(f.w / 2 + BED_ACCESS / 2, 0)]
       : f.item.uses.includes('workstation') ? [f.at(0, f.d / 2 + CHAIR_ZONE)] // beyond the chair zone
-      : p.on ? [] // reached with what carries it
+      : p.on || f.item.hangs ? [] // reached with what carries it, or switched from the wall
       : f.mount ? [f.at(0, f.d / 2 + REACH)] // reached across whatever stands below, such as a counter
       : f.item.uses.some(u => ['seating-2', 'storage', 'wardrobe'].includes(u)) ? [f.at(0, f.d / 2 + SIDE_PATH / 2)] : [];
     for (const q of access) if (!side(q)) reject('circulation', p.id, `No ${SIDE_PATH} m path to ${p.id}`);

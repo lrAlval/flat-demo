@@ -16,6 +16,10 @@ export const styles: Style[] = [
   { id: 'mid-century', name: 'Mid-century', materials: { metal: '#b08d4c', linen: '#efe3c8', roughness: .4 },
     palette: { dominant: '#f1ece3', secondary: '#7a4e30', accent: '#2f6f6a', floor: '#bd8f60', walls: '#f1ece3' },
     moods: { reading: mood('#2b1d12', '#ffc27f', .35), work: mood('#ece7dc', '#fff6e6', 1), evening: mood('#2e2016', '#ffb874', .45), movie: mood('#141310', '#8a7f6a', .12) } },
+  // After a designer's show flat of this plan: warm grey walls, light oak, white with black and brass; upholstery in the ochre of the cushions.
+  { id: 'warm-modern', name: 'Warm modern', materials: { metal: '#b8955a', linen: '#f1ede6', roughness: .55 },
+    palette: { dominant: '#f4f2ee', secondary: '#c9a273', accent: '#b28450', floor: '#cfae82', walls: '#b3ada5' },
+    moods: { reading: mood('#2a221b', '#ffc988', .35), work: mood('#e9e6e1', '#fbf6ee', 1), evening: mood('#2b231d', '#ffb86e', .5), movie: mood('#121212', '#7f8aa0', .12) } },
 ];
 
 /** A layout's materials; one in no preset style, such as a mix, gets the first style's. */
