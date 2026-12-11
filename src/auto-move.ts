@@ -14,12 +14,12 @@ type Spot = { position: XZ; rotation: number; cost: number };
 const misfits = ({ rejections, stale }: DesignCheck) =>
   new Set([...stale.map(s => s.id), ...rejections.filter(r => r.rule === 'fit' || r.rule === 'opening').map(r => r.id)]);
 
-/** Move the pieces that fitted `before` and no longer fit `after`. A piece with no free spot stays, for the checker to mark. */
+/** Move the pieces that fitted `before` and no longer fit `after`. A locked piece, or one with no free spot, stays for the checker to mark. */
 export function makeWay(layout: Design, before: Measurements, after: Measurements): { layout: Design; moved: string[] } {
   const was = checkDesign(layout, { space: before }), fitted = misfits(was), floor = surveyFloor(after), obstructs = openingsObstructed(after);
   const check = (l: Design) => checkDesign(l, { space: after, floor });
   const area = (p: Placement) => { const f = footprint(p, catalogue); return f.w * f.d; };
-  const hit = [...misfits(check(layout))].filter(id => !fitted.has(id) && layout.placements.some(p => p.id === id))
+  const hit = [...misfits(check(layout))].filter(id => !fitted.has(id) && layout.placements.some(p => p.id === id && !p.locked))
     .sort((a, b) => area(pieceOf(layout, b)) - area(pieceOf(layout, a)));
   const known = new Set(was.rejections.map(r => r.message)), moved: string[] = [];
   let next = layout;

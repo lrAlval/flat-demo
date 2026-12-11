@@ -13,7 +13,7 @@ export type Requirement = { use: string; count: number; flat?: { count: number; 
 export type KeepClear = { fixture: string; side: [number, number]; depth: number; rule?: string };
 export type Program = Record<string, { required: Requirement[]; optional: Requirement[]; keepClear?: KeepClear[]; rule?: string }>;
 export type DesignStatus = 'proposed' | 'kept' | 'rejected' | 'chosen';
-export type Placement = { id: string; item: string; room: string; position: [number, number]; rotation: number; focal?: boolean; /** Width, depth and height in metres, when the owner resized the piece. */ size?: [number, number, number] };
+export type Placement = { id: string; item: string; room: string; position: [number, number]; rotation: number; focal?: boolean; /** Width, depth and height in metres, when the owner resized the piece. */ size?: [number, number, number]; /** Nothing moves or changes a locked piece (ADR 0008). */ locked?: boolean };
 export type Design = {
   id: string; name: string; status: DesignStatus; style: string; notes: string;
   palette: { dominant: string; secondary: string; accent: string; floor: string; walls: string };
@@ -93,6 +93,7 @@ export function parseDesign(raw: unknown, catalogue: Catalogue, moodIds = moods.
     if (p.position?.length !== 2 || !p.position.every(Number.isFinite) || !Number.isFinite(p.rotation))
       throw new Error(`${where}: placement ${p.id} needs a numeric [x, z] position and rotation`);
     if (p.size !== undefined && (p.size?.length !== 3 || !p.size.every(positive))) throw new Error(`${where}: placement ${p.id} size must be three positive metres`);
+    if (p.locked !== undefined && typeof p.locked !== 'boolean') throw new Error(`${where}: placement ${p.id} locked must be true or false`);
   }
   return d;
 }

@@ -32,6 +32,7 @@ export function validateMeasurements(data: Measurements, deviceRecords: DeviceRe
   const warn = (id: string, message: string) => { warnings.push({ id, message }); };
   const model = createApartmentModel(data);
   // Unknown vertex ids make every later geometric check meaningless, so stop at them.
+  if (data.locks && (typeof data.locks.structure !== 'boolean' || !Array.isArray(data.locks.except))) error('locks', 'Locks need structure (true or false) and a list of exceptions');
   const vertexRefs = [...data.perimeter.map(v => ['perimeter', v]), ...data.rooms.flatMap(r => r.polygon.map(v => [r.id, v])),
     ...data.walls.flatMap(w => [[w.id, w.a], [w.id, w.b]]), ...data.soffits.flatMap(s => [[s.id, s.a], [s.id, s.b]])];
   for (const [id, v] of vertexRefs) if (!(v in data.vertices)) error(id, `${id} references unknown vertex ${v}`);

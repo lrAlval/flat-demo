@@ -6,9 +6,11 @@ import { sidesOf, type Stretch } from './structure-ops';
 import type { Validation } from './validate-measurements';
 
 /** Sidebar body in Edit mode: the validation status strip and the inspector for the selection (ADR 0005). */
-export function EditPanel({ draft, layout, problems, selection, validation, onSelect, onEdit, pushing, stretch, onPush, history }: {
+export function EditPanel({ draft, layout, problems, selection, validation, onSelect, onEdit, locked, onLock, pushing, stretch, onPush, history }: {
   draft: Measurements; layout: Design | null; /** Design rules the furniture breaks: warnings here. */ problems: LayoutProblem[]; selection: Selection; validation: Validation; onSelect(selection: Selection): void;
   onEdit(key: string, value: number): void;
+  /** The selection is locked; `onLock` switches that, and is null for what has no lock of its own (corners). */
+  locked: boolean; onLock: (() => void) | null;
   /** The Push/pull tool is on, with the stretch it has marked; `depth` is towards the wall's left. */
   pushing: boolean; stretch: Stretch | null; onPush(stretch: Stretch, depth: number): void;
   history: { canUndo: boolean; canRedo: boolean; dirty: boolean; saving: boolean; onUndo(): void; onRedo(): void; onSave(): void };
@@ -34,12 +36,14 @@ export function EditPanel({ draft, layout, problems, selection, validation, onSe
     {pushing ? <PushPullForm draft={draft} stretch={stretch} onPush={onPush} /> : inspected
       ? <section className="inspector" aria-label="Inspector">
         <h2>{inspected.title}</h2>
+        {onLock ? <button className="lock" aria-pressed={locked} onClick={onLock} title="L">{locked ? 'Locked - unlock to edit' : 'Lock'}</button>
+          : locked && <p className="inspector-empty">On a locked wall. Unlock the wall to move this corner.</p>}
         {inspected.fields.map(f => <label key={f.key} className="inspector-field">
           <span>{f.label}</span>
-          <input type="number" step={f.unit === '°' ? 15 : .01} defaultValue={f.value.toFixed(2)} key={`${inspected.title}:${f.value}`} readOnly={f.derived}
+          <input type="number" step={f.unit === '°' ? 15 : .01} defaultValue={f.value.toFixed(2)} key={`${inspected.title}:${f.value}`} readOnly={f.derived || locked}
             onBlur={e => {
               const n = Number(e.target.value);
-              if (f.derived || !Number.isFinite(n) || n.toFixed(2) === f.value.toFixed(2)) return void (e.target.value = f.value.toFixed(2));
+              if (f.derived || locked || !Number.isFinite(n) || n.toFixed(2) === f.value.toFixed(2)) return void (e.target.value = f.value.toFixed(2));
               onEdit(f.key, n);
             }}
             onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
