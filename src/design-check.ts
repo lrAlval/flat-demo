@@ -25,7 +25,7 @@ export type Layout = {
   orientation: { score: number; issues: string[] };
 };
 export type DesignCheck = { ok: boolean; rejections: Rejection[]; stale: { id: string; reason: string }[]; scorecard: Scorecard };
-type Context = { space: Measurements; catalogue: Catalogue; program: Program; devices: DeviceRecord[] };
+type Context = { space: Measurements; catalogue: Catalogue; program: Program; devices: DeviceRecord[]; /** `surveyFloor(space)`, to check many layouts of one Space. */ floor: Floor };
 
 /**
  * A placed piece: its catalogue size, footprint corners, and front direction (the side a person uses).
@@ -44,32 +44,17 @@ export function footprint(p: Placement, catalogue: Catalogue) {
   return { item, w, d, h, mount, top: mount + h, corners, at, contains, front: [-s, c] as XZ };
 }
 
-export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignCheck {
-  const { space, catalogue, program, devices } = { space: apartment.measurements, catalogue: shippedCatalogue, program: shippedProgram, devices: shippedDevices.records, ...ctx };
+/** The flat as a grid of cells, without furniture: each cell's room, and whether a wall (1), doorway (2) or fixture (1) fills it. */
+export type Floor = ReturnType<typeof surveyFloor>;
+export function surveyFloor(space: Measurements) {
   const model = createApartmentModel(space);
-  const rejections: Rejection[] = [], stale: DesignCheck['stale'] = [];
-  const reject = (rule: Rejection['rule'], id: string, message: string) => rejections.push({ rule, id, message });
-
-  // Pieces whose room is gone, or that the editor left outside their room, are stale: reported, never moved.
-  const placed = design.placements.flatMap(p => {
-    const room = space.rooms.find(r => r.id === p.room);
-    if (!room) return stale.push({ id: p.id, reason: `room ${p.room} no longer exists` }), [];
-    if (!polygonContains(model.polygon(room.polygon), p.position)) return stale.push({ id: p.id, reason: `no longer inside ${p.room}` }), [];
-    return [{ p, f: footprint(p, catalogue), polygon: model.polygon(room.polygon) }];
-  });
-
-  // The grid: each cell knows its room, whether a wall, opening or fixture fills it, and which piece stands on it.
   const pts = Object.values(space.vertices as Record<string, number[]>);
   const x0 = Math.min(...pts.map(p => p[0])) - CELL, z0 = Math.min(...pts.map(p => p[1])) - CELL;
   const nx = Math.ceil((Math.max(...pts.map(p => p[0])) - x0) / CELL) + 2, nz = Math.ceil((Math.max(...pts.map(p => p[1])) - z0) / CELL) + 2;
   const centre = (i: number): XZ => [x0 + (i % nx + .5) * CELL, z0 + (Math.floor(i / nx) + .5) * CELL];
   const cellAt = ([x, z]: XZ) => Math.floor((z - z0) / CELL) * nx + Math.floor((x - x0) / CELL);
-  const room = new Array<string | null>(nx * nz).fill(null), blocked = new Uint8Array(nx * nz), owner = new Array<string | null>(nx * nz).fill(null);
+  const room = new Array<string | null>(nx * nz).fill(null), blocked = new Uint8Array(nx * nz);
   const fixturesAt = Array.from({ length: nx * nz }, () => [] as { id: string; bottom: number; top: number }[]);
-  const doorways = space.openings.filter(o => o.type === 'door').map(o => {
-    const wall = space.walls.find(w => w.id === o.wall)!, axis = model.wallAxis(wall);
-    return { o, wall, axis, mid: axis.at(o.offset + o.width / 2), normal: [-Math.sin(axis.angle), Math.cos(axis.angle)] as XZ };
-  });
   const floors = space.rooms.map(r => ({ id: r.id, polygon: model.polygon(r.polygon) })), lines = space.walls.map(w => ({ w, axis: model.wallAxis(w) }));
   for (let i = 0; i < nx * nz; i++) {
     const q = centre(i);
@@ -92,6 +77,45 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
       blocked[i] = 1;
     }
   }
+  return { nx, nz, centre, cellAt, room, blocked, fixturesAt };
+}
+
+/** What a footprint does to the openings: a door's swing (its width deep, both sides) stays clear; nothing tall stands against a sliding window. */
+export function openingsObstructed(space: Measurements) {
+  const model = createApartmentModel(space), lines = space.openings.map(o => {
+    const axis = model.wallAxis(space.walls.find(w => w.id === o.wall)!), nx = -Math.sin(axis.angle), nz = Math.cos(axis.angle);
+    /** The point `along` the wall and `out` from it. */
+    return { o, at: (along: number, out: number): XZ => { const [x, z] = axis.at(along); return [x + nx * out, z + nz * out]; } };
+  });
+  return (f: ReturnType<typeof footprint>): string[] => lines.flatMap(({ o, at }) => {
+    if (o.type === 'door') return [1, -1].some(side => [.05, .25, .5, .75, .95].some(t => [.1, o.width / 2, o.width - .05].some(k => f.contains(at(o.offset + t * o.width, side * k)))))
+      ? [`blocks the swing of door ${o.id}`] : [];
+    if (o.operation !== 'sliding' || f.top <= o.sill) return [];
+    for (let t = o.offset; t <= o.offset + o.width; t += CELL) if ([.2, -.2].some(k => f.contains(at(t, k)))) return [`stands against sliding window ${o.id}`];
+    return [];
+  });
+}
+
+export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignCheck {
+  const { space, catalogue, program, devices, floor } = { space: apartment.measurements, catalogue: shippedCatalogue, program: shippedProgram, devices: shippedDevices.records, ...ctx };
+  const model = createApartmentModel(space);
+  const rejections: Rejection[] = [], stale: DesignCheck['stale'] = [];
+  const reject = (rule: Rejection['rule'], id: string, message: string) => rejections.push({ rule, id, message });
+
+  // Pieces whose room is gone, or that the editor left outside their room, are stale: reported, never moved.
+  const placed = design.placements.flatMap(p => {
+    const room = space.rooms.find(r => r.id === p.room);
+    if (!room) return stale.push({ id: p.id, reason: `room ${p.room} no longer exists` }), [];
+    if (!polygonContains(model.polygon(room.polygon), p.position)) return stale.push({ id: p.id, reason: `no longer inside ${p.room}` }), [];
+    return [{ p, f: footprint(p, catalogue), polygon: model.polygon(room.polygon) }];
+  });
+
+  const { nx, nz, centre, cellAt, room, blocked, fixturesAt } = floor ?? surveyFloor(space);
+  const owner = new Array<string | null>(nx * nz).fill(null); // the piece standing on each cell
+  const doorways = space.openings.filter(o => o.type === 'door').map(o => {
+    const wall = space.walls.find(w => w.id === o.wall)!, axis = model.wallAxis(wall);
+    return { o, wall, axis, mid: axis.at(o.offset + o.width / 2), normal: [-Math.sin(axis.angle), Math.cos(axis.angle)] as XZ };
+  });
 
   // Fit: on free floor of its own room, clear of walls, doorways, fixtures, other pieces and lower soffits.
   // A wall-mounted piece hangs on a wall instead: it clears whatever stands below or above it, and leaves the floor free.
@@ -129,22 +153,8 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
     }
   }
 
-  // Openings: a door's swing (its width deep, both sides) stays clear; nothing tall stands against a sliding window.
-  for (const { o, axis, mid, normal } of doorways) for (const side of [1, -1]) for (const { p, f } of placed) {
-    const reach = (k: number) => [mid[0] + normal[0] * side * k, mid[1] + normal[1] * side * k] as XZ;
-    const along = (t: number, k: number): XZ => { const [x, z] = reach(k); return [x + Math.cos(axis.angle) * t, z + Math.sin(axis.angle) * t]; };
-    const swept = [-.45, -.25, 0, .25, .45].some(t => [.1, o.width / 2, o.width - .05].some(k => f.contains(along(t * o.width, k))));
-    if (swept) { reject('opening', p.id, `${p.id} blocks the swing of door ${o.id}`); break; }
-  }
-  for (const o of space.openings.filter(o => o.type === 'window' && o.operation === 'sliding')) {
-    const axis = model.wallAxis(space.walls.find(w => w.id === o.wall)!), normal: XZ = [-Math.sin(axis.angle), Math.cos(axis.angle)];
-    for (const { p, f } of placed) for (let t = o.offset; t <= o.offset + o.width; t += CELL) {
-      const [x, z] = axis.at(t);
-      if (f.top > o.sill && [1, -1].some(side => f.contains([x + normal[0] * side * .2, z + normal[1] * side * .2]))) {
-        reject('opening', p.id, `${p.id} stands against sliding window ${o.id}`); break;
-      }
-    }
-  }
+  const obstructs = openingsObstructed(space);
+  for (const { p, f } of placed) for (const what of obstructs(f)) reject('opening', p.id, `${p.id} ${what}`);
 
   // Devices: nothing covers a device, and the TV can be seen from the sofa.
   const tv = devices.find(d => d.kind === 'tv');

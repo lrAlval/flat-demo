@@ -17,13 +17,13 @@ import { furnitureMenu, menuFor, type EditAction, type MenuTarget } from './edit
 import { EditPanel } from './edit-panel';
 import { keepDraft, keptDraft } from './draft-store';
 import { deleteItem, duplicateItem, editItem, rotateItem } from './editor-ops';
-import { initialEditor, isDirty, MAX_SNAP, newProblems, reduceEditor, type Snapshot } from './editor-state';
-import { addPiece, changePiece, followRooms, isOwn, layoutProblems, ownLayout } from './layout-ops';
+import { initialEditor, isDirty, MAX_SNAP, reduceEditor, type Snapshot } from './editor-state';
+import { landEdit } from './land-edit';
+import { addPiece, changePiece, layoutProblems } from './layout-ops';
 import { saveDesign, saveSpace } from './save-client';
 import { centreOf, frameAround } from './plan-frame';
 import { snapPoint } from './plan-snap';
 import { PlanView, type PlanHandle, type Tool, type ToolTarget } from './plan-view';
-import { removals, settle } from './settle';
 import { addOpening, closeRooms, drawWall, splitWallAt } from './structure-ops';
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
@@ -129,26 +129,9 @@ function App() {
     } catch (error) { notify(`Not saved: ${(error as Error).message}`); } finally { setSaving(false); }
   };
   const notify = (text: string) => sendEditor({ type: 'NOTIFY', notice: { text, undoable: false } });
-  /** Land an edit as one undo step: repair it, then say what went, what was refitted and what is still wrong (ADR 0007). */
   const land = (edited: Snapshot, from = now) => {
-    const notes: (string | null)[] = [];
-    let { draft, layout } = edited;
-    if (draft !== from.draft) {
-      const repaired = settle(draft);
-      draft = repaired.draft;
-      notes.push(removals(from.draft, draft), ...repaired.changes, ...newProblems(from.draft, draft));
-      if (layout) layout = followRooms(layout, from.draft, draft);
-    }
-    if (layout && from.layout && layout !== from.layout) {
-      const before = new Set(layoutProblems(from.layout, from.draft).map(p => p.message)), kept = layout;
-      notes.push(...from.layout.placements.filter(p => !kept.placements.some(k => k.id === p.id)).map(p => `Removed ${p.id}`));
-      if (!isOwn(layout)) {
-        layout = ownLayout(layout, designs);
-        notes.push(`Your furniture edits go to ${layout.name}; ${from.layout.name} stays as it was`);
-      }
-      notes.push(...layoutProblems(layout, draft).map(p => p.message).filter(m => !before.has(m)).slice(0, 2));
-    }
-    sendEditor({ type: 'COMMIT', draft, layout, from, notice: notes.filter(Boolean).join('. ') });
+    const { snapshot, notice } = landEdit(edited, from, designs);
+    sendEditor({ type: 'COMMIT', ...snapshot, from, notice });
   };
   /** Land an operation; one with nothing to do throws, and its message is shown. */
   const apply = (change: () => Snapshot) => {
