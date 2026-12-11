@@ -1,0 +1,1041 @@
+{
+  "schemaVersion": 1,
+  "metadata": {
+    "apartment": "DPTO 309–2009, 2209, 2309, 2509",
+    "source": "Departamento_09_Plano_Con_Cotas.pdf",
+    "area": {
+      "value": 41.64,
+      "status": "verified",
+      "definition": "Both roofed and total area printed; inclusion of walls/shafts uncertain"
+    },
+    "units": "metres"
+  },
+  "coordinateSystem": {
+    "horizontal": [
+      "X",
+      "Z"
+    ],
+    "vertical": "Y",
+    "floor": 0,
+    "origin": "Bedroom west wall aligned with source pixel (190,166), north at negative Z",
+    "traceScalePixelsPerMetre": 159.5
+  },
+  "defaults": {
+    "ceilingHeight": 2.4,
+    "interiorWall": 0.1,
+    "exteriorWall": 0.15,
+    "windowHeight": 1.2,
+    "windowSill": 0.9,
+    "parapetHeight": 1.2,
+    "frameWidth": 0.025,
+    "frameDepth": 0.035,
+    "status": "default"
+  },
+  "vertices": {
+    "A": [
+      1.12,
+      0
+    ],
+    "B": [
+      6.27,
+      0
+    ],
+    "C": [
+      6.97,
+      0.66
+    ],
+    "D": [
+      6.97,
+      3
+    ],
+    "E": [
+      7.64,
+      3
+    ],
+    "F": [
+      7.64,
+      4.55
+    ],
+    "G": [
+      7.03,
+      4.55
+    ],
+    "H": [
+      7.03,
+      5.86
+    ],
+    "I": [
+      5.25,
+      5.86
+    ],
+    "J": [
+      5.25,
+      6.02
+    ],
+    "K": [
+      4.05,
+      6.02
+    ],
+    "L": [
+      4.05,
+      5.86
+    ],
+    "M": [
+      0,
+      5.86
+    ],
+    "N": [
+      0,
+      3
+    ],
+    "O": [
+      1.12,
+      3
+    ],
+    "P": [
+      1.98,
+      3
+    ],
+    "Q": [
+      1.98,
+      0
+    ],
+    "R": [
+      4.05,
+      3
+    ],
+    "S": [
+      4.05,
+      3.9
+    ],
+    "T": [
+      5.25,
+      3.9
+    ],
+    "U": [
+      5.25,
+      3
+    ]
+  },
+  "perimeter": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O"
+  ],
+  "originalOutline": {
+    "source": "The traced perimeter before any owner edits (2026-12-10). The editor warns when the flat grows past it; it is not a surveyed boundary.",
+    "polygon": [
+      [
+        1.12,
+        0
+      ],
+      [
+        6.27,
+        0
+      ],
+      [
+        6.97,
+        0.66
+      ],
+      [
+        6.97,
+        3
+      ],
+      [
+        7.64,
+        3
+      ],
+      [
+        7.64,
+        4.55
+      ],
+      [
+        7.03,
+        4.55
+      ],
+      [
+        7.03,
+        5.86
+      ],
+      [
+        5.25,
+        5.86
+      ],
+      [
+        5.25,
+        6.02
+      ],
+      [
+        4.05,
+        6.02
+      ],
+      [
+        4.05,
+        5.86
+      ],
+      [
+        0,
+        5.86
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1.12,
+        3
+      ]
+    ]
+  },
+  "rooms": [
+    {
+      "id": "living",
+      "ceiling": {
+        "height": 2.44,
+        "status": "estimated",
+        "source": "Owner approximate finished-floor to ceiling measurement; not professionally surveyed."
+      },
+      "name": "Living / dining",
+      "polygon": [
+        "Q",
+        "B",
+        "C",
+        "D",
+        "U",
+        "T",
+        "S",
+        "R",
+        "P"
+      ],
+      "label": [
+        4.3,
+        1.5
+      ],
+      "color": "#ded6c9",
+      "status": "estimated"
+    },
+    {
+      "id": "bedroom",
+      "ceiling": {
+        "height": 2.4,
+        "status": "estimated",
+        "source": "Owner approximate finished-floor to ceiling measurement; not professionally surveyed."
+      },
+      "name": "Main bedroom",
+      "polygon": [
+        "N",
+        "P",
+        "R",
+        "S",
+        "L",
+        "M"
+      ],
+      "label": [
+        1.8,
+        4.5
+      ],
+      "color": "#d4c6b2",
+      "status": "estimated"
+    },
+    {
+      "id": "bathroom",
+      "ceiling": {
+        "height": 2.42,
+        "status": "estimated",
+        "source": "Owner approximate finished-floor to ceiling measurement; not professionally surveyed."
+      },
+      "name": "Bathroom",
+      "polygon": [
+        "S",
+        "T",
+        "J",
+        "K"
+      ],
+      "label": [
+        4.65,
+        5
+      ],
+      "color": "#b8cccf",
+      "status": "estimated"
+    },
+    {
+      "id": "kitchen",
+      "ceiling": {
+        "height": 2.43,
+        "status": "estimated",
+        "source": "Owner approximate finished-floor to ceiling measurement; not professionally surveyed."
+      },
+      "name": "Integrated kitchen",
+      "polygon": [
+        "U",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "T"
+      ],
+      "label": [
+        6.35,
+        4.2
+      ],
+      "color": "#d5d9c8",
+      "status": "estimated"
+    },
+    {
+      "id": "balcony",
+      "ceiling": {
+        "height": 2.1,
+        "status": "estimated",
+        "source": "Owner approximate finished-floor to ceiling measurement; not professionally surveyed."
+      },
+      "name": "Balcony",
+      "polygon": [
+        "A",
+        "Q",
+        "P",
+        "O"
+      ],
+      "label": [
+        1.55,
+        1.5
+      ],
+      "color": "#bdc5b2",
+      "status": "estimated"
+    }
+  ],
+  "walls": [
+    {
+      "id": "exterior-0",
+      "a": "A",
+      "b": "Q",
+      "thickness": 0.15,
+      "height": 1.2,
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-1",
+      "a": "B",
+      "b": "C",
+      "thickness": 0.15,
+      "height": 2.44,
+      "heightRooms": [
+        "living"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-2",
+      "a": "C",
+      "b": "D",
+      "thickness": 0.15,
+      "height": 2.44,
+      "heightRooms": [
+        "living"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-3",
+      "a": "D",
+      "b": "E",
+      "thickness": 0.15,
+      "height": 2.43,
+      "heightRooms": [
+        "kitchen"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-4",
+      "a": "E",
+      "b": "F",
+      "thickness": 0.15,
+      "height": 2.43,
+      "heightRooms": [
+        "kitchen"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-5",
+      "a": "F",
+      "b": "G",
+      "thickness": 0.15,
+      "height": 2.43,
+      "heightRooms": [
+        "kitchen"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-6",
+      "a": "G",
+      "b": "H",
+      "thickness": 0.15,
+      "height": 2.43,
+      "heightRooms": [
+        "kitchen"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-7",
+      "a": "H",
+      "b": "I",
+      "thickness": 0.15,
+      "height": 2.43,
+      "heightRooms": [
+        "kitchen"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-8",
+      "a": "I",
+      "b": "J",
+      "thickness": 0.15,
+      "height": 2.42,
+      "heightRooms": [
+        "bathroom"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-9",
+      "a": "J",
+      "b": "K",
+      "thickness": 0.15,
+      "height": 2.42,
+      "heightRooms": [
+        "bathroom"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-10",
+      "a": "K",
+      "b": "L",
+      "thickness": 0.15,
+      "height": 2.42,
+      "heightRooms": [
+        "bathroom"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-11",
+      "a": "L",
+      "b": "M",
+      "thickness": 0.15,
+      "height": 2.4,
+      "heightRooms": [
+        "bedroom"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-12",
+      "a": "M",
+      "b": "N",
+      "thickness": 0.15,
+      "height": 2.4,
+      "heightRooms": [
+        "bedroom"
+      ],
+      "status": "estimated",
+      "source": "Owner annotation image(1).png: the former window is a solid wall."
+    },
+    {
+      "id": "exterior-13",
+      "a": "N",
+      "b": "O",
+      "thickness": 0.15,
+      "height": 2.4,
+      "heightRooms": [
+        "bedroom"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "exterior-14",
+      "a": "O",
+      "b": "A",
+      "thickness": 0.15,
+      "height": 1.2,
+      "status": "estimated"
+    },
+    {
+      "id": "bedroom-top",
+      "a": "O",
+      "b": "R",
+      "thickness": 0.1,
+      "height": 2.44,
+      "heightRooms": [
+        "bedroom",
+        "living",
+        "balcony"
+      ],
+      "status": "estimated",
+      "source": "Existing O-R wall; window on O-P only (see bedroom-window). Start at O to avoid duplicate N-O geometry."
+    },
+    {
+      "id": "bedroom-east",
+      "a": "S",
+      "b": "L",
+      "thickness": 0.1,
+      "height": 2.42,
+      "heightRooms": [
+        "bedroom",
+        "bathroom"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "bath-top",
+      "a": "S",
+      "b": "T",
+      "thickness": 0.1,
+      "height": 2.44,
+      "heightRooms": [
+        "bathroom",
+        "living"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "bathroom-approach-return",
+      "a": "U",
+      "b": "T",
+      "thickness": 0.1,
+      "height": 2.44,
+      "heightRooms": [
+        "living",
+        "kitchen"
+      ],
+      "status": "estimated",
+      "source": "Owner reports missing wall outside bathroom; video approximately 00:46-00:52 shows separating return. Mapped provisionally to existing U-T circulation/kitchen edge. Kitchen remains accessible along U-D."
+    },
+    {
+      "id": "bath-east",
+      "a": "T",
+      "b": "I",
+      "thickness": 0.1,
+      "height": 2.43,
+      "heightRooms": [
+        "bathroom",
+        "kitchen"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "balcony-glazing",
+      "a": "Q",
+      "b": "P",
+      "thickness": 0.1,
+      "height": 2.44,
+      "heightRooms": [
+        "living",
+        "balcony"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "living-north",
+      "a": "Q",
+      "b": "B",
+      "thickness": 0.15,
+      "height": 2.44,
+      "heightRooms": [
+        "living"
+      ],
+      "status": "estimated"
+    },
+    {
+      "id": "bedroom-entry",
+      "a": "R",
+      "b": "S",
+      "thickness": 0.1,
+      "height": 2.44,
+      "heightRooms": [
+        "bedroom",
+        "living"
+      ],
+      "status": "estimated",
+      "source": "Source PDF page 1: bedroom door swing on the short recessed R-S edge. Placement remains estimated."
+    },
+    {
+      "id": "bathroom-hall-front",
+      "a": "R",
+      "b": "U",
+      "thickness": 0.1,
+      "height": 2.44,
+      "heightRooms": [
+        "living"
+      ],
+      "status": "estimated",
+      "source": "Video approximately 00:46-00:52 and 01:12-01:22 shows a cased doorway into a short hall serving bathroom (ahead) and bedroom (side). Mapped to the R-U line of the existing recess; position not measured."
+    }
+  ],
+  "openings": [
+    {
+      "id": "entrance",
+      "wall": "exterior-2",
+      "offset": 1.44,
+      "width": 0.9,
+      "height": 2.1,
+      "sill": 0,
+      "type": "door",
+      "connects": [
+        "outside",
+        "living"
+      ],
+      "status": "default"
+    },
+    {
+      "id": "bedroom-door",
+      "wall": "bedroom-entry",
+      "offset": 0.05,
+      "width": 0.8,
+      "height": 2.1,
+      "sill": 0,
+      "type": "door",
+      "connects": [
+        "living",
+        "bedroom"
+      ],
+      "status": "default",
+      "source": "Relocated from the owner-rejected north-wall opening to the R-S recessed edge shown by the source door swing; size remains a visualization default."
+    },
+    {
+      "id": "bath-door",
+      "wall": "bath-top",
+      "offset": 0.02,
+      "width": 0.7,
+      "height": 2.1,
+      "sill": 0,
+      "type": "door",
+      "connects": [
+        "living",
+        "bathroom"
+      ],
+      "status": "default"
+    },
+    {
+      "id": "balcony-access",
+      "wall": "balcony-glazing",
+      "offset": 2.1,
+      "width": 0.8,
+      "height": 2.1,
+      "sill": 0,
+      "type": "door",
+      "connects": [
+        "living",
+        "balcony"
+      ],
+      "status": "default"
+    },
+    {
+      "id": "living-glass",
+      "wall": "balcony-glazing",
+      "offset": 0.08,
+      "width": 2,
+      "height": 2.1,
+      "sill": 0,
+      "type": "window",
+      "status": "estimated"
+    },
+    {
+      "id": "bedroom-window",
+      "wall": "bedroom-top",
+      "operation": "sliding",
+      "panels": 2,
+      "offset": 0.05,
+      "width": 0.76,
+      "height": 1.2,
+      "sill": 0.9,
+      "type": "window",
+      "status": "estimated",
+      "source": "Owner choice (2026-11-17): window runs N-P as one band split by the pier at O; N-O faces exterior, O-P faces the balcony, P-R stays solid wall because living lies beyond it. Video approximately 00:28-00:35 and 01:28-01:40 shows window, pier, then open air. Spans are traced-wall lengths minus 0.05 m jambs, not measured; 1.20 m height, 0.90 m sill and two panels are visualization defaults."
+    },
+    {
+      "id": "bedroom-window-exterior",
+      "wall": "exterior-13",
+      "operation": "sliding",
+      "panels": 2,
+      "offset": 0.05,
+      "width": 1.02,
+      "height": 1.2,
+      "sill": 0.9,
+      "type": "window",
+      "status": "estimated",
+      "source": "Owner choice (2026-11-17): window runs N-P as one band split by the pier at O; N-O faces exterior, O-P faces the balcony, P-R stays solid wall because living lies beyond it. Video approximately 00:28-00:35 and 01:28-01:40 shows window, pier, then open air. Spans are traced-wall lengths minus 0.05 m jambs, not measured; 1.20 m height, 0.90 m sill and two panels are visualization defaults."
+    },
+    {
+      "id": "bathroom-hall-entry",
+      "wall": "bathroom-hall-front",
+      "offset": 0.15,
+      "width": 0.9,
+      "height": 2.1,
+      "sill": 0,
+      "type": "door",
+      "connects": [
+        "living",
+        "living"
+      ],
+      "status": "default",
+      "source": "Doorless cased opening seen in video; 0.90 m width and 0.15 m offset are visualization defaults."
+    }
+  ],
+  "soffits": [
+    {
+      "id": "bathroom-approach",
+      "room": "living",
+      "a": "R",
+      "b": "U",
+      "depth": 0.9,
+      "underside": 2.12,
+      "status": "estimated",
+      "source": "Owner approximate minimum 2.12 m; video around 01:12-01:22 shows downstands. Full R-U-T-S recess coverage is a provisional visualization assumption, not a measured footprint."
+    },
+    {
+      "id": "kitchen-entry",
+      "room": "kitchen",
+      "a": "U",
+      "b": "D",
+      "depth": 0.2,
+      "underside": 2.12,
+      "status": "estimated",
+      "source": "Owner approximate minimum 2.12 m. North-edge placement and 0.20 m depth are unmeasured visualization defaults; confirm location and width on site."
+    },
+    {
+      "id": "bedroom-window-wall",
+      "room": "bedroom",
+      "a": "N",
+      "b": "R",
+      "depth": 0.2,
+      "underside": 2.12,
+      "status": "estimated",
+      "source": "Owner approximate minimum 2.12 m; video around 01:28-01:40 shows a window-side downstand. Full N-R span and 0.20 m depth are unmeasured visualization defaults."
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "sink",
+      "room": "kitchen",
+      "position": [
+        5.65,
+        0.48,
+        3.35
+      ],
+      "size": [
+        0.58,
+        0.95,
+        0.6
+      ],
+      "kind": "sink",
+      "status": "estimated"
+    },
+    {
+      "id": "hob",
+      "room": "kitchen",
+      "position": [
+        5.65,
+        0.45,
+        4.3
+      ],
+      "size": [
+        0.58,
+        0.9,
+        1.15
+      ],
+      "kind": "hob",
+      "status": "estimated"
+    },
+    {
+      "id": "fridge",
+      "room": "kitchen",
+      "position": [
+        7.25,
+        0.85,
+        3.95
+      ],
+      "size": [
+        0.6,
+        1.7,
+        0.65
+      ],
+      "kind": "cabinet",
+      "status": "estimated"
+    },
+    {
+      "id": "washer",
+      "room": "kitchen",
+      "position": [
+        5.65,
+        0.45,
+        5.45
+      ],
+      "size": [
+        0.6,
+        0.9,
+        0.6
+      ],
+      "kind": "washer",
+      "status": "estimated"
+    },
+    {
+      "id": "laundry",
+      "room": "kitchen",
+      "position": [
+        6.75,
+        0.48,
+        5.45
+      ],
+      "size": [
+        0.5,
+        0.95,
+        0.6
+      ],
+      "kind": "sink",
+      "status": "estimated"
+    },
+    {
+      "id": "toilet",
+      "room": "bathroom",
+      "position": [
+        4.8,
+        0.22,
+        4.85
+      ],
+      "size": [
+        0.4,
+        0.44,
+        0.65
+      ],
+      "kind": "toilet",
+      "status": "estimated"
+    },
+    {
+      "id": "basin",
+      "room": "bathroom",
+      "position": [
+        4.9,
+        0.43,
+        4.15
+      ],
+      "size": [
+        0.45,
+        0.86,
+        0.38
+      ],
+      "kind": "sink",
+      "status": "estimated"
+    },
+    {
+      "id": "shower",
+      "room": "bathroom",
+      "position": [
+        4.65,
+        0.04,
+        5.65
+      ],
+      "size": [
+        1.05,
+        0.08,
+        0.65
+      ],
+      "kind": "shower",
+      "status": "estimated"
+    },
+    {
+      "id": "wardrobe",
+      "room": "bedroom",
+      "position": [
+        3.71,
+        1.05,
+        4.45
+      ],
+      "size": [
+        0.56,
+        2.1,
+        1
+      ],
+      "kind": "cabinet",
+      "status": "estimated",
+      "source": "flatv2.mp4 approximately 3:30-4:30 shows a two-door full-height wardrobe directly beside the bedroom door, about two door-leaf widths long; overhead cabinets continue along the wall above the bed (not modelled). Length scaled from the leaves and depth from the traced gap east of the printed 3.37 m clear width; neither is measured."
+    },
+    {
+      "id": "kitchen-upper-cabinets",
+      "room": "kitchen",
+      "position": [
+        5.535,
+        1.85,
+        4.5
+      ],
+      "size": [
+        0.35,
+        0.7,
+        1.4
+      ],
+      "kind": "cabinet",
+      "status": "estimated",
+      "source": "flatv2.mp4 approximately 0:00-1:10 shows wall cabinets above the hob counter run, not above the main sink (microwave shelf there). Mounted 1.50-2.20 m against the T-I wall within the counter footprint; height, depth and length are visualization defaults, not measured."
+    },
+    {
+      "id": "kitchen-west-base-infill",
+      "room": "kitchen",
+      "position": [
+        5.65,
+        0.45,
+        5.013
+      ],
+      "size": [
+        0.58,
+        0.9,
+        0.275
+      ],
+      "kind": "cabinet",
+      "status": "estimated",
+      "source": "flatv2.mp4 approximately 0:00-1:10: west counter run is continuous from the main sink past the hob to the washer. Sizes and positions are visualization defaults, not measured."
+    },
+    {
+      "id": "kitchen-east-base",
+      "room": "kitchen",
+      "position": [
+        6.78,
+        0.45,
+        4.875
+      ],
+      "size": [
+        0.5,
+        0.9,
+        0.55
+      ],
+      "kind": "cabinet",
+      "status": "estimated",
+      "source": "flatv2.mp4 approximately 0:00-1:10: short granite counter on the east side between the fridge and the laundry sink. Sizes and positions are visualization defaults, not measured."
+    },
+    {
+      "id": "kitchen-sink-wall-cabinet",
+      "room": "kitchen",
+      "position": [
+        5.535,
+        1.85,
+        3.35
+      ],
+      "size": [
+        0.35,
+        0.7,
+        0.6
+      ],
+      "kind": "cabinet",
+      "status": "estimated",
+      "source": "flatv2.mp4 approximately 0:00-1:10: wall cabinet with open microwave shelf above the main sink at the living edge. Sizes and positions are visualization defaults, not measured."
+    },
+    {
+      "id": "kitchen-east-wall-cabinet",
+      "room": "kitchen",
+      "position": [
+        6.855,
+        1.85,
+        4.875
+      ],
+      "size": [
+        0.35,
+        0.7,
+        0.55
+      ],
+      "kind": "cabinet",
+      "status": "estimated",
+      "source": "flatv2.mp4 approximately 0:00-1:10: wall cabinet above the east counter beside the fridge. Sizes and positions are visualization defaults, not measured."
+    },
+    {
+      "id": "water-heater",
+      "room": "kitchen",
+      "position": [
+        6.125,
+        1.7,
+        5.735
+      ],
+      "size": [
+        0.35,
+        0.6,
+        0.25
+      ],
+      "kind": "cabinet",
+      "status": "estimated",
+      "source": "flatv2.mp4 approximately 0:00-1:10: wall-mounted water heater on the far wall above the washer/laundry corner. Sizes and positions are visualization defaults, not measured."
+    }
+  ],
+  "balcony": {
+    "polygon": [
+      "A",
+      "Q",
+      "P",
+      "O"
+    ],
+    "access": "balcony-access",
+    "parapetWalls": [
+      "exterior-0",
+      "exterior-14"
+    ],
+    "status": "estimated"
+  },
+  "dimensions": [
+    {
+      "id": "bedroom-width",
+      "value": 3.37,
+      "status": "verified",
+      "source": "Source PDF page 1; transcription page 2",
+      "description": "Clear bedroom horizontal dimension; closet excluded"
+    },
+    {
+      "id": "bedroom-depth",
+      "value": 2.81,
+      "status": "verified",
+      "source": "Source PDF page 1; transcription page 2",
+      "description": "Clear bedroom vertical dimension"
+    },
+    {
+      "id": "living-width",
+      "value": 4.94,
+      "status": "verified",
+      "source": "Source PDF page 1; transcription page 2",
+      "description": "Living horizontal dimension to east wall"
+    },
+    {
+      "id": "dining-return",
+      "value": 1.24,
+      "status": "verified",
+      "source": "Source PDF page 1; transcription page 2",
+      "description": "Vertical return beside dining"
+    },
+    {
+      "id": "entrance-dimension",
+      "value": 1,
+      "status": "verified",
+      "source": "Source PDF page 1; transcription page 2",
+      "description": "Printed entrance vertical dimension, not confirmed door-leaf width"
+    }
+  ],
+  "provenance": {
+    "verified": "Only printed dimensions and area; coordinates are NOT verified",
+    "estimated": "Plan page 1 pixel tracing calibrated independently by 3.37, 2.81 and 4.94 m dimensions; coordinates rounded to 0.01 m for editability, not survey precision",
+    "default": "Wall thicknesses, door/window sizes, frame profiles and fixture elevations are visualization assumptions. Room heights and soffit undersides are approximate owner measurements, not drawing-verified. Soffit footprints are provisional defaults.",
+    "ownerFeedback": "Former bedroom north-wall door and west-window locations remain rejected. Bedroom window spans N-P across the O pier (exterior then balcony); P-R is solid because living lies beyond it. Balcony is confirmed rectangular, not L-shaped. Provisional U-T bathroom-approach return reflect owner/video interpretation, not drawing-verified measurements. Heights are approximate owner values; exact geometry needs on-site confirmation."
+  }
+}

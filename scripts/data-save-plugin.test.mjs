@@ -80,7 +80,7 @@ test('the dev endpoint writes Design files that parse, and refuses those that do
   await server.listen();
   t.after(() => server.close());
   const base = server.resolvedUrls.local[0].replace(/\/$/, '');
-  const design = JSON.parse(readFileSync(new URL('../data/designs/example-scandi.json', import.meta.url), 'utf8'));
+  const design = JSON.parse(readFileSync(new URL('./test-data/example-scandi.json', import.meta.url), 'utf8'));
   const put = (id, body) => fetch(`${base}/__data-save/designs/${id}.json`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const mix = { ...design, id: 'mix-1', status: 'proposed' };
   assert.equal((await put('mix-1', mix)).status, 200);

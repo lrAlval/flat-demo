@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import raw from '../data/measurements.json' with { type: 'json' };
+import raw from './test-data/space.json' with { type: 'json' };
 import { createApartmentModel } from '../src/apartment-model.ts';
 import { newProblems, dragVertices } from '../src/editor-state.ts';
 import { validateMeasurements } from '../src/validate-measurements.ts';

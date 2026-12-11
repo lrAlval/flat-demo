@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import raw from '../data/measurements.json' with { type: 'json' };
+import raw from './test-data/space.json' with { type: 'json' };
 import { catalogue, parseDesign } from '../src/designs.ts';
-import { checkDesign } from '../src/design-check.ts';
+import { checkDesign as checkIn } from '../src/design-check.ts';
 import { drawWall } from '../src/structure-ops.ts';
 
-const example = parseDesign(JSON.parse(readFileSync(new URL('../data/designs/example-scandi.json', import.meta.url), 'utf8')), catalogue);
+const example = parseDesign(JSON.parse(readFileSync(new URL('./test-data/example-scandi.json', import.meta.url), 'utf8')), catalogue);
+const checkDesign = (design, context) => checkIn(design, { space: raw, ...context });
 const withPieces = (...pieces) => ({ ...example, placements: [...example.placements, ...pieces] });
 const without = id => ({ ...example, placements: example.placements.filter(p => p.id !== id) });
 const messages = r => r.rejections.map(x => `${x.rule}: ${x.message}`).join('\n');
@@ -91,7 +92,7 @@ test('the second desk may move to the bedroom, but living keeps at least one', (
   assert(none.rejections.some(x => x.rule === 'program' && /flat needs 2 × workstation/.test(x.message)), messages(none));
 });
 
-const japandi = parseDesign(JSON.parse(readFileSync(new URL('../data/designs/round1-japandi-window-desks.json', import.meta.url), 'utf8')), catalogue);
+const japandi = parseDesign(JSON.parse(readFileSync(new URL('./test-data/round1-japandi-window-desks.json', import.meta.url), 'utf8')), catalogue);
 const turned = (design, id, rotation) => ({ ...design, placements: design.placements.map(p => p.id === id ? { ...p, rotation } : p) });
 
 test('orientation ranks a side-lit desk above one facing the glass, and that above one with its back to the window', () => {
@@ -127,7 +128,7 @@ test('a compact desk is allowed in the bedroom only, and the built-in wardrobe f
 });
 
 test('every zone, a bed included, is reachable on foot from the entrance', () => {
-  const split = parseDesign(JSON.parse(readFileSync(new URL('../data/designs/round2-split-rooms.json', import.meta.url), 'utf8')), catalogue);
+  const split = parseDesign(JSON.parse(readFileSync(new URL('./test-data/round2-split-rooms.json', import.meta.url), 'utf8')), catalogue);
   const { zones } = checkDesign(split).scorecard.layout.paths;
   assert(zones.some(z => z.zone === 'bedroom sleep'));
   for (const z of zones) assert(Number.isFinite(z.ratio), `${z.zone} unreachable`);
