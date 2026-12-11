@@ -161,7 +161,7 @@ main.editing .viewport.collapsed{display:none}
 @keyframes menu-in{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.context-menu{animation:none}}
 .views .theme{text-transform:capitalize}
 
-.catalogue-panel~.plan-pane .plan-toolbar>b{display:none}.catalogue-panel~.plan-pane .plan-toolbar{flex-wrap:wrap;row-gap:4px;justify-content:flex-start}
+.catalogue-panel~.plan-pane .plan-toolbar>b{display:none}.plan-pane .plan-toolbar{flex-wrap:wrap;row-gap:4px}.catalogue-panel~.plan-pane .plan-toolbar{justify-content:flex-start}
 .catalogue-panel{width:292px;flex-shrink:0;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
 .catalogue-panel header{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:16px 16px 12px;border-bottom:1px solid var(--line)}.catalogue-panel h2{font-size:15px;margin:0}
 .catalogue-panel header button{padding:2px 9px;font-size:16px;background:none;color:var(--muted)}.catalogue-panel input{grid-column:1/-1;font:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--sheet);color:var(--ink)}
