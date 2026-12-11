@@ -14,6 +14,8 @@ import { ComparePane, DesignScene } from './design-scene';
 import { moods } from './moods';
 import { ContextMenu } from './context-menu';
 import { CataloguePanel } from './catalogue-panel';
+import { GeneratePanel } from './generate-panel';
+import type { LayoutOption } from './generate';
 import { menuFor, type EditAction, type MenuTarget } from './edit-menu';
 import { EditPanel } from './edit-panel';
 import { keepDraft, keptDraft } from './draft-store';
@@ -71,6 +73,7 @@ function App() {
   const [menu, setMenu] = useState<MenuTarget | null>(null);
   /** The furniture list, open at a point: to add a piece there, or to swap `piece` for another. */
   const [furnishing, setFurnishing] = useState<{ at?: XZ; piece?: string } | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
   const [editFocus, setEditFocus] = useState<Pose>(() => poseOver(Object.values(editor.draft.vertices)));
   const [tool, setTool] = useState<Tool>('select');
   const [chain, setChain] = useState<XZ | null>(null);
@@ -150,6 +153,12 @@ function App() {
   const land = (edited: Snapshot, from = now) => {
     const { snapshot, notice } = landEdit(edited, from, designs);
     sendEditor({ type: 'COMMIT', ...snapshot, from, notice });
+  };
+  /** Put a suggested layout on the plan, in one undo step. */
+  const useSuggestion = ({ name, layout, added }: LayoutOption) => {
+    const { snapshot } = landEdit({ ...now, layout }, now, designs);
+    sendEditor({ type: 'COMMIT', ...snapshot, from: now, notice: `“${name}” is on the plan with ${added.length} new pieces. Save keeps it` });
+    return snapshot.layout;
   };
   /** Land an operation; one with nothing to do throws, and its message is shown. */
   const apply = (change: () => Snapshot) => {
@@ -298,10 +307,11 @@ function App() {
     </Sidebar>
     {furnishing && !live && <CataloguePanel swapping={swapping && catalogue.item(swapping.item)} colours={{ main: editor.layout?.palette.secondary ?? '#c9b79c', fabric: editor.layout?.palette.accent ?? '#3f6e73' }} onClose={closeFurnishing}
       onPlace={item => furnish(item, furnishing)} onDrop={(item, x, y) => { const at = plan.current!.pointAt(x, y); if (at) furnish(item, { at }); }} />}
+    {suggesting && !live && <GeneratePanel now={now} hidden={furnishing !== null} onUse={useSuggestion} onClose={() => setSuggesting(false)} />}
     {!live && <section className="plan-pane" aria-label="Plan editor">
       <div className="plan-toolbar"><b>PLAN / EDIT</b>
         <div className="tools" role="group" aria-label="Tools">{TOOLS.map(([t, key, label]) =>
-          <button key={t} aria-pressed={t === 'furniture' ? furnishing !== null : tool === t} onClick={() => t === 'furniture' && furnishing ? closeFurnishing() : pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button className="lock" aria-pressed={fixed} title="Walls, doors, windows, rooms, soffits and fixtures" onClick={() => { pickTool('select'); build(() => lockStructure(editor.draft, !fixed)); }}>{fixed ? 'Structure locked' : 'Lock structure'}</button><button aria-pressed={zoned} title="What each part of the floor is for, and the walkways to keep free" onClick={() => setZoned(z => !z)}>Zones</button><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
+          <button key={t} aria-pressed={t === 'furniture' ? furnishing !== null : tool === t} onClick={() => t === 'furniture' && furnishing ? closeFurnishing() : pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button className="lock" aria-pressed={fixed} title="Walls, doors, windows, rooms, soffits and fixtures" onClick={() => { pickTool('select'); build(() => lockStructure(editor.draft, !fixed)); }}>{fixed ? 'Structure locked' : 'Lock structure'}</button><button aria-pressed={zoned} title="What each part of the floor is for, and the walkways to keep free" onClick={() => setZoned(z => !z)}>Zones</button><button aria-pressed={suggesting && !furnishing} title="Plan the furniture for a room or the whole flat" onClick={() => { if (furnishing) closeFurnishing(); setSuggesting(s => furnishing ? true : !s); }}>Suggest</button><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
       <PlanView ref={plan} shape={shape} stretch={stretch} onStretch={setStretch} onMenu={openMenu} onLocked={item => notify(lockedMessage(item))} draft={editor.draft} layout={editor.layout} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
         onDraft={next => sendEditor({ type: 'SET_DRAFT', ...next })} onCommit={(from, moved) => land(moved.length ? { ...now, draft: closeRooms(from.draft, now.draft, moved) } : now, from)} onFocusRoom={focusRoom} />
       {editor.notice && <div className="plan-notice" role="alert"><span>{editor.notice.text}</span>

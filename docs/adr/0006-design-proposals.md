@@ -36,6 +36,9 @@ Round 1 was impractical: the living room was cramped, zoning poor, flow awkward 
 - **Bedroom (#75).** A search showed that a 1.0 m desk, the bed with 0.60 m access, a 1.2 m wardrobe and paths can't all fit in the 2.7 m deep bedroom. Owner decision: the bedroom may take a compact desk (0.80 × 0.45 m), the extra wardrobe becomes optional (the built-in one remains), and the built-in wardrobe's front must stay clear (`keepClear` in the program).
 - **Scorecard.** Adds zoning, free floor, path directness and orientation as separate lines, never rejecting. Optional uses show neutrally as extras (#74).
 
+## Amendment (2026-12-11, #109)
+The owner found agents' Designs weak on furniture, and wants suggestions without an agent. [ADR 0009](0009-layout-generator.md) adds a generator in the app. Agents may still propose Designs; the checker judges both.
+
 ## Consequences
 - Extend the save allowlist to `data/designs/*.json`.
 - Re-check Designs whenever the Space changes.

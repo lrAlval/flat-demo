@@ -8,7 +8,7 @@ import { fixtureFront } from './fixture-parts.ts';
 // what each part of the rest is for. Worked out from the Space and the room program on the checker's grid. Pure.
 
 /** A stretch of wall in a room that furniture can stand against: its ends on the wall's face, the direction into the room, and the height free above the floor. */
-export type StandingRun = { room: string; wall: string; from: XZ; to: XZ; into: XZ; length: number; height: number };
+export type StandingRun = { room: string; wall: string; from: XZ; to: XZ; into: XZ; length: number; height: number; /** Along fixed glass: something low can stand there, at the cost of the view. */ glass: boolean };
 /** Part of a room's floor for one activity: `entry`, `work`, `lounge`, `dining`, `sleep`, or the room's own id where nothing divides it. */
 export type Zone = { room: string; name: string; cells: number[]; area: number; /** A point inside it, near its middle. */ middle: XZ };
 export type RoomShape = { floor: Floor; runs: StandingRun[]; /** The same for pieces hung on the wall, which may hang over fixtures. */ hanging: StandingRun[]; zones: Zone[]; /** Cells to keep free: walkways, door swings and the floor in front of fixtures. */ clear: Uint8Array };
@@ -38,19 +38,19 @@ function runsOf(space: Measurements, { cellAt, room, blocked, fixturesAt }: Floo
         const q = out(t, wall.thickness / 2 + CELL), id = room[cellAt(q)], home = space.rooms.find(r => r.id === id), gaps = within(t);
         if (!home || gaps.some(o => o.type === 'door') || !DEPTHS.every(by => { const i = cellAt(out(t, wall.thickness / 2 + by)); return free(i) && room[i] === id; })) return null;
         const over = soffits.filter(({ min, max }) => q[0] > min[0] && q[0] < max[0] && q[1] > min[2] && q[1] < max[2]).map(s => s.underside);
-        return { room: home.id, height: Math.min(home.ceiling.height, ...over, ...gaps.map(o => o.sill)) };
+        return { room: home.id, height: Math.min(home.ceiling.height, ...over, ...gaps.filter(o => o.operation === 'sliding').map(o => o.sill)), glass: gaps.some(o => o.operation !== 'sliding') };
       };
-      const found: { start: number; end: number; room: string; height: number }[] = [];
+      const found: { start: number; end: number; room: string; height: number; glass: boolean }[] = [];
       let last: ReturnType<typeof standing> = null;
       for (let n = 0; n < steps; n++) {
         const here = standing((n + .5) * CELL);
-        if (here && last && last.room === here.room && last.height === here.height) found.at(-1)!.end = (n + 1) * CELL;
+        if (here && last && last.room === here.room && last.height === here.height && last.glass === here.glass) found.at(-1)!.end = (n + 1) * CELL;
         else if (here) found.push({ start: n * CELL, end: (n + 1) * CELL, ...here });
         last = here;
       }
-      return found.filter(r => r.end - r.start >= SHORTEST_RUN).map(({ start, end, room, height }) => ({ room, wall: wall.id, from: out(start, wall.thickness / 2), to: out(end, wall.thickness / 2), into, length: end - start, height }));
+      return found.filter(r => r.end - r.start >= SHORTEST_RUN).map(({ start, end, room, height, glass }) => ({ room, wall: wall.id, from: out(start, wall.thickness / 2), to: out(end, wall.thickness / 2), into, length: end - start, height, glass }));
     });
-  }).filter(run => run.height > .2); // beside floor-length glass nothing stands
+  }).filter(run => run.height > .2); // nothing stands where a sliding window reaches the floor
 }
 
 type Doorway = { mid: XZ; width: number; normal: XZ; outside: boolean };

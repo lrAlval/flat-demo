@@ -83,7 +83,7 @@ function DesignDiff({ from, to }: { from?: Design; to: Design }) {
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 /** Practicality, one line per score with what to fix (ADR 0006 amendment). */
-function LayoutScores({ layout: { zoning, freeFloor, paths, orientation } }: { layout: Layout }) {
+export function LayoutScores({ layout: { zoning, freeFloor, paths, orientation } }: { layout: Layout }) {
   const detour = paths.zones.reduce((a, z) => z.ratio > a.ratio ? z : a, { zone: '', ratio: 1 });
   const lines: [string, number, string][] = [
     ['Zoning', zoning.score, zoning.issues[0] ?? 'zones are compact and separate'],

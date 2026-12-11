@@ -47,10 +47,10 @@ export function makeWay(layout: Design, before: Measurements, after: Measurement
 }
 
 /** A quick look before the full check: free floor in one room, with no other piece on it. Mounted pieces may hang over fixtures. */
-function isFree(layout: Design, id: string, { nx, nz, centre, room, blocked, fixturesAt }: Floor) {
+export function isFree(layout: Design, id: string, { around, centre, room, blocked, fixturesAt }: Floor) {
   const p = pieceOf(layout, id), f = footprint(p, catalogue);
   const others = layout.placements.filter(o => o !== p).map(o => footprint(o, catalogue)).filter(o => o.mount < f.top && f.mount < o.top);
-  for (let i = 0; i < nx * nz; i++) {
+  for (const i of around(f)) {
     const q = centre(i);
     if (!f.contains(q, -TOUCH)) continue;
     if (room[i] !== p.room || (blocked[i] && !(f.mount && fixturesAt[i].length)) || others.some(o => o.contains(q, -TOUCH))) return false;
