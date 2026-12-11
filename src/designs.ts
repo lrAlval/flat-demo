@@ -8,7 +8,7 @@ import type { Palette } from './twin-contract.ts';
 // Designs (ADR 0006): furniture catalogue, room program and Design files. Parsers are pure and fail loudly;
 // whether a Design fits the Space is the checker's job (#57).
 export type FurnitureItem = { id: string; name: string; /** How it is drawn. */ model: ModelKind; size: [number, number, number]; tags: string[]; uses: string[]; deployedDepth?: number; mount?: number;
-  /** Small things can stand on it. */ surface?: boolean; /** It stands on a surface when put over one. */ stacks?: boolean };
+  /** Small things can stand on it. */ surface?: boolean; /** It stands on a surface when put over one. */ stacks?: boolean; /** Fitted to the flat, which has none today: marked as a proposed addition. */ proposed?: boolean };
 /** `flat`: the use also counts across these rooms, which together need `flat.count` (ADR 0006 amendment, #73). */
 export type Requirement = { use: string; count: number; flat?: { count: number; rooms: string[] }; compact?: { rooms: string[]; size: [number, number] }; rule?: string };
 /** A fixture face that must stay clear `depth` metres out, e.g. the doors of a built-in wardrobe. `side` is the face's outward x/z direction. */

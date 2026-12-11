@@ -6,8 +6,8 @@ import { catalogue, heightOf, pieceSize, type Catalogue, type Design, type Place
 type Fixture = Measurements['fixtures'][number];
 export type Surface = { ref: string; top: number; contains(p: XZ): boolean };
 
-/** Counters, worktops and low built-ins: standing on the floor, with a top within reach. */
-const REACHABLE = 1.2, KINDS = new Set(['cabinet', 'washer']);
+/** Counters, worktops, low built-ins and the shower tray, for its screen: standing on the floor, with a top within reach. */
+const REACHABLE = 1.2, KINDS = new Set(['cabinet', 'washer', 'shower']);
 export const fixtureRef = (id: string) => `fixture:${id}`;
 const pieceRef = (id: string) => `piece:${id}`;
 

@@ -221,8 +221,8 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     {/* Higher pieces are drawn over, and picked before, what carries them. */}
     {layout && [...layout.placements].sort((a, b) => heightOf(a, catalogue) - heightOf(b, catalogue)).map(p => {
       const f = footprint(p, catalogue), [a, b] = [px(f.at(-f.w * .35, f.d / 2 - .05)), px(f.at(f.w * .35, f.d / 2 - .05))];
-      return <g key={p.id} data-piece={p.id} className={cls('piece', p.id, 'piece') + (p.on ? ' stacked' : f.mount ? ' mounted' : '')} onPointerDown={pick('piece', p.id)} onContextMenu={menu({ kind: 'piece', id: p.id })}>
-        <title>{f.item.name}</title>
+      return <g key={p.id} data-piece={p.id} className={cls('piece', p.id, 'piece') + (p.on ? ' stacked' : f.mount ? ' mounted' : '') + (f.item.proposed ? ' proposed' : '')} onPointerDown={pick('piece', p.id)} onContextMenu={menu({ kind: 'piece', id: p.id })}>
+        <title>{f.item.name + (f.item.proposed ? ' (proposed addition)' : '')}</title>
         <polygon points={f.corners.map(c => px(c).join(',')).join(' ')} />
         {/* The front: the side a person uses. */}
         <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />

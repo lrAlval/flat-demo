@@ -7,6 +7,7 @@
   --panel:light-dark(#faf9f5,#1b2521);
   --sheet:light-dark(#f7f6f1,#161f1c);
   --raised:light-dark(#ffffff,#2a3832);
+  --proposed:light-dark(#b5651d,#e6a15c);
   --well:light-dark(#e9ece4,#25322d);
   --hover:light-dark(#e0e5da,#31413a);
   --line:light-dark(#d8ded5,#36463f);
@@ -87,6 +88,7 @@ main.editing .viewport.collapsed{display:none}
 .plan-view .selected{stroke:var(--select)}.plan-view .fixture.selected,.plan-view .piece.selected polygon{fill:var(--select-fill);stroke-width:2}.plan-view .handle.selected{fill:var(--select)}
 .plan-view .flagged{stroke:var(--bad)}.plan-view .room.flagged{fill:var(--bad-floor)}
 .plan-view .piece.stacked polygon{fill:var(--raised)}
+.plan-view .piece.proposed:not(.selected){stroke:var(--proposed)}.plan-view .piece.proposed polygon{stroke-dasharray:6 3;stroke-width:2}
 .plan-view .turn-handle{cursor:grab}.plan-view .turn-handle line,.plan-view .turn-handle circle{stroke:var(--select)}.plan-view .turn-handle circle{fill:var(--raised)}.plan-view .turn-handle:hover circle{fill:var(--select)}
 .plan-view .alignment{pointer-events:none}.plan-view .alignment line{vector-effect:non-scaling-stroke}.plan-view .guide{stroke:#d6336c;stroke-width:1.5}.plan-view .gap line{stroke:var(--select);stroke-dasharray:3 3}
 .plan-view .locked{cursor:pointer}.plan-view .handle.locked:not(.selected){opacity:.3}

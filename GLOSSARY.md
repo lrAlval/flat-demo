@@ -40,5 +40,7 @@
 **Theme**: the look of the interface: Auto (follows the system), Light or Dark (`src/theme.ts`). Not a mood: a mood sets the twin's light and sky, and text over the 3D view follows that sky.
 **Height of a piece**: metres from the floor to its underside (`heightOf`): where the owner put it, else the catalogue's `mount`, else 0.
 **Furniture model**: how a catalogue item is drawn, built from plain parts at its real size (`src/furniture-parts.ts`). Legs, handles and boards keep their size when a piece is resized.
+**Proposed addition**: a fitted catalogue item, such as a mirror or a cabinet, that the flat does not have today (`proposed`). Edit marks it apart from the existing fixtures.
+**Fixture front**: the side a fixture is used from. It is worked out from the walls around it (`fixtureFront`), not measured.
 **Surface**: something small things can stand on (`src/stacking.ts`): a catalogue item marked `surface`, or a low counter, cabinet or washer. Items marked `stacks` rest on the surface under their middle (`on`), take their height from its top and go where it goes.
 **Custom piece**: a placement with its own `size` instead of its catalogue item's.

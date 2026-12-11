@@ -845,7 +845,7 @@
         1.7,
         0.65
       ],
-      "kind": "cabinet",
+      "kind": "fridge",
       "status": "estimated"
     },
     {
@@ -909,7 +909,7 @@
         0.86,
         0.38
       ],
-      "kind": "sink",
+      "kind": "basin",
       "status": "estimated"
     },
     {
@@ -1043,7 +1043,7 @@
         0.6,
         0.25
       ],
-      "kind": "cabinet",
+      "kind": "heater",
       "status": "estimated",
       "source": "flatv2.mp4 approximately 0:00-1:10: wall-mounted water heater on the far wall above the washer/laundry corner. Sizes and positions are visualization defaults, not measured."
     }

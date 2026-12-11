@@ -24,10 +24,23 @@
     { "id": "wardrobe-sliding-150", "name": "Sliding-door wardrobe 150", "model": "slidingWardrobe", "size": [1.5, 0.6, 2.0], "tags": ["storage"], "uses": ["wardrobe"] },
     { "id": "nightstand-wall", "name": "Wall-mounted bedside shelf", "model": "bedside", "size": [0.35, 0.25, 0.5], "tags": ["storage"], "uses": ["bedside"], "mount": 0.45, "surface": true },
     { "id": "balcony-fold-table", "name": "Fold-down balcony table", "model": "balconyTable", "size": [0.6, 0.4, 0.75], "tags": ["fold-away", "multifunctional"], "uses": ["balcony-table"], "surface": true },
-    { "id": "kitchen-wall-rail", "name": "Wall rail and shelf", "model": "wallRail", "size": [0.8, 0.2, 0.3], "tags": ["storage"], "uses": ["storage"], "mount": 1.15 },
-    { "id": "mirror-cabinet", "name": "Mirror cabinet", "model": "mirrorCabinet", "size": [0.5, 0.15, 0.6], "tags": ["storage", "multifunctional"], "uses": ["mirror"], "mount": 1.2 },
+    { "id": "kitchen-wall-rail", "name": "Wall rail and shelf", "model": "wallRail", "size": [0.8, 0.2, 0.3], "tags": ["storage"], "uses": ["storage"], "mount": 1.15, "proposed": true },
+    { "id": "mirror-cabinet", "name": "Mirror cabinet", "model": "mirrorCabinet", "size": [0.5, 0.15, 0.6], "tags": ["storage", "multifunctional"], "uses": ["mirror"], "mount": 1.2, "proposed": true },
     { "id": "microwave", "name": "Microwave", "model": "microwave", "size": [0.46, 0.35, 0.27], "tags": [], "uses": ["microwave"], "stacks": true },
     { "id": "table-lamp", "name": "Table lamp", "model": "lamp", "size": [0.22, 0.22, 0.42], "tags": [], "uses": ["lamp"], "stacks": true },
-    { "id": "plant-small", "name": "Small plant", "model": "plant", "size": [0.2, 0.2, 0.35], "tags": [], "uses": ["plant"], "stacks": true }
+    { "id": "plant-small", "name": "Small plant", "model": "plant", "size": [0.2, 0.2, 0.35], "tags": [], "uses": ["plant"], "stacks": true },
+    { "id": "mirror", "name": "Wall mirror", "model": "mirror", "size": [0.4, 0.04, 0.7], "tags": [], "uses": ["mirror"], "mount": 1.1, "proposed": true },
+    { "id": "towel-rail", "name": "Towel rail", "model": "towelRail", "size": [0.5, 0.08, 0.5], "tags": [], "uses": ["towels"], "mount": 0.8, "proposed": true },
+    { "id": "shower-screen", "name": "Shower screen", "model": "showerScreen", "size": [0.65, 0.04, 1.9], "tags": [], "uses": ["shower-screen"], "stacks": true, "proposed": true },
+    { "id": "toiletry-cabinet", "name": "Slim bathroom cabinet", "model": "cabinet", "size": [0.3, 0.25, 1.6], "tags": ["storage"], "uses": ["toiletries"], "proposed": true },
+    { "id": "pantry", "name": "Pantry cupboard", "model": "cabinet", "size": [0.4, 0.4, 1.9], "tags": ["storage"], "uses": ["pantry", "storage"], "proposed": true },
+    { "id": "cabinet-base-60", "name": "Base cabinet 60", "model": "cabinet", "size": [0.6, 0.5, 0.9], "tags": ["storage"], "uses": ["storage"], "surface": true, "proposed": true },
+    { "id": "cabinet-wall-60", "name": "Wall cabinet 60", "model": "cabinet", "size": [0.6, 0.35, 0.6], "tags": ["storage"], "uses": ["storage"], "mount": 1.5, "proposed": true },
+    { "id": "cleaning-cupboard", "name": "Cleaning cupboard", "model": "cabinet", "size": [0.45, 0.35, 1.9], "tags": ["storage"], "uses": ["cleaning", "storage"], "proposed": true },
+    { "id": "shoe-cabinet", "name": "Slim shoe cabinet", "model": "shoeCabinet", "size": [0.7, 0.2, 0.85], "tags": ["storage"], "uses": ["shoes"], "surface": true },
+    { "id": "coat-hooks", "name": "Coat hooks", "model": "coatHooks", "size": [0.6, 0.08, 0.12], "tags": [], "uses": ["coats"], "mount": 1.6, "proposed": true },
+    { "id": "laundry-basket", "name": "Laundry basket", "model": "laundryBasket", "size": [0.4, 0.3, 0.55], "tags": [], "uses": ["laundry"] },
+    { "id": "drying-rack", "name": "Folding drying rack", "model": "dryingRack", "size": [0.9, 0.5, 1], "tags": ["fold-away"], "uses": ["drying"] },
+    { "id": "bins", "name": "Recycling bins", "model": "bins", "size": [0.4, 0.3, 0.5], "tags": [], "uses": ["bins"] }
   ]
 }

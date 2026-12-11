@@ -130,7 +130,7 @@ export function inspectorFields(data: Measurements, selection: Selection, layout
   if (kind === 'piece') {
     const p = layout!.placements.find(p => p.id === id)!, item = catalogue.item(p.item), [w, d, h] = pieceSize(p, catalogue);
     const size = p.size ? 'custom' : 'catalogue', from = p.size ? `Resized by hand; the catalogue size is ${pieceSize({ item: p.item }, catalogue).join(' × ')} m` : 'Furniture catalogue size';
-    return { title: item.name, fields: [field('x', 'X', p.position[0], 'layout', layout!.name), field('z', 'Z', p.position[1], 'layout', layout!.name),
+    return { title: item.name + (item.proposed ? ' (proposed addition)' : ''), fields: [field('x', 'X', p.position[0], 'layout', layout!.name), field('z', 'Z', p.position[1], 'layout', layout!.name),
       field('rotation', 'Rotation', p.rotation, 'layout', layout!.name, { unit: '°' }),
       field('width', 'Width', w, size, from), field('depth', 'Depth', d, size, from), field('height', 'Height', h, size, from),
       field('bottom', 'Bottom', heightOf(p, catalogue), p.height === undefined ? 'catalogue' : 'custom', 'Height of its underside above the floor')] };

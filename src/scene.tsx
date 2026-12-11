@@ -3,6 +3,8 @@ import { Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { apartment, type ApartmentModel, type Opening, type Soffit, type Wall } from './apartment-model';
 import type { ThreeEvent } from '@react-three/fiber';
+import { fixtureParts } from './fixture-parts';
+import { PartsModel } from './furniture-model';
 import type { MenuTarget } from './edit-menu';
 import type { ItemKind, Selection } from './editor-state';
 import type { visibility } from './view-mode';
@@ -112,11 +114,9 @@ function OpeningMarker({ id }: { id: string }) {
 }
 
 function Fixture({ fixture, selected }: { fixture: ApartmentModel['measurements']['fixtures'][number]; selected: boolean }) {
-  const { position: [x, y, z], size: [w, h, d] } = fixture;
-  return <group>
-    <Box position={[x, y, z]} size={[w, h, d]} color={selected ? SELECTED : fixture.kind === 'hob' ? '#484d4a' : '#f5f5ef'} />
-    {fixture.kind === 'sink' && <Box position={[x, h + .01, z]} size={[w * .7, .025, d * .7]} color="#91a5aa" />}
-  </group>;
+  const apartment = useContext(Model), { parts, turn } = useMemo(() => fixtureParts(fixture, apartment), [fixture, apartment]);
+  const { position: [x, y, z], size: [, h] } = fixture;
+  return <group position={[x, y - h / 2, z]} rotation={[0, turn, 0]}><PartsModel parts={parts} colours={{ main: '#e6e2d8', fabric: '#e6e2d8', tint: selected ? SELECTED : undefined }} /></group>;
 }
 
 /** A wall in its own frame: x runs along the wall from vertex a, y is up. */

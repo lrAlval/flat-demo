@@ -26,6 +26,7 @@ type Look = { color?: string; roughness?: number; metalness?: number; opacity?: 
 const LOOKS: Record<Finish, Look> = {
   main: { roughness: .65 }, panel: { roughness: .55 }, fabric: { roughness: .95 }, linen: { color: '#f2eee5', roughness: .95 }, metal: { color: '#9a9d9b', roughness: .4, metalness: .15 }, dark: { color: '#34383a', roughness: .6 },
   glass: { color: '#9fc0c8', roughness: .1, opacity: .45 }, mirror: { color: '#c9dde3', roughness: .08, metalness: .1 }, leaf: { color: '#5c7f52', roughness: .9 }, glow: { color: '#f3dfb6', roughness: .8, emissive: '#5a4420' }, ceramic: { color: '#f3f2ee', roughness: .25 },
+  stone: { color: '#8a857d', roughness: .4 }, hollow: { color: '#b9c4c5', roughness: .3 },
 };
 /** The colours of a piece: wood for its body, fabric for what is upholstered. `tint` paints all of it, to mark it. */
 export type Colours = { main: string; fabric: string; tint?: string };
