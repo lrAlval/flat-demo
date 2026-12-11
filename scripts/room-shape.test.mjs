@@ -34,7 +34,8 @@ test('each zone is one connected part of the floor', () => {
 test('standing runs know their room, length and the height above them', () => {
   const of = (room, wall) => flat.runs.filter(r => r.room === room && r.wall === wall);
   assert(of('living', 'living-north').some(r => r.length > 3), 'the long north wall');
-  assert(!flat.runs.some(r => ['balcony-glazing', 'bathroom-hall-front'].includes(r.wall) && r.length > .5), 'nothing stands against floor-length glass or across a doorway');
+  assert(!flat.runs.some(r => r.wall === 'bathroom-hall-front' && r.length > .5), 'nothing stands across a doorway');
+  assert(of('living', 'balcony-glazing').every(r => r.glass) && of('living', 'living-north').every(r => !r.glass), 'fixed glass is told apart');
   assert(!of('kitchen', 'bath-east').length && flat.hanging.some(r => r.room === 'kitchen' && r.wall === 'bath-east'), 'the counters take the wall, but something can hang above them');
   assert(flat.runs.filter(r => r.wall === 'bedroom-top' && r.room === 'bedroom').every(r => r.height <= 2.13), 'under the soffit');
   assert(flat.runs.filter(r => r.wall === 'exterior-13').some(r => r.height === .9), 'under the window sill');

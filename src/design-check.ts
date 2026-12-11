@@ -56,6 +56,13 @@ export function surveyFloor(space: Measurements) {
   const nx = Math.ceil((Math.max(...pts.map(p => p[0])) - x0) / CELL) + 2, nz = Math.ceil((Math.max(...pts.map(p => p[1])) - z0) / CELL) + 2;
   const centre = (i: number): XZ => [x0 + (i % nx + .5) * CELL, z0 + (Math.floor(i / nx) + .5) * CELL];
   const cellAt = ([x, z]: XZ) => Math.floor((z - z0) / CELL) * nx + Math.floor((x - x0) / CELL);
+  /** The cells around a footprint, in order: every cell it contains and a few more. */
+  const around = ({ corners }: ReturnType<typeof footprint>): number[] => {
+    const span = (k: 0 | 1, from: number, count: number) => { const at = corners.map(c => (c[k] - from) / CELL); return [Math.max(0, Math.floor(Math.min(...at)) - 1), Math.min(count - 1, Math.ceil(Math.max(...at)) + 1)]; };
+    const [left, right] = span(0, x0, nx), [top, bottom] = span(1, z0, nz), cells: number[] = [];
+    for (let z = top; z <= bottom; z++) for (let x = left; x <= right; x++) cells.push(z * nx + x);
+    return cells;
+  };
   const room = new Array<string | null>(nx * nz).fill(null), blocked = new Uint8Array(nx * nz);
   const fixturesAt = Array.from({ length: nx * nz }, () => [] as { id: string; bottom: number; top: number }[]);
   const floors = space.rooms.map(r => ({ id: r.id, polygon: model.polygon(r.polygon) })), lines = space.walls.map(w => ({ w, axis: model.wallAxis(w) }));
@@ -80,7 +87,7 @@ export function surveyFloor(space: Measurements) {
       blocked[i] = 1;
     }
   }
-  return { nx, nz, centre, cellAt, room, blocked, fixturesAt };
+  return { nx, nz, centre, cellAt, around, room, blocked, fixturesAt };
 }
 
 /** What a footprint does to the openings: a door's swing (its width deep, both sides) stays clear; nothing tall stands against a sliding window. */
@@ -113,7 +120,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
     return [{ p, f: footprint(p, catalogue), polygon: model.polygon(room.polygon) }];
   });
 
-  const { nx, nz, centre, cellAt, room, blocked, fixturesAt } = floor ?? surveyFloor(space);
+  const { nx, nz, centre, cellAt, around, room, blocked, fixturesAt } = floor ?? surveyFloor(space);
   const owner = new Array<string | null>(nx * nz).fill(null); // the piece standing on each cell
   const doorways = space.openings.filter(o => o.type === 'door').map(o => {
     const wall = space.walls.find(w => w.id === o.wall)!, axis = model.wallAxis(wall);
@@ -130,7 +137,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
       if (!surfaces.some(s => s.ref === p.on && s.contains(p.position) && Math.abs(s.top - f.mount) < .01)) reject('fit', p.id, `${p.id} (${f.item.name}) has nothing under it`);
     } else if (!space.walls.some(w => { const axis = model.wallAxis(w); return segmentDistance(back, axis.a, axis.b) <= w.thickness / 2 + CELL; }))
       reject('fit', p.id, `${p.id} (${f.item.name}) ${f.item.mount ? 'is wall-mounted' : 'hangs above the floor'} but its back is not against a wall`);
-    for (let i = 0; i < nx * nz; i++) {
+    for (const i of around(f)) {
       const q = centre(i);
       if (!f.contains(q, -TOUCH)) continue;
       if (blocked[i] === 1 && !fixturesAt[i].length) hits.add('a wall');
@@ -143,7 +150,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   }
   for (const { p, f } of placed.filter(x => !x.f.mount)) {
     const hits = new Set<string>();
-    for (let i = 0; i < nx * nz; i++) {
+    for (const i of around(f)) {
       if (!f.contains(centre(i))) continue;
       if (!f.contains(centre(i), -TOUCH)) { owner[i] ??= p.id; continue; } // its very edge: in the way on foot, but no overlap
       if (blocked[i] === 1) hits.add(room[i] === p.room ? 'a wall or fixture' : 'a wall');

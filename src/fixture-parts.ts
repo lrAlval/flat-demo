@@ -41,6 +41,8 @@ export function fixtureFront(f: Fixture, space: ApartmentModel): XZ {
   }));
   const faces = ([sx, sz]: XZ) => fixtures.some(o => o.id !== f.id && Math.abs(o.position[1] - y) < (o.size[1] + h) / 2
     && Math.abs(x + sx * (w / 2 + .3) - o.position[0]) <= o.size[0] / 2 && Math.abs(z + sz * (d / 2 + .3) - o.position[2]) <= o.size[2] / 2);
+  // A shower tray is stepped into from its open side, the one farthest from a wall.
+  if (f.kind === 'shower') return [...SIDES].sort((a, b) => gap([-b[0], -b[1]]) - gap([-a[0], -a[1]]))[0];
   const possible = f.kind === 'toilet' && w !== d ? SIDES.filter(([sx]) => (sx !== 0) === (w > d)) : SIDES;
   return possible.map(side => ({ side, cost: gap(side) + (faces(side) ? 1 : 0) })).sort((a, b) => a.cost - b.cost)[0].side;
 }

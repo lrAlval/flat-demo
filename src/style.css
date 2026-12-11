@@ -160,7 +160,7 @@ main.editing .viewport.collapsed{display:none}
 @keyframes menu-in{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.context-menu{animation:none}}
 .views .theme{text-transform:capitalize}
 
-.catalogue-panel~.plan-pane .plan-toolbar>b{display:none}.catalogue-panel~.plan-pane .plan-toolbar{flex-wrap:wrap;row-gap:4px}
+.catalogue-panel~.plan-pane .plan-toolbar>b{display:none}.catalogue-panel~.plan-pane .plan-toolbar{flex-wrap:wrap;row-gap:4px;justify-content:flex-start}
 .catalogue-panel{width:292px;flex-shrink:0;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
 .catalogue-panel header{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:16px 16px 12px;border-bottom:1px solid var(--line)}.catalogue-panel h2{font-size:15px;margin:0}
 .catalogue-panel header button{padding:2px 9px;font-size:16px;background:none;color:var(--muted)}.catalogue-panel input{grid-column:1/-1;font:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--sheet);color:var(--ink)}
@@ -172,7 +172,12 @@ main.editing .viewport.collapsed{display:none}
 .catalogue-panel li b{font-size:11.5px;line-height:1.25;font-weight:600;margin-top:4px}.catalogue-panel li small{font:10px 'DM Mono',monospace;color:var(--muted)}.catalogue-panel li i{font-style:normal;font-size:10px;color:var(--proposed)}
 .catalogue-list p{font-size:12px;color:var(--muted)}
 .catalogue-drag{position:fixed;z-index:20;width:110px;margin:-55px 0 0 -55px;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(20,40,34,.3))}.catalogue-drag canvas{width:100%}
-@media(max-width:760px){.catalogue-panel{position:fixed;z-index:9;inset:auto 0 0;width:auto;height:60dvh;border-top:1px solid var(--line);box-shadow:0 -14px 40px rgba(38,60,54,.22)}}
+/* Suggested layouts (#109) share the catalogue's panel. */
+.catalogue-panel[hidden]{display:none}.suggest-form{grid-column:1/-1;display:grid;gap:9px;font-size:12px}.suggest-form label{display:flex;gap:7px;align-items:center}.suggest-form select{flex:1;font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);color:var(--ink)}.suggest-form input[type=checkbox]{width:auto;padding:0;margin:0}.suggest-form small{color:var(--muted)}
+.catalogue-panel button.suggest{width:100%;padding:9px;font-size:12px;font-weight:600;background:var(--accent);color:var(--on-accent)}.catalogue-panel button.suggest:disabled{background:var(--well);color:var(--muted);cursor:default}.catalogue-panel article button.suggest[aria-pressed=true]{background:var(--good-fill);color:var(--good-ink)}.suggest-form progress{width:100%;height:5px;accent-color:var(--accent)}
+.suggestions{width:322px}.suggestions article{padding:16px 0;border-bottom:1px solid var(--line);font-size:12px}.suggestions article h3{font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink);margin:10px 0 2px}.suggestions article p{margin:0 0 8px}.suggestions .bad{color:var(--bad-ink)}.suggestions summary{cursor:pointer;margin:6px 0 10px}.suggestions ul.missing{display:block;margin:6px 0 10px}.suggestions ul.missing li{display:block;margin:4px 0;color:var(--muted)}.suggestions ul.missing b{color:var(--ink)}
+.option-plan{width:100%;max-height:260px;background:var(--well);border-radius:8px}.option-plan .floor{fill:var(--sheet)}.option-plan .fixture{fill:var(--fixture)}.option-plan line{stroke:var(--wall);stroke-linecap:square}.option-plan .piece{fill:var(--piece);stroke:var(--piece-line);stroke-width:.02}.option-plan .added{fill:var(--select-fill);stroke:var(--select)}
+@media(max-width:760px){.suggestions{width:auto}.catalogue-panel{position:fixed;z-index:9;inset:auto 0 0;width:auto;height:60dvh;border-top:1px solid var(--line);box-shadow:0 -14px 40px rgba(38,60,54,.22)}}
 
 .plan-view .zones{pointer-events:none}.plan-view .walkway{fill:var(--muted);fill-opacity:.16}
 .plan-view .zone{fill:#7d8a86;fill-opacity:.24}.plan-view .zone.work{fill:#4d7fb3}.plan-view .zone.lounge{fill:#b8693f}.plan-view .zone.dining{fill:#a58a1f}.plan-view .zone.sleep{fill:#7a63a6}.plan-view .zone.entry{fill:#4c8d63}
