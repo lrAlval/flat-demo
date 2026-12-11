@@ -159,3 +159,17 @@ main.editing .viewport.collapsed{display:none}
 .context-menu .danger{color:var(--bad-ink)}.context-menu .danger:hover,.context-menu .danger:focus{background:var(--bad-ink);color:var(--on-accent)}
 @keyframes menu-in{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.context-menu{animation:none}}
 .views .theme{text-transform:capitalize}
+
+.catalogue-panel~.plan-pane .plan-toolbar>b{display:none}.catalogue-panel~.plan-pane .plan-toolbar{flex-wrap:wrap;row-gap:4px}
+.catalogue-panel{width:292px;flex-shrink:0;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
+.catalogue-panel header{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:16px 16px 12px;border-bottom:1px solid var(--line)}.catalogue-panel h2{font-size:15px;margin:0}
+.catalogue-panel header button{padding:2px 9px;font-size:16px;background:none;color:var(--muted)}.catalogue-panel input{grid-column:1/-1;font:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--sheet);color:var(--ink)}
+.catalogue-list{overflow:auto;padding:0 16px 24px}.catalogue-panel h3{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.catalogue-panel ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}.catalogue-panel li{display:flex}
+.catalogue-panel li button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:8px;text-align:left;background:var(--sheet);border:1px solid var(--line);border-radius:9px;color:var(--ink);cursor:grab;user-select:none}
+.catalogue-panel li button:hover,.catalogue-panel li button:focus-visible{border-color:var(--accent);outline:none;box-shadow:0 0 0 1px var(--accent)}
+.catalogue-panel li canvas{width:100%;height:auto;border-radius:5px;background:radial-gradient(circle at 50% 62%,var(--raised),var(--well));pointer-events:none}
+.catalogue-panel li b{font-size:11.5px;line-height:1.25;font-weight:600;margin-top:4px}.catalogue-panel li small{font:10px 'DM Mono',monospace;color:var(--muted)}.catalogue-panel li i{font-style:normal;font-size:10px;color:var(--proposed)}
+.catalogue-list p{font-size:12px;color:var(--muted)}
+.catalogue-drag{position:fixed;z-index:20;width:110px;margin:-55px 0 0 -55px;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(20,40,34,.3))}.catalogue-drag canvas{width:100%}
+@media(max-width:760px){.catalogue-panel{position:fixed;z-index:9;inset:auto 0 0;width:auto;height:60dvh;border-top:1px solid var(--line);box-shadow:0 -14px 40px rgba(38,60,54,.22)}}

@@ -443,24 +443,34 @@ export async function runSmoke({ url, out, headed, createClient }) {
           near(await field('Bottom'), .5, .06, 'the arrow raises it');
           await client.browser('press', 'Control+z');
           near(await field('Z'), z, .001, 'undone');
+          // The catalogue: search, turn a picture, Enter places, and a drag drops a piece where it is let go.
           await client.browser('press', 'a');
-          const floor = await client.evaluate("(() => { const r = document.querySelector('.plan-view [data-id=kitchen]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
-          await client.browser('mouse', 'move', String(floor.x), String(floor.y)); await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'up', 'left');
-          await client.wait("!!document.querySelector('[role=menu][aria-label=Furniture]')");
-          await capture('furniture-list');
+          await client.wait("document.activeElement.matches('.catalogue-panel input')");
+          const shown = () => client.evaluate("[...document.querySelectorAll('.catalogue-panel [data-item]')].map(b => b.dataset.item)");
+          const picture = id => client.evaluate(`document.querySelector('.catalogue-panel [data-item="${id}"] canvas').toDataURL()`);
+          await client.browser('keyboard', 'type', 'desk');
+          await client.wait("document.querySelectorAll('.catalogue-panel [data-item]').length === 4");
+          assert.deepEqual((await shown()).sort(), ['desk-100', 'desk-120', 'desk-80', 'desk-wall-fold']);
+          const still = await picture('desk-100');
+          assert(still.length > 4000, 'the picture is drawn');
+          await client.evaluate("document.querySelector('.catalogue-panel [data-item=desk-100]').focus()");
+          await client.wait(`document.querySelector('.catalogue-panel [data-item="desk-100"] canvas').toDataURL() !== ${JSON.stringify(still)}`);
           await client.browser('press', 'Enter');
           await client.wait(`document.querySelectorAll('.plan-view [data-piece]').length === ${count + 1}`);
           await client.browser('press', 'Control+z');
           assert.equal(await pieces(), count);
-          // A lamp added over a table stands on it.
-          const top = await at('table');
-          await client.browser('press', 'a');
-          await client.browser('mouse', 'move', String(top.x), String(top.y)); await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'up', 'left');
-          await client.wait("!!document.querySelector('[role=menu][aria-label=Furniture]')");
-          await client.evaluate("[...document.querySelectorAll('[role=menuitem]')].find(b => b.textContent.startsWith('Table lamp')).click()");
+          await client.browser('focus', '.catalogue-panel input');
+          await client.browser('press', 'Control+a'); await client.browser('press', 'Backspace');
+          await client.wait("!!document.querySelector('.catalogue-panel [data-item=table-lamp]')");
+          await capture('catalogue');
+          // A lamp dragged over a table stands on it, and is selected.
+          const lamp = await client.evaluate("(() => { const b = document.querySelector('.catalogue-panel [data-item=table-lamp]'); b.scrollIntoView({ block: 'center' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+          await drag(lamp, await at('table'));
           await client.wait("!!document.querySelector('.plan-view [data-piece=table-lamp].stacked')");
           near(await field('Bottom'), .75, .001, 'the lamp is at table height');
           await capture('furniture-stacked');
+          await client.browser('press', 'a');
+          await client.wait("document.querySelectorAll('.catalogue-panel').length === 0");
           await client.browser('press', 'Control+z');
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");

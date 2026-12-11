@@ -1,5 +1,4 @@
 import type { XZ } from './apartment-model.ts';
-import type { Catalogue } from './designs.ts';
 import type { ItemKind, Selection } from './editor-state.ts';
 
 // What the editor's right-click menu offers for each item (ADR 0007). Pure: the editor runs the chosen action.
@@ -29,11 +28,4 @@ export function menuFor(selection: Selection, { locked = false, structure = fals
   if (!selection || selection.kind === 'vertex') return items;
   const isDelete = (i: MenuItem) => i.action === 'delete';
   return [...items.filter(i => !isDelete(i)), { action: 'lock', label: locked ? 'Unlock' : 'Lock', shortcut: 'L' }, ...items.filter(isDelete)];
-}
-
-/** Catalogue furniture to choose from: everything, or what can stand in for `instead` (shares a use with it). */
-export function furnitureMenu({ items, item }: Catalogue, instead?: string) {
-  const uses = instead ? item(instead).uses : null;
-  return items.filter(i => i.id !== instead && (!uses || i.uses.some(u => uses.includes(u))))
-    .map(i => ({ action: i.id, label: i.name, shortcut: `${i.size[0].toFixed(2)} × ${i.size[1].toFixed(2)}` }));
 }
