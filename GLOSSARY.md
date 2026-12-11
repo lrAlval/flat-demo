@@ -32,3 +32,5 @@
 **Kept draft**: the unsaved draft in the browser's storage (`src/draft-store.ts`), restored on the next visit.
 **Partial wall**: a wall with a loose end inside a room. It divides nothing until another wall, or dragging its end onto a wall, completes the chain.
 **Edit menu**: the right-click menu of an item, the same in the plan and in 3D. `src/edit-menu.ts` lists the actions per item; the editor runs them.
+**My layout**: the owner's hand-made Design (`my-layout`, then `my-layout-2`). The first furniture edit copies the Design in view into it; Save makes it the chosen Design. Its broken Design rules are warnings (ADR 0007).
+**Custom piece**: a placement with its own `size` instead of its catalogue item's.

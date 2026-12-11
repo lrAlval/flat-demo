@@ -46,14 +46,14 @@ test('a landed edit reports its repairs with undo, and undo clears the message',
 test('a draft from an earlier visit is restored unsaved and can be undone', () => {
   const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
   const draft = editField(raw, { kind: 'room', id: 'living' }, 'ceiling', 2.3);
-  keepDraft(storage, raw, draft);
+  keepDraft(storage, { saved: raw, savedLayout: null, draft, layout: null });
   const kept = keptDraft(storage, raw);
   assert.deepEqual(kept.draft, draft);
-  const s = initialEditor(raw, kept);
+  const s = initialEditor(raw, null, kept);
   assert(isDirty(s));
   assert(!isDirty(reduceEditor(s, { type: 'UNDO' })));
   assert.match(keptDraft(storage, draft).notice, /changed since/);
-  keepDraft(storage, raw, raw);
+  keepDraft(storage, { saved: raw, savedLayout: null, draft: raw, layout: null });
   assert.equal(keptDraft(storage, raw), null, 'a clean editor keeps nothing');
   storage.setItem('apartment.draft', '{"draft":{}}');
   assert.equal(keptDraft(storage, raw), null);

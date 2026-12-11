@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import raw from '../data/measurements.json' with { type: 'json' };
-import { menuFor } from '../src/edit-menu.ts';
+import { catalogue } from '../src/designs.ts';
+import { furnitureMenu, menuFor } from '../src/edit-menu.ts';
 import { settle } from '../src/settle.ts';
 import { splitWallAt } from '../src/structure-ops.ts';
 import { validateMeasurements } from '../src/validate-measurements.ts';
@@ -13,6 +14,12 @@ test('each item offers its own actions, and only what can be deleted offers Dele
   assert(!actions('opening').includes('add-door'));
   for (const kind of ['wall', 'opening', 'vertex', 'soffit']) assert(actions(kind).includes('delete'), kind);
   for (const kind of ['room', null]) assert(!actions(kind).includes('delete') && actions(kind).includes('start-wall'), String(kind));
+});
+
+test('furniture swaps for what serves the same use, and is added from the whole catalogue', () => {
+  assert.equal(furnitureMenu(catalogue).length, catalogue.items.length);
+  const swaps = furnitureMenu(catalogue, 'sofa-2').map(i => i.action);
+  assert(swaps.includes('sofa-bed-2') && !swaps.includes('sofa-2') && !swaps.includes('desk-100'));
 });
 
 test('splitting a wall gives both halves a shared corner and changes no room', () => {

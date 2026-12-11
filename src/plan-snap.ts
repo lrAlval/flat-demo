@@ -56,3 +56,21 @@ export function snapPoint(draft: Measurements, p: XZ, { snap, free = false, angl
   }
   return { at: straight ? [exact(q[0]), exact(q[1])] : [toGrid(q[0]), toGrid(q[1])], onto: null };
 }
+
+export type Box = { min: XZ; max: XZ };
+/** Move a box centred at `at` flush against the nearest boxes beside it, each axis on its own, within `snap` metres. */
+export function snapBox(at: XZ, half: XZ, boxes: Box[], snap: number): XZ {
+  const out: XZ = [at[0], at[1]];
+  for (const [axis, other] of [[0, 1], [1, 0]] as const) {
+    let best = snap + 1e-9;
+    for (const box of boxes) {
+      // Only what stands beside the box counts, not something further along the wall.
+      if (box.max[other] <= at[other] - half[other] || box.min[other] >= at[other] + half[other]) continue;
+      for (const target of [box.max[axis] + half[axis], box.min[axis] - half[axis]]) {
+        const by = Math.abs(target - at[axis]);
+        if (by < best) { best = by; out[axis] = exact(target); }
+      }
+    }
+  }
+  return out;
+}

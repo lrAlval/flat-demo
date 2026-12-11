@@ -98,6 +98,18 @@ export function validateMeasurements(data: Measurements, deviceRecords: DeviceRe
     }
   }
 
+  for (const f of data.fixtures) {
+    if (!f.size.every(n => n > 0) || !f.position.every(Number.isFinite)) { error(f.id, `Fixture ${f.id} needs a position and a size`); continue; }
+    const [x, , z] = f.position, [w, , d] = f.size, room = data.rooms.find(r => r.id === f.room);
+    // A fixture may stand against a wall or into its thickness, but not across its centre line.
+    const inWall = data.walls.some(wall => {
+      const axis = model.wallAxis(wall), steps = Math.ceil(axis.length / .05);
+      return Array.from({ length: steps + 1 }, (_, i) => axis.at(axis.length * i / steps)).some(q => Math.abs(q[0] - x) < w / 2 - .02 && Math.abs(q[1] - z) < d / 2 - .02);
+    });
+    if (!room || !polygonContains(model.polygon(room.polygon), [x, z])) warn(f.id, `Fixture ${f.id} is outside its room`);
+    else if (inWall) warn(f.id, `Fixture ${f.id} stands in a wall`);
+  }
+
   const result = stats(data, area);
   if (Math.abs(result.roomAreaSum - result.perimeterArea) > AREA_EPS) error('perimeter', 'Room polygons must partition the perimeter');
   if (Math.abs(result.perimeterArea - PRINTED_AREA) / PRINTED_AREA > AREA_DRIFT)

@@ -70,5 +70,6 @@ export function polygonContains(ps: XZ[], q: XZ) {
 export function segmentDistance(p: XZ, a: XZ, b: XZ) {
   const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
   const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2)) : 0;
-  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
+  const x = p[0] - a[0] - t * dx, z = p[1] - a[1] - t * dz;
+  return Math.sqrt(x * x + z * z); // far faster than Math.hypot, and the Design checker asks for every floor cell
 }

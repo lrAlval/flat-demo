@@ -1,78 +1,97 @@
 import { createApartmentModel, polygonArea, type Measurements, type XZ } from './apartment-model.ts';
+import { catalogue, pieceSize, type Design } from './designs.ts';
 import { joinAt, verticesOf } from './plan-graph.ts';
 import { snapPoint, toGrid } from './plan-snap.ts';
 import { refit } from './settle.ts';
 import { validateMeasurements } from './validate-measurements.ts';
 
-// Editor state for the structure editor (ADR 0005): the draft Space and the single selection.
+// Editor state (ADR 0005, 0007): the draft Space, the layout furnishing it, and the single selection.
 // Pure: components render it and send events. Undo history holds whole drafts; the Space is small.
-export type ItemKind = 'vertex' | 'wall' | 'opening' | 'room' | 'soffit';
+export type ItemKind = 'vertex' | 'wall' | 'opening' | 'room' | 'soffit' | 'fixture' | 'piece';
 export type Selection = { kind: ItemKind; id: string } | null;
 /** A message over the plan. `undoable`: it reports the last edit, so it can offer Undo. */
 export type Notice = { text: string; undoable: boolean };
-/** `saved` is the Space on disk; the draft is unsaved while it differs. */
-export type EditorState = {
-  saved: Measurements; draft: Measurements; selection: Selection; notice: Notice | null;
-  past: Measurements[]; future: Measurements[];
+/** What one undo step holds: the draft Space, and the Design whose furniture stands in it. */
+export type Snapshot = { draft: Measurements; layout: Design | null };
+/** `saved` and `savedLayout` are what is on disk; the draft is unsaved while it differs. */
+export type EditorState = Snapshot & {
+  saved: Measurements; savedLayout: Design | null; selection: Selection; notice: Notice | null;
+  past: Snapshot[]; future: Snapshot[];
 };
 export type EditorEvent =
   | { type: 'SELECT'; selection: Selection }
   /** Show a draft without recording it: drag previews. */
-  | { type: 'SET_DRAFT'; draft: Measurements }
+  | ({ type: 'SET_DRAFT' } & Partial<Snapshot>)
   | { type: 'NOTIFY'; notice: Notice | null }
-  /** Record an edit; `from` is the draft it started from (a drag's start), default the current draft. */
-  | { type: 'COMMIT'; draft: Measurements; from?: Measurements; notice?: string | null }
+  /** Record an edit; `from` is the snapshot it started from (a drag's start), default the current one. */
+  | ({ type: 'COMMIT'; from?: Snapshot; notice?: string | null } & Partial<Snapshot>)
   | { type: 'UNDO' } | { type: 'REDO' }
-  /** The draft was written to disk and is the new baseline. */
-  | { type: 'SAVED'; draft: Measurements };
+  /** These were written to disk and are the new baseline. */
+  | ({ type: 'SAVED' } & Partial<Snapshot>)
+  /** Another Design was chosen: furnish the flat with it. Unsaved furniture edits stay. */
+  | { type: 'ADOPT_LAYOUT'; layout: Design | null };
 
 /** The editor on the saved Space, or on a draft kept from an earlier visit, which undo can still take back. */
-export const initialEditor = (data: Measurements, kept: { draft: Measurements; notice: string } | null = null): EditorState => {
-  const saved = structuredClone(data), base = { saved, draft: saved, selection: null, notice: null, past: [], future: [] };
-  return kept ? { ...base, draft: kept.draft, past: [saved], notice: { text: kept.notice, undoable: true } } : base;
+export const initialEditor = (data: Measurements, layout: Design | null = null, kept: (Snapshot & { notice: string }) | null = null): EditorState => {
+  const saved = structuredClone(data), base = { saved, savedLayout: layout, draft: saved, layout, selection: null, notice: null, past: [], future: [] };
+  return kept ? { ...base, draft: kept.draft, layout: kept.layout ?? layout, past: [{ draft: saved, layout }], notice: { text: kept.notice, undoable: true } } : base;
 };
-export const isDirty = (state: EditorState) => state.draft !== state.saved;
+export const isDirty = (state: EditorState) => state.draft !== state.saved || state.layout !== state.savedLayout;
 
-const stillThere = (draft: Measurements, selection: Selection) => selection && findItem(draft, selection.id) ? selection : null;
+const stillThere = ({ draft, layout }: Snapshot, selection: Selection) => {
+  if (!selection) return null;
+  const { kind, id } = selection;
+  if (kind === 'vertex') return id in draft.vertices ? selection : null;
+  const items: Record<Exclude<ItemKind, 'vertex'>, { id: string }[]> = { wall: draft.walls, opening: draft.openings, room: draft.rooms, soffit: draft.soffits, fixture: draft.fixtures, piece: layout?.placements ?? [] };
+  return items[kind].some(item => item.id === id) ? selection : null;
+};
 
 export function reduceEditor(state: EditorState, event: EditorEvent): EditorState {
+  const now: Snapshot = { draft: state.draft, layout: state.layout };
+  const changed = ({ draft = now.draft, layout = now.layout }: Partial<Snapshot>): Snapshot => ({ draft, layout });
   switch (event.type) {
     case 'SELECT':
-      if (event.selection && !findItem(state.draft, event.selection.id)) throw new Error(`No ${event.selection.kind} ${event.selection.id}`);
+      if (event.selection && !stillThere(now, event.selection)) throw new Error(`No ${event.selection.kind} ${event.selection.id}`);
       return { ...state, selection: event.selection };
     case 'SET_DRAFT':
-      return { ...state, draft: event.draft, notice: null };
+      return { ...state, ...changed(event), notice: null };
     case 'NOTIFY':
       return { ...state, notice: event.notice };
     case 'COMMIT':
-      return { ...state, draft: event.draft, notice: event.notice ? { text: event.notice, undoable: true } : null,
-        selection: stillThere(event.draft, state.selection), past: [...state.past, event.from ?? state.draft], future: [] };
+      return { ...state, ...changed(event), notice: event.notice ? { text: event.notice, undoable: true } : null,
+        selection: stillThere(changed(event), state.selection), past: [...state.past, event.from ?? now], future: [] };
     case 'UNDO': case 'REDO': {
       const [from, to] = event.type === 'UNDO' ? ['past', 'future'] as const : ['future', 'past'] as const;
       const stack = state[from];
       if (!stack.length) return state;
-      const draft = stack[stack.length - 1];
-      return { ...state, draft, notice: null, [from]: stack.slice(0, -1), [to]: [...state[to], state.draft],
-        selection: stillThere(draft, state.selection) };
+      const target = stack[stack.length - 1];
+      return { ...state, ...target, notice: null, [from]: stack.slice(0, -1), [to]: [...state[to], now], selection: stillThere(target, state.selection) };
     }
     case 'SAVED':
-      return { ...state, saved: event.draft, draft: event.draft, notice: null };
+      // Edits made while the save ran stay in the draft. The saved layout may differ in status alone, so it takes the draft's place.
+      return { ...state, saved: event.draft ?? state.saved, savedLayout: event.layout ?? state.savedLayout, notice: null,
+        layout: event.layout && state.layout?.placements === event.layout.placements ? event.layout : state.layout };
+    case 'ADOPT_LAYOUT': {
+      if (state.layout !== state.savedLayout || state.savedLayout === event.layout) return state;
+      const { layout } = event, refurnish = (s: Snapshot) => ({ ...s, layout });
+      return { ...state, layout, savedLayout: layout, selection: stillThere({ draft: state.draft, layout }, state.selection), past: state.past.map(refurnish), future: state.future.map(refurnish) };
+    }
   }
 }
 
 /** The item an id names, for status-strip messages; null for ids that are not structure (devices, 'perimeter'). */
 export function findItem(data: Measurements, id: string): Selection {
   if (id in data.vertices) return { kind: 'vertex', id };
-  const lists: [ItemKind, { id: string }[]][] = [['wall', data.walls], ['opening', data.openings], ['room', data.rooms], ['soffit', data.soffits]];
+  const lists: [ItemKind, { id: string }[]][] = [['wall', data.walls], ['opening', data.openings], ['room', data.rooms], ['soffit', data.soffits], ['fixture', data.fixtures]];
   for (const [kind, items] of lists) if (items.some(item => item.id === id)) return { kind, id };
   return null;
 }
 
 /** One inspector row: a value in metres with its provenance. Derived values cannot be edited. */
-export type Field = { key: string; label: string; value: number; unit: 'm' | 'm²'; status: string; source: string; derived?: boolean };
+export type Field = { key: string; label: string; value: number; unit: 'm' | 'm²' | '°'; status: string; source: string; derived?: boolean };
 
 /** Title and fields the inspector shows for a selection. */
-export function inspectorFields(data: Measurements, selection: Selection): { title: string; fields: Field[] } | null {
+export function inspectorFields(data: Measurements, selection: Selection, layout: Design | null = null): { title: string; fields: Field[] } | null {
   if (!selection) return null;
   const model = createApartmentModel(data);
   const prov = data.provenance as Record<string, string>;
@@ -102,6 +121,18 @@ export function inspectorFields(data: Measurements, selection: Selection): { tit
     return { title: r.name, fields: [
       field('ceiling', 'Ceiling', r.ceiling.height, r.ceiling.status, r.ceiling.source),
       field('area', 'Area', polygonArea(model.polygon(r.polygon)), r.status, undefined, { derived: true, unit: 'm²' })] };
+  }
+  if (kind === 'fixture') {
+    const f = data.fixtures.find(f => f.id === id)!, [x, y, z] = f.position, [w, h, d] = f.size, own = (f as { source?: string }).source;
+    const values: [string, string, number][] = [['x', 'X', x], ['z', 'Z', z], ['width', 'Width', w], ['depth', 'Depth', d], ['height', 'Height', h], ['bottom', 'Bottom', y - h / 2]];
+    return { title: `Fixture ${f.id}`, fields: values.map(([key, label, value]) => field(key, label, value, f.status, own)) };
+  }
+  if (kind === 'piece') {
+    const p = layout!.placements.find(p => p.id === id)!, item = catalogue.item(p.item), [w, d, h] = pieceSize(p, catalogue);
+    const size = p.size ? 'custom' : 'catalogue', from = p.size ? `Resized by hand; the catalogue size is ${pieceSize({ item: p.item }, catalogue).join(' × ')} m` : 'Furniture catalogue size';
+    return { title: item.name, fields: [field('x', 'X', p.position[0], 'layout', layout!.name), field('z', 'Z', p.position[1], 'layout', layout!.name),
+      field('rotation', 'Rotation', p.rotation, 'layout', layout!.name, { unit: '°' }),
+      field('width', 'Width', w, size, from), field('depth', 'Depth', d, size, from), field('height', 'Height', h, size, from)] };
   }
   const s = data.soffits.find(s => s.id === id)!;
   return { title: `Soffit ${s.id}`, fields: [field('depth', 'Depth', s.depth, s.status, s.source), field('underside', 'Underside', s.underside, s.status, s.source)] };
@@ -150,8 +181,8 @@ export function editField(draft: Measurements, selection: NonNullable<Selection>
     return dragVertices(draft, [id], key === 'x' ? [v - x, 0] : [0, v - z], { free: true }).draft;
   }
   const next = structuredClone(draft);
-  const lists = { wall: next.walls, opening: next.openings, room: next.rooms, soffit: next.soffits };
-  const item = (lists[kind] as { id: string }[]).find(i => i.id === id) as unknown as Record<string, unknown> & { status: string };
+  const lists: Partial<Record<ItemKind, { id: string }[]>> = { wall: next.walls, opening: next.openings, room: next.rooms, soffit: next.soffits };
+  const item = lists[kind]!.find(i => i.id === id) as unknown as Record<string, unknown> & { status: string };
   if (kind === 'room' && key === 'ceiling') {
     const ceiling = item.ceiling as { height: number; status: string };
     ceiling.height = v; ceiling.status = 'edited';
