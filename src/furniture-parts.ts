@@ -149,11 +149,16 @@ const bench: Build = (w, d, h) => [box('fabric', [0, h - .04, 0], [w, .08, d], .
 // An oval top on hairpin legs, like the one in the show flat.
 const hairpinTable: Build = (w, d, h) => [{ shape: 'cylinder', at: [0, h - TOP / 2, 0], size: [w, TOP, d], finish: 'main' },
   ...each(SIDES, sx => SIDES.map(sz => box('dark', [sx * w * .28, (h - TOP) / 2, sz * d * .28], [.012, h - TOP, .012], 0, [sz * .12, 0, -sx * .12])))];
+// Two folding chairs folded flat and hung side by side on a rail: guest seats that leave the floor free.
+const hungChairs: Build = (w, d, h) => [box('metal', [0, h - .02, -d / 2 + .02], [w, .04, .04]), ...each(SIDES, s => {
+  const x = s * w / 4, cw = w / 2 - .06;
+  return [...SIDES.map(t => box('metal', [x + t * (cw / 2 - .01), (h - .06) / 2, 0], [.02, h - .06, .02])), box('main', [x, h * .45, d / 2 - .012], [cw - .04, h * .4, .024], .006), box('main', [x, h - .2, d / 2 - .012], [cw - .04, .16, .018], .006)];
+})];
 
 export const MODELS = {
   desk, foldingDesk, officeChair, sofa, coffeeTable, roundTable, table, dropLeafTable, chair, foldingChair, stool, shelf, sideboard, bed: bed(false), storageBed: bed(true), wallBed,
   wardrobe, slidingWardrobe, cabinet, mirror, towelRail, showerScreen, laundryBasket, dryingRack, shoeCabinet, coatHooks, bins, bedside, balconyTable, wallRail, mirrorCabinet, microwave, lamp, plant,
-  rug, pendant, floatingShelf, floatingConsole, floorLamp, cushion, throwBlanket, bench, hairpinTable,
+  rug, pendant, floatingShelf, floatingConsole, floorLamp, cushion, throwBlanket, bench, hairpinTable, hungChairs,
 } satisfies Record<string, Build>;
 export type ModelKind = keyof typeof MODELS;
 /** The parts of a model at a size: width, depth, height. */

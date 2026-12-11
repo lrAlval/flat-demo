@@ -147,3 +147,8 @@ test('a pendant hangs over the table from the ceiling, away from any wall, and s
   const low = checkDesign(withPieces({ id: 'pendant', item: 'pendant-dome', room: 'living', position: [2.62, 1.72], rotation: 0, height: .5 }));
   assert(low.rejections.some(x => x.id === 'pendant' && /overlaps table/.test(x.message)), messages(low));
 });
+
+test('a thin piece hung on the wall in front of a door is rejected', () => {
+  const r = checkDesign(withPieces({ id: 'chairs', item: 'guest-chairs-hung', room: 'living', position: [2.15, 2.5], rotation: 270 }));
+  assert(r.rejections.some(x => x.id === 'chairs' && /balcony-access/.test(x.message)), messages(r));
+});
