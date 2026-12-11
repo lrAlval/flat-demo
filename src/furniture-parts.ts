@@ -145,11 +145,15 @@ const floorLamp: Build = (w, d, h) => {
 // Cushions and throws in a darker weave of the upholstery, so they show on a sofa of the same colour.
 const cushion: Build = (w, d, h) => [box('weave', [0, h / 2, 0], [w, h, d], Math.min(w, h, d) * .4), box('linen', [0, h / 2, d / 2 - .004], [w * .55, h * .1, .008])];
 const throwBlanket: Build = (w, d, h) => [box('weave', [0, h / 2, 0], [w, h, d], .006), ...SIDES.map(s => box('linen', [0, h / 2, s * (d / 2 - .04)], [w + .002, h + .002, .02]))];
+const bench: Build = (w, d, h) => [box('fabric', [0, h - .04, 0], [w, .08, d], .025), box('main', [0, h - .095, 0], [w, .03, d], .004), ...legs(w, d, h - .11, 'dark', .05, .03)];
+// An oval top on hairpin legs, like the one in the show flat.
+const hairpinTable: Build = (w, d, h) => [{ shape: 'cylinder', at: [0, h - TOP / 2, 0], size: [w, TOP, d], finish: 'main' },
+  ...each(SIDES, sx => SIDES.map(sz => box('dark', [sx * w * .28, (h - TOP) / 2, sz * d * .28], [.012, h - TOP, .012], 0, [sz * .12, 0, -sx * .12])))];
 
 export const MODELS = {
   desk, foldingDesk, officeChair, sofa, coffeeTable, roundTable, table, dropLeafTable, chair, foldingChair, stool, shelf, sideboard, bed: bed(false), storageBed: bed(true), wallBed,
   wardrobe, slidingWardrobe, cabinet, mirror, towelRail, showerScreen, laundryBasket, dryingRack, shoeCabinet, coatHooks, bins, bedside, balconyTable, wallRail, mirrorCabinet, microwave, lamp, plant,
-  rug, pendant, floatingShelf, floatingConsole, floorLamp, cushion, throwBlanket,
+  rug, pendant, floatingShelf, floatingConsole, floorLamp, cushion, throwBlanket, bench, hairpinTable,
 } satisfies Record<string, Build>;
 export type ModelKind = keyof typeof MODELS;
 /** The parts of a model at a size: width, depth, height. */
