@@ -3,7 +3,7 @@ import { alignmentOf } from './alignment';
 import type { MenuTarget } from './edit-menu';
 import { createApartmentModel, type Measurements, type XZ } from './apartment-model';
 import { footprint } from './design-check';
-import { catalogue, type Design, type Placement } from './designs';
+import { catalogue, heightOf, type Design, type Placement } from './designs';
 import { editItem, isMovable, movedCorners, moveItem, rotationTowards } from './editor-ops';
 import { newProblems, MAX_SNAP, type ItemKind, type Selection, type Snapshot } from './editor-state';
 import { isLocked } from './locks';
@@ -218,9 +218,10 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     })}
     {draft.fixtures.map(({ id, kind, position: [x, , z], size: [w, , d] }) => <rect key={id} data-id={id} className={cls('fixture', id, 'fixture')} x={(x - w / 2) * SCALE} y={(z - d / 2) * SCALE}
       width={w * SCALE} height={d * SCALE} onPointerDown={pick('fixture', id)} onContextMenu={menu({ kind: 'fixture', id })}><title>{`Fixture ${id} (${kind})`}</title></rect>)}
-    {layout?.placements.map(p => {
+    {/* Higher pieces are drawn over, and picked before, what carries them. */}
+    {layout && [...layout.placements].sort((a, b) => heightOf(a, catalogue) - heightOf(b, catalogue)).map(p => {
       const f = footprint(p, catalogue), [a, b] = [px(f.at(-f.w * .35, f.d / 2 - .05)), px(f.at(f.w * .35, f.d / 2 - .05))];
-      return <g key={p.id} data-piece={p.id} className={cls('piece', p.id, 'piece') + (f.mount ? ' mounted' : '')} onPointerDown={pick('piece', p.id)} onContextMenu={menu({ kind: 'piece', id: p.id })}>
+      return <g key={p.id} data-piece={p.id} className={cls('piece', p.id, 'piece') + (p.on ? ' stacked' : f.mount ? ' mounted' : '')} onPointerDown={pick('piece', p.id)} onContextMenu={menu({ kind: 'piece', id: p.id })}>
         <title>{f.item.name}</title>
         <polygon points={f.corners.map(c => px(c).join(',')).join(' ')} />
         {/* The front: the side a person uses. */}

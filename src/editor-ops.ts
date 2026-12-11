@@ -7,6 +7,7 @@ import { isLocked, lockedMessage, lockItem, requireUnlocked } from './locks.ts';
 import { freeId, stopsOn } from './plan-graph.ts';
 import { toGrid } from './plan-snap.ts';
 import { refit } from './settle.ts';
+import { carryOnFixture, settleOn } from './stacking.ts';
 import { deleteOpening, deleteSoffit, deleteVertex, deleteWall } from './structure-ops.ts';
 
 // What the editor does to the selected item, whichever half of the draft holds it: the Space (walls, openings,
@@ -15,6 +16,11 @@ type Item = NonNullable<Selection>;
 type Fixture = Measurements['fixtures'][number];
 export type MoveOptions = { snap: number; free?: boolean; angle?: boolean };
 
+/** A changed fixture, with what stands on it moved along. */
+function withFixture(s: Snapshot, id: string, change: (f: Fixture) => void): Snapshot {
+  const draft = changeFixture(s.draft, id, change), of = (d: Measurements) => d.fixtures.find(f => f.id === id)!;
+  return { draft, layout: s.layout && carryOnFixture(s.layout, of(s.draft), of(draft)) };
+}
 const layoutOf = (s: Snapshot) => s.layout ?? (() => { throw new Error('There is no layout to edit'); })();
 
 function changeFixture(draft: Measurements, id: string, change: (f: Fixture) => void): Measurements {
@@ -54,15 +60,15 @@ export function moveItem(start: Snapshot, item: Item, delta: XZ, options: MoveOp
       return { snapshot: { ...start, draft: refit(next).draft }, snapTo: null };
     }
     case 'fixture': {
-      const next = changeFixture(draft, id, f => {
+      const snapshot = withFixture(start, id, f => {
         const [x, z] = land([f.position[0], f.position[2]]);
         f.position = [Number(x.toFixed(3)), f.position[1], Number(z.toFixed(3))];
       });
-      return { snapshot: { ...start, draft: next }, snapTo: null };
+      return { snapshot, snapTo: null };
     }
     case 'piece': {
       const layout = layoutOf(start), position = land(pieceOf(layout, id).position);
-      return { snapshot: { ...start, layout: changePiece(layout, id, { position }, draft) }, snapTo: null };
+      return { snapshot: { ...start, layout: settleOn(changePiece(layout, id, { position }, draft), id, draft) }, snapTo: null };
     }
     default: return { snapshot: start, snapTo: null };
   }
@@ -79,17 +85,18 @@ export function editItem(s: Snapshot, item: Item, key: string, value: number): S
       size[side] = value;
       return { ...s, layout: resizePiece(layout, item.id, size, s.draft, catalogue) };
     }
-    const change = key === 'rotation' ? { rotation: value } : key === 'bottom' ? { height: value } : { position: (key === 'x' ? [value, p.position[1]] : [p.position[0], value]) as XZ };
-    return { ...s, layout: changePiece(layout, item.id, change, s.draft) };
+    const change = key === 'rotation' ? { rotation: value } : key === 'bottom' ? { height: value, on: undefined } : { position: (key === 'x' ? [value, p.position[1]] : [p.position[0], value]) as XZ };
+    const changed = changePiece(layout, item.id, change, s.draft);
+    return { ...s, layout: key === 'x' || key === 'z' ? settleOn(changed, item.id, s.draft) : changed };
   }
-  if (item.kind === 'fixture') return { ...s, draft: changeFixture(s.draft, item.id, f => {
+  if (item.kind === 'fixture') return withFixture(s, item.id, f => {
     // A fixture's position is its centre; height edits keep its bottom where it stands.
     const bottom = key === 'bottom' ? Math.max(0, value) : f.position[1] - f.size[1] / 2, side = ['width', 'height', 'depth'].indexOf(key);
     if (side >= 0) f.size[side] = value;
     else if (key === 'x') f.position[0] = value;
     else if (key === 'z') f.position[2] = value;
     f.position[1] = Number((bottom + f.size[1] / 2).toFixed(3));
-  }) };
+  });
   return { ...s, draft: editField(s.draft, item, key, value) };
 }
 

@@ -433,6 +433,16 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.wait(`document.querySelectorAll('.plan-view [data-piece]').length === ${count + 1}`);
           await client.browser('press', 'Control+z');
           assert.equal(await pieces(), count);
+          // A lamp added over a table stands on it.
+          const top = await at('table');
+          await client.browser('press', 'a');
+          await client.browser('mouse', 'move', String(top.x), String(top.y)); await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'up', 'left');
+          await client.wait("!!document.querySelector('[role=menu][aria-label=Furniture]')");
+          await client.evaluate("[...document.querySelectorAll('[role=menuitem]')].find(b => b.textContent.startsWith('Table lamp')).click()");
+          await client.wait("!!document.querySelector('.plan-view [data-piece=table-lamp].stacked')");
+          near(await field('Bottom'), .75, .001, 'the lamp is at table height');
+          await capture('furniture-stacked');
+          await client.browser('press', 'Control+z');
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");
         });
