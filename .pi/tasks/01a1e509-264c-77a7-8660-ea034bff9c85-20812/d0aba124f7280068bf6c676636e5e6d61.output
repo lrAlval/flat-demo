@@ -1,6 +1,0 @@
-Warning: No project session found with id 'delegate-4e26e3161c159fe3e7b06b9a9edf6db7'; creating a new session with that id.
-No concrete incorrect instructions, lost important documentation, or broken local links found.
-
-Commands match `package.json` and `scripts/apartment.mjs`; CI and artifact naming match the workflow. Detailed guidance moved intact, accuracy caveats retained.
-
-Recommendation: ship once planned images and browser checks complete. Review was read-only; commands not executed.
