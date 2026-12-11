@@ -1,5 +1,6 @@
 import type { Room } from './apartment-model';
 import type { Mode } from './twin-contract';
+import { setTheme, THEMES, useTheme } from './theme';
 import type { Layers, View } from './view-mode';
 
 const LAYER_LABELS: [keyof Layers, string][] = [['ceiling', 'Ceiling'], ['labels', 'Room labels'], ['measurements', 'Measurements']];
@@ -8,6 +9,7 @@ const LAYER_LABELS: [keyof Layers, string][] = [['ceiling', 'Ceiling'], ['labels
 export function Sidebar({ rooms, mode, onMode, view, layers, onSelect, onWalk, onLayer, children }: {
   rooms: Room[]; children?: React.ReactNode; mode: Mode; onMode(mode: Mode): void; view: View; layers: Layers; onSelect(view: '3d' | '2d' | 'dollhouse'): void; onWalk(): void; onLayer(layer: keyof Layers, on: boolean): void;
 }) {
+  const { theme } = useTheme();
   return <aside>
     <div className="eyebrow">ARCHITECTURAL STUDY / 01</div>
     <h1>Apartment 09<span>A place in perspective.</span></h1>
@@ -36,6 +38,10 @@ export function Sidebar({ rooms, mode, onMode, view, layers, onSelect, onWalk, o
     </>}
     <h2>Spaces</h2>
     <div className="legend">{rooms.map(r => <div key={r.id}><i style={{ background: r.color }} />{r.name}</div>)}</div>
+    <h2>Theme</h2>
+    <div className="views" role="group" aria-label="Theme">
+      {THEMES.map(t => <button key={t} className="theme" aria-pressed={theme === t} onClick={() => setTheme(t)}>{t}</button>)}
+    </div>
     <div className="note">
       <strong>Provisional reconstruction</strong>
       <p>Room heights are approximate owner measurements. Soffit footprints and window proportions are provisional. Bedroom window spans the exterior and balcony sides; exact jambs need on-site confirmation.</p>
