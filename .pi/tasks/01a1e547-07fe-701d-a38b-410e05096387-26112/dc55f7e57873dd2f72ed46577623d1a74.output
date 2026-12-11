@@ -1,0 +1,2 @@
+Warning: No project session found with id 'delegate-16bb25f5426f3c87f73985bfd50058ca'; creating a new session with that id.
+- `src/walkthrough.tsx` (`keydown`, reset effect, “Reset position” button): Clicking **Reset position** leaves focus on button. Keyboard handler rejects all events targeting buttons, while reset never refocuses canvas. WASD/arrows therefore stop working after reset until user clicks scene. Refocus canvas during reset. Pure movement tests do not cover this input lifecycle.

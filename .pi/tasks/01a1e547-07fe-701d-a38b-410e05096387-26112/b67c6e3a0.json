@@ -1,0 +1,31 @@
+{
+  "id": "b67c6e3a0",
+  "name": "Final local walkthrough checks",
+  "command": "npm run test:cli && npm run validate && npm run build && node scripts/apartment.mjs test --url http://127.0.0.1:4174 --out test-results/walkthrough-final",
+  "status": "failed",
+  "outputPath": ".pi\\tasks\\01a1e547-07fe-701d-a38b-410e05096387-26112\\b67c6e3a0.output",
+  "cwd": "C:\\Dev\\Cerberus\\flat-demo",
+  "startTime": 1794855315873,
+  "endTime": 1794855384620,
+  "exitCode": 1,
+  "signal": null,
+  "pid": 37680,
+  "bytesWritten": 9715,
+  "isAgent": false,
+  "surviveReload": false,
+  "error": "Exited with code 1",
+  "notified": true,
+  "notifyOnCompletion": true,
+  "triggerOnCompletion": true,
+  "timeoutSeconds": 300,
+  "shellPolicy": {
+    "policy": "cmd",
+    "executable": "C:\\WINDOWS\\system32\\cmd.exe",
+    "argvPrefix": [
+      "/d",
+      "/s",
+      "/c"
+    ],
+    "dialect": "cmd"
+  }
+}

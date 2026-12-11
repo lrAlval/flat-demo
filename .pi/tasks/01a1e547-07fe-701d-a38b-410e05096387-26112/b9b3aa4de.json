@@ -1,0 +1,31 @@
+{
+  "id": "b9b3aa4de",
+  "name": "Verify corrected walkthrough inputs",
+  "command": "npm run test:cli && npm run validate && npm run build && node scripts/apartment.mjs test --out test-results/walkthrough-final",
+  "status": "failed",
+  "outputPath": ".pi\\tasks\\01a1e547-07fe-701d-a38b-410e05096387-26112\\b9b3aa4de.output",
+  "cwd": "C:\\Dev\\Cerberus\\flat-demo",
+  "startTime": 1794859986996,
+  "endTime": 1794860051117,
+  "exitCode": 1,
+  "signal": null,
+  "pid": 39352,
+  "bytesWritten": 9884,
+  "isAgent": false,
+  "surviveReload": false,
+  "error": "Exited with code 1",
+  "notified": true,
+  "notifyOnCompletion": true,
+  "triggerOnCompletion": true,
+  "timeoutSeconds": 300,
+  "shellPolicy": {
+    "policy": "cmd",
+    "executable": "C:\\WINDOWS\\system32\\cmd.exe",
+    "argvPrefix": [
+      "/d",
+      "/s",
+      "/c"
+    ],
+    "dialect": "cmd"
+  }
+}

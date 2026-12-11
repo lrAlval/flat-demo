@@ -1,0 +1,6 @@
+Warning: No project session found with id 'delegate-810f258e9db6d74471374423c2728bb2'; creating a new session with that id.
+No blocking correctness bugs or misleading new provenance found in seven reviewed files. Heights match requested values; provisional soffit footprints/frame profiles remain explicitly unmeasured; window dimensions and room footprints preserved.
+
+Optional: add validation that soffit undersides clear affected openings, guarding future edits against blocked doors/windows.
+
+Read-only review; tests not rerun, browser screenshots not inspected.

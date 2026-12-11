@@ -115,6 +115,34 @@
     "U": [
       5.25,
       3
+    ],
+    "V": [
+      0.25,
+      4.72
+    ],
+    "W": [
+      0.25,
+      5.78
+    ],
+    "X": [
+      0,
+      4.66
+    ],
+    "Y": [
+      0.3,
+      4.66
+    ],
+    "Z": [
+      3.44,
+      3.9
+    ],
+    "A2": [
+      3.46,
+      4.98
+    ],
+    "B2": [
+      3.46,
+      5.79
     ]
   },
   "perimeter": [
@@ -131,6 +159,7 @@
     "K",
     "L",
     "M",
+    "X",
     "N",
     "O"
   ],
@@ -240,7 +269,8 @@
         "R",
         "S",
         "L",
-        "M"
+        "M",
+        "X"
       ],
       "label": [
         1.8,
@@ -448,18 +478,6 @@
       "status": "estimated"
     },
     {
-      "id": "exterior-12",
-      "a": "M",
-      "b": "N",
-      "thickness": 0.15,
-      "height": 2.4,
-      "heightRooms": [
-        "bedroom"
-      ],
-      "status": "estimated",
-      "source": "Owner annotation image(1).png: the former window is a solid wall."
-    },
-    {
       "id": "exterior-13",
       "a": "N",
       "b": "O",
@@ -588,6 +606,55 @@
       ],
       "status": "estimated",
       "source": "Video approximately 00:46-00:52 and 01:12-01:22 shows a cased doorway into a short hall serving bathroom (ahead) and bedroom (side). Mapped to the R-U line of the existing recess; position not measured."
+    },
+    {
+      "id": "wall-1",
+      "a": "V",
+      "b": "W",
+      "thickness": 0.1,
+      "height": 2.4,
+      "status": "edited"
+    },
+    {
+      "id": "wall-2",
+      "a": "X",
+      "b": "Y",
+      "thickness": 0.1,
+      "height": 2.4,
+      "status": "edited"
+    },
+    {
+      "id": "wall-3",
+      "a": "N",
+      "b": "X",
+      "thickness": 0.1,
+      "height": 2.4,
+      "heightRooms": [
+        "bedroom"
+      ],
+      "status": "edited"
+    },
+    {
+      "id": "wall-4",
+      "a": "S",
+      "b": "Z",
+      "thickness": 0.1,
+      "height": 2.4,
+      "heightRooms": [
+        "bedroom"
+      ],
+      "status": "edited"
+    },
+    {
+      "id": "wall-5",
+      "a": "A2",
+      "b": "B2",
+      "thickness": 0.1,
+      "height": 2.4,
+      "heightRooms": [
+        "bedroom"
+      ],
+      "status": "edited"
     }
   ],
   "openings": [
@@ -865,17 +932,17 @@
       "id": "wardrobe",
       "room": "bedroom",
       "position": [
-        3.71,
-        1.05,
+        3.72,
+        1.2,
         4.45
       ],
       "size": [
         0.56,
-        2.1,
+        2.4,
         1
       ],
       "kind": "cabinet",
-      "status": "estimated",
+      "status": "edited",
       "source": "flatv2.mp4 approximately 3:30-4:30 shows a two-door full-height wardrobe directly beside the bedroom door, about two door-leaf widths long; overhead cabinets continue along the wall above the bed (not modelled). Length scaled from the leaves and depth from the traced gap east of the printed 3.37 m clear width; neither is measured."
     },
     {

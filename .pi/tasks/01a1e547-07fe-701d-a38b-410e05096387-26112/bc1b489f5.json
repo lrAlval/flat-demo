@@ -1,0 +1,41 @@
+{
+  "id": "bc1b489f5",
+  "name": "Apartment review server",
+  "command": "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
+  "status": "running",
+  "outputPath": ".pi\\tasks\\01a1e547-07fe-701d-a38b-410e05096387-26112\\bc1b489f5.output",
+  "cwd": "C:\\Dev\\Cerberus\\flat-demo",
+  "startTime": 1794860392241,
+  "pid": 38148,
+  "bytesWritten": 0,
+  "isAgent": false,
+  "surviveReload": true,
+  "reloadSurvival": {
+    "schemaVersion": "pi-background-tasks.reload-shell.v1",
+    "authority": "same-process-live-owner",
+    "hostPid": 26112,
+    "sessionId": "01a1e547-07fe-701d-a38b-410e05096387",
+    "cwdRealpath": "C:\\Dev\\Cerberus\\flat-demo",
+    "launchNonce": "77ea782e3a9e85e1834efe676cc3e4e5",
+    "completionId": "bc1b489f5:1",
+    "spawnedAt": 1794860392241,
+    "childPid": 38148,
+    "outputCapBytes": 20971520,
+    "leaseGeneration": 1,
+    "handoffCount": 0,
+    "windowsTreeRootPid": 38148
+  },
+  "notified": false,
+  "notifyOnCompletion": true,
+  "triggerOnCompletion": true,
+  "shellPolicy": {
+    "policy": "cmd",
+    "executable": "C:\\WINDOWS\\system32\\cmd.exe",
+    "argvPrefix": [
+      "/d",
+      "/s",
+      "/c"
+    ],
+    "dialect": "cmd"
+  }
+}

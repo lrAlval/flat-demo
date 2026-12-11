@@ -1,0 +1,10 @@
+{
+  "schema_version": "pi-background-tasks.delegate-child-terminal.v1",
+  "task_id": "defd987ea5a54bf9eea19d96339ae97db",
+  "launch_nonce": "dc02749109636cc7477790a62d93a399",
+  "code": "child_turn_limit",
+  "message": "delegate child exceeded its 10 turn limit",
+  "turns": 11,
+  "tool_calls": 10,
+  "spilled_artifacts": []
+}

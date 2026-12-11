@@ -1,0 +1,73 @@
+
+> apartment-threejs-spec@0.1.0 test:cli
+> node --experimental-strip-types --test scripts/browser-smoke.test.mjs scripts/walk-motion.test.mjs
+
+✔ browser startup failure fails CI, writes evidence and attempts session cleanup (17.5259ms)
+✔ invalid camera coordinates and unknown options exit nonzero before launching a browser (111.6914ms)
+✔ walking distance is speed × time, diagonal-normalized and frame-rate independent (1.9621ms)
+✔ swept movement blocks thin walls and slides along them without tunnelling (0.5145ms)
+✔ actual flat admits bedroom, bathroom, kitchen and balcony routes but blocks new return and windows (1.1547ms)
+✔ fixtures, glazing and parapets block walking even below eye height (0.5934ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 194.2779
+
+> apartment-threejs-spec@0.1.0 validate
+> node scripts/validate.mjs
+
+{
+  "perimeterArea": 38.56230000000002,
+  "roomAreaSum": 38.56230000000001,
+  "printedArea": 41.64,
+  "differencePercent": -7.391210374639723,
+  "rooms": [
+    {
+      "id": "living",
+      "area": 15.818999999999996
+    },
+    {
+      "id": "bedroom",
+      "area": 11.583000000000002
+    },
+    {
+      "id": "bathroom",
+      "area": 2.5439999999999987
+    },
+    {
+      "id": "kitchen",
+      "area": 6.0363000000000095
+    },
+    {
+      "id": "balcony",
+      "area": 2.5799999999999996
+    }
+  ]
+}
+
+> apartment-threejs-spec@0.1.0 build
+> tsc --noEmit && vite build
+
+[36mvite v7.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 594 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m    0.37 kB[22m[1m[22m[2m │ gzip:   0.27 kB[22m
+[2mdist/[22m[35massets/index-wTeDFFLe.css  [39m[1m[2m    4.50 kB[22m[1m[22m[2m │ gzip:   1.59 kB[22m
+[2mdist/[22m[36massets/index-w-aqOMzF.js   [39m[1m[33m1,171.27 kB[39m[22m[2m │ gzip: 327.42 kB[22m
+[32m✓ built in 5.49s[39m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+
+> apartment-threejs-spec@0.1.0 apartment
+> node scripts/apartment.mjs test --out test-results/ci-reproduction
+
+{"ok":false,"profiles":[{"name":"desktop","ok":false,"checks":[{"name":"launch and render real WebGL geometry","ok":false,"error":"agent-browser wait failed: {\"success\":false,\"data\":null,\"error\":\"Wait timed out after 20000ms\"}\n"}],"screenshots":["C:\\Dev\\Cerberus\\flat-demo\\test-results\\ci-reproduction\\desktop-failure.png"],"error":"agent-browser wait failed: {\"success\":false,\"data\":null,\"error\":\"Wait timed out after 20000ms\"}\n","console":{"lifecycle":{"effectiveLaunch":{"browserLaunched":true,"engine":"chrome","launchHash":1868910610651217000},"launched":false,"relaunchedBrowser":false,"restartedBackground":false,"restoreStatus":"not_configured","reused":true,"saveStatus":"not_attempted"},"messages":[{"args":[{"type":"string","value":"THREE.WebGLRenderer: A WebGL context could not be created. Reason: "},{"type":"string","value":"Could not create a WebGL context, VENDOR = 0x10de, DEVICE = 0x28e0, GL_VERSION = 32.0.16.2114, Sandboxed = yes, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: ."}],"text":"THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Could not create a WebGL context, VENDOR = 0x10de, DEVICE = 0x28e0, GL_VERSION = 32.0.16.2114, Sandboxed = yes, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: .","type":"error"},{"args":[{"type":"string","value":"THREE.WebGLRenderer: A WebGL context could not be created. Reason: "},{"type":"string","value":"Could not create a WebGL context, VENDOR = 0x10de, DEVICE = 0x28e0, GL_VERSION = 32.0.16.2114, Sandboxed = yes, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: ."}],"text":"THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Could not create a WebGL context, VENDOR = 0x10de, DEVICE = 0x28e0, GL_VERSION = 32.0.16.2114, Sandboxed = yes, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: .","type":"error"},{"args":[{"type":"string","value":"THREE.WebGLRenderer: Error creating WebGL context."}],"text":"THREE.WebGLRenderer: Error creating WebGL context.","type":"error"}]},"errors":{"errors":[{"column":21079,"line":3839,"text":"Error: Error creating WebGL context.\n    at new dC (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:3840:21080)\n    at kP (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:3840:78918)\n    at R (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:3851:11837)\n    at Object.configure (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:3851:11951)\n    at http://127.0.0.1:4173/assets/index-w-aqOMzF.js:3851:20257\n    at Ef (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:8:96783)\n    at Vv (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:8:106416)\n    at Ts (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:8:117780)\n    at Vv (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:8:107483)\n    at Ts (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:8:117780)","url":null}],"lifecycle":{"effectiveLaunch":{"browserLaunched":true,"engine":"chrome","launchHash":1868910610651217000},"launched":false,"relaunchedBrowser":false,"restartedBackground":false,"restoreStatus":"not_configured","reused":true,"saveStatus":"not_attempted"}}},{"name":"narrow","ok":false,"checks":[{"name":"launch and render real WebGL geometry","ok":false,"error":"agent-browser wait failed: {\"success\":false,\"data\":null,\"error\":\"Wait timed out after 20000ms\"}\n"}],"screenshots":["C:\\Dev\\Cerberus\\flat-demo\\test-results\\ci-reproduction\\narrow-failure.png"],"error":"agent-browser wait failed: {\"success\":false,\"data\":null,\"error\":\"Wait timed out after 20000ms\"}\n","console":{"lifecycle":{"effectiveLaunch":{"browserLaunched":true,"engine":"chrome","launchHash":1868910610651217000},"launched":false,"relaunchedBrowser":false,"restartedBackground":false,"restoreStatus":"not_configured","reused":true,"saveStatus":"not_attempted"},"messages":[{"args":[{"type":"string","value":"THREE.WebGLRenderer: A WebGL context could not be created. Reason: "},{"type":"string","value":"Could not create a WebGL context, VENDOR = 0x10de, DEVICE = 0x28e0, GL_VERSION = 32.0.16.2114, Sandboxed = yes, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: ."}],"text":"THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Could not create a WebGL context, VENDOR = 0x10de, DEVICE = 0x28e0, GL_VERSION = 32.0.16.2114, Sandboxed = yes, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: .","type":"error"},{"args":[{"type":"string","value":"THREE.WebGLRenderer: A WebGL context could not be created. Reason: "},{"type":"string","value":"Could not create a WebGL context, VENDOR = 0x10de, DEVICE = 0x28e0, GL_VERSION = 32.0.16.2114, Sandboxed = yes, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: ."}],"text":"THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Could not create a WebGL context, VENDOR = 0x10de, DEVICE = 0x28e0, GL_VERSION = 32.0.16.2114, Sandboxed = yes, Optimus = no, AMD switchable = no, Reset notification strategy = 0x0000, ErrorMessage = BindToCurrentSequence failed: .","type":"error"},{"args":[{"type":"string","value":"THREE.WebGLRenderer: Error creating WebGL context."}],"text":"THREE.WebGLRenderer: Error creating WebGL context.","type":"error"}]},"errors":{"errors":[{"column":21079,"line":3839,"text":"Error: Error creating WebGL context.\n    at new dC (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:3840:21080)\n    at kP (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:3840:78918)\n    at R (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:3851:11837)\n    at Object.configure (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:3851:11951)\n    at http://127.0.0.1:4173/assets/index-w-aqOMzF.js:3851:20257\n    at Ef (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:8:96783)\n    at Vv (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:8:106416)\n    at Ts (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:8:117780)\n    at Vv (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:8:107483)\n    at Ts (http://127.0.0.1:4173/assets/index-w-aqOMzF.js:8:117780)","url":null}],"lifecycle":{"effectiveLaunch":{"browserLaunched":true,"engine":"chrome","launchHash":1868910610651217000},"launched":false,"relaunchedBrowser":false,"restartedBackground":false,"restoreStatus":"not_configured","reused":true,"saveStatus":"not_attempted"}}}],"artifacts":"C:\\Dev\\Cerberus\\flat-demo\\test-results\\ci-reproduction"}

@@ -1,0 +1,69 @@
+
+> apartment-threejs-spec@0.1.0 test:cli
+> node --experimental-strip-types --test scripts/browser-smoke.test.mjs scripts/walk-motion.test.mjs
+
+✔ browser startup failure fails CI, writes evidence and attempts session cleanup (18.1781ms)
+✔ invalid camera coordinates and unknown options exit nonzero before launching a browser (161.3266ms)
+✔ walking distance is speed × time, diagonal-normalized and frame-rate independent (2.7606ms)
+✔ swept movement blocks thin walls and slides along them without tunnelling (0.6344ms)
+✔ actual flat admits bedroom, bathroom, kitchen and balcony routes but blocks new return and windows (1.3922ms)
+✔ fixtures, glazing and parapets block walking even below eye height (0.6205ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 251.239
+
+> apartment-threejs-spec@0.1.0 validate
+> node scripts/validate.mjs
+
+{
+  "perimeterArea": 38.56230000000002,
+  "roomAreaSum": 38.56230000000001,
+  "printedArea": 41.64,
+  "differencePercent": -7.391210374639723,
+  "rooms": [
+    {
+      "id": "living",
+      "area": 15.818999999999996
+    },
+    {
+      "id": "bedroom",
+      "area": 11.583000000000002
+    },
+    {
+      "id": "bathroom",
+      "area": 2.5439999999999987
+    },
+    {
+      "id": "kitchen",
+      "area": 6.0363000000000095
+    },
+    {
+      "id": "balcony",
+      "area": 2.5799999999999996
+    }
+  ]
+}
+
+> apartment-threejs-spec@0.1.0 build
+> tsc --noEmit && vite build
+
+[36mvite v7.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 594 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m    0.37 kB[22m[1m[22m[2m │ gzip:   0.27 kB[22m
+[2mdist/[22m[35massets/index-wTeDFFLe.css  [39m[1m[2m    4.50 kB[22m[1m[22m[2m │ gzip:   1.59 kB[22m
+[2mdist/[22m[36massets/index-w-aqOMzF.js   [39m[1m[33m1,171.27 kB[39m[22m[2m │ gzip: 327.42 kB[22m
+[32m✓ built in 12.01s[39m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+{"ok":false,"profiles":[{"name":"desktop","ok":true,"checks":[{"name":"launch and render real WebGL geometry","ok":true},{"name":"room label and measurement UI toggles","ok":true},{"name":"2D camera and rendered floor plan","ok":true},{"name":"3D camera and ceiling geometry","ok":true},{"name":"ceiling and measurements removal","ok":true},{"name":"agent camera positioning","ok":true},{"name":"pointer orbit changes the camera","ok":true},{"name":"wheel zoom changes camera distance","ok":true},{"name":"full-span sliding bedroom window and bathroom approach return","ok":true},{"name":"eye-level walkthrough, keyboard movement, reset and overview restoration","ok":true},{"name":"walkthrough drag-look and held movement pad","ok":true},{"name":"source trace, responsive layout and healthy renderer","ok":true},{"name":"no browser errors","ok":true}],"screenshots":["C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\desktop-perspective.png","C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\desktop-floor-plan.png","C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\desktop-ceiling.png","C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\desktop-camera.png","C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\desktop-walkthrough.png"],"state":{"bathroomReturn":{"a":"U","b":"T","height":2.44,"heightRooms":["living","kitchen"],"id":"bathroom-approach-return","source":"Owner reports missing wall outside bathroom; video approximately 00:46-00:52 shows separating return. Mapped provisionally to existing U-T circulation/kitchen edge. Kitchen remains accessible along U-D.","status":"estimated","thickness":0.1},"bedroomWindow":{"height":1.2,"id":"bedroom-window","offset":0.05,"operation":"sliding","panels":2,"sill":0.9,"source":"Owner full-wall sliding-window clarification, video approximately 00:28-00:35 and 01:28-01:40. Provisional 2.83 m width fills existing 2.93 m O-R wall except 0.05 m jambs. Video supports broad sliding proportions, not exact jamb coordinates or span. Beyond P currently faces living in traced plan; exterior relationship remains unresolved. Two equal overlapping panels, 1.20 m height and 0.90 m sill are visualization defaults.","status":"estimated","type":"window","wall":"bedroom-top","width":2.83},"camera":{"position":[10.029319694955934,9.129927369808092,-0.809803454256345],"rotation":[-1.966116220121886,0.5619529970019691,2.2351709255819743,"XYZ"],"target":[3.8,0,3],"type":"PerspectiveCamera","zoom":1},"dimensions":0,"horizontalOverflow":false,"labels":5,"layers":{"ceiling":false,"labels":true,"measurements":false},"openings":6,"render":{"calls":82,"ceilingHeights":[],"ceilingMeshes":0,"contextLost":false,"frames":1891,"meshes":81,"soffitUndersides":[2.120000003576279,2.1199999988079075,2.1199999994039533],"triangles":1011},"rooms":[{"id":"living","name":"Living / dining"},{"id":"bedroom","name":"Main bedroom"},{"id":"bathroom","name":"Bathroom"},{"id":"kitchen","name":"Integrated kitchen"},{"id":"balcony","name":"Balcony"}],"view":"3d","viewport":{"height":1000,"width":1440},"walls":23},"errors":{"errors":[],"lifecycle":{"effectiveLaunch":{"browserLaunched":true,"engine":"chrome","launchHash":17461799183016884000},"launched":false,"relaunchedBrowser":false,"restartedBackground":false,"restoreStatus":"not_configured","reused":true,"saveStatus":"not_attempted"}},"console":{"lifecycle":{"effectiveLaunch":{"browserLaunched":true,"engine":"chrome","launchHash":17461799183016884000},"launched":false,"relaunchedBrowser":false,"restartedBackground":false,"restoreStatus":"not_configured","reused":true,"saveStatus":"not_attempted"},"messages":[]}},{"name":"narrow","ok":false,"checks":[{"name":"launch and render real WebGL geometry","ok":true},{"name":"room label and measurement UI toggles","ok":true},{"name":"2D camera and rendered floor plan","ok":true},{"name":"3D camera and ceiling geometry","ok":true},{"name":"ceiling and measurements removal","ok":true},{"name":"agent camera positioning","ok":true},{"name":"pointer orbit changes the camera","ok":true},{"name":"wheel zoom changes camera distance","ok":true},{"name":"full-span sliding bedroom window and bathroom approach return","ok":true},{"name":"eye-level walkthrough, keyboard movement, reset and overview restoration","ok":true},{"name":"walkthrough drag-look and held movement pad","ok":true},{"name":"native multi-touch movement and look release cleanly","ok":false,"error":"Must send a TouchStart first to start a new touch."}],"screenshots":["C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\narrow-perspective.png","C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\narrow-floor-plan.png","C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\narrow-ceiling.png","C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\narrow-camera.png","C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\narrow-walkthrough.png","C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final\\narrow-failure.png"],"error":"Must send a TouchStart first to start a new touch.","state":{"bathroomReturn":{"a":"U","b":"T","height":2.44,"heightRooms":["living","kitchen"],"id":"bathroom-approach-return","source":"Owner reports missing wall outside bathroom; video approximately 00:46-00:52 shows separating return. Mapped provisionally to existing U-T circulation/kitchen edge. Kitchen remains accessible along U-D.","status":"estimated","thickness":0.1},"bedroomWindow":{"height":1.2,"id":"bedroom-window","offset":0.05,"operation":"sliding","panels":2,"sill":0.9,"source":"Owner full-wall sliding-window clarification, video approximately 00:28-00:35 and 01:28-01:40. Provisional 2.83 m width fills existing 2.93 m O-R wall except 0.05 m jambs. Video supports broad sliding proportions, not exact jamb coordinates or span. Beyond P currently faces living in traced plan; exterior relationship remains unresolved. Two equal overlapping panels, 1.20 m height and 0.90 m sill are visualization defaults.","status":"estimated","type":"window","wall":"bedroom-top","width":2.83},"camera":{"position":[5.624257755968852,1.6,2.3117950890309293],"rotation":[-0.045,1.3907963267948966,0,"YXZ"],"type":"PerspectiveCamera","zoom":1},"dimensions":0,"horizontalOverflow":false,"labels":0,"layers":{"ceiling":true,"labels":false,"measurements":false},"openings":6,"render":{"calls":47,"ceilingHeights":[2.44,2.4,2.42,2.43,2.1],"ceilingMeshes":5,"contextLost":false,"frames":2281,"meshes":86,"soffitUndersides":[2.120000003576279,2.1199999988079075,2.1199999994039533],"triangles":596},"rooms":[{"id":"living","name":"Living / dining"},{"id":"bedroom","name":"Main bedroom"},{"id":"bathroom","name":"Bathroom"},{"id":"kitchen","name":"Integrated kitchen"},{"id":"balcony","name":"Balcony"}],"view":"walk","viewport":{"height":915,"width":412},"walls":23},"console":{"lifecycle":{"effectiveLaunch":{"browserLaunched":true,"engine":"chrome","launchHash":17461799183016884000},"launched":false,"relaunchedBrowser":false,"restartedBackground":false,"restoreStatus":"not_configured","reused":true,"saveStatus":"not_attempted"},"messages":[]},"errors":{"errors":[],"lifecycle":{"effectiveLaunch":{"browserLaunched":true,"engine":"chrome","launchHash":17461799183016884000},"launched":false,"relaunchedBrowser":false,"restartedBackground":false,"restoreStatus":"not_configured","reused":true,"saveStatus":"not_attempted"}}}],"artifacts":"C:\\Dev\\Cerberus\\flat-demo\\test-results\\walkthrough-final"}

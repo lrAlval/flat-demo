@@ -1,0 +1,67 @@
+{
+  "schema_version": "pi-background-tasks.delegate-runtime-budget.v1",
+  "task_id": "dc55f7e57873dd2f72ed46577623d1a74",
+  "launch_nonce": "a2422663c5346e8cd2ee6a7b4f15d775",
+  "policy": {
+    "live_provider_context_owner": "pi_and_provider",
+    "retained_growth_estimator": "provable_1_byte_per_token",
+    "finalization_input_reserve_tokens": 32768,
+    "finalization_trigger_tokens": 8192
+  },
+  "retained_growth_budget_tokens": 367189,
+  "retained_growth_tokens": 13923,
+  "retained_tool_result_bytes": 13753,
+  "spilled_tool_result_bytes": 0,
+  "context_pressure_spill_bytes": 0,
+  "finalization_requested": false,
+  "finalization_reason": null,
+  "first_request_observed_input_tokens": 17864,
+  "calibration_violation": null,
+  "latest_context_estimate": {
+    "request_ordinal": 4,
+    "retained_utf8_bytes": 84815,
+    "estimated_input_tokens": 85293,
+    "allowed_input_tokens": 471328,
+    "signed_headroom_tokens": 386035,
+    "dominant_byte_class": "dense_ascii",
+    "finalization_requested": false
+  },
+  "context_measurements": [
+    {
+      "request_ordinal": 1,
+      "retained_utf8_bytes": 70892,
+      "estimated_input_tokens": 71371,
+      "allowed_input_tokens": 471328,
+      "signed_headroom_tokens": 399957,
+      "dominant_byte_class": "dense_ascii",
+      "finalization_requested": false
+    },
+    {
+      "request_ordinal": 2,
+      "retained_utf8_bytes": 74969,
+      "estimated_input_tokens": 75448,
+      "allowed_input_tokens": 471328,
+      "signed_headroom_tokens": 395880,
+      "dominant_byte_class": "dense_ascii",
+      "finalization_requested": false
+    },
+    {
+      "request_ordinal": 3,
+      "retained_utf8_bytes": 82276,
+      "estimated_input_tokens": 82755,
+      "allowed_input_tokens": 471328,
+      "signed_headroom_tokens": 388573,
+      "dominant_byte_class": "dense_ascii",
+      "finalization_requested": false
+    },
+    {
+      "request_ordinal": 4,
+      "retained_utf8_bytes": 84815,
+      "estimated_input_tokens": 85293,
+      "allowed_input_tokens": 471328,
+      "signed_headroom_tokens": 386035,
+      "dominant_byte_class": "dense_ascii",
+      "finalization_requested": false
+    }
+  ]
+}

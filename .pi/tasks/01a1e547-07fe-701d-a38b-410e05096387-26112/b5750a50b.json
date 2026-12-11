@@ -1,0 +1,30 @@
+{
+  "id": "b5750a50b",
+  "name": "Refine local room comparison angles",
+  "command": "node local-review/flat-video/capture-rooms.mjs",
+  "status": "completed",
+  "outputPath": ".pi\\tasks\\01a1e547-07fe-701d-a38b-410e05096387-26112\\b5750a50b.output",
+  "cwd": "C:\\Dev\\Cerberus\\flat-demo",
+  "startTime": 1794860008149,
+  "endTime": 1794860037928,
+  "exitCode": 0,
+  "signal": null,
+  "pid": 13692,
+  "bytesWritten": 1240,
+  "isAgent": false,
+  "surviveReload": false,
+  "notified": true,
+  "notifyOnCompletion": true,
+  "triggerOnCompletion": true,
+  "timeoutSeconds": 180,
+  "shellPolicy": {
+    "policy": "cmd",
+    "executable": "C:\\WINDOWS\\system32\\cmd.exe",
+    "argvPrefix": [
+      "/d",
+      "/s",
+      "/c"
+    ],
+    "dialect": "cmd"
+  }
+}

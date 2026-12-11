@@ -1,0 +1,58 @@
+{
+  "schema_version": "pi-background-tasks.delegate-runtime-budget.v1",
+  "task_id": "d0aba124f7280068bf6c676636e5e6d61",
+  "launch_nonce": "73240cd5325972bfbbdeb64b7557668e",
+  "policy": {
+    "live_provider_context_owner": "pi_and_provider",
+    "retained_growth_estimator": "provable_1_byte_per_token",
+    "finalization_input_reserve_tokens": 32768,
+    "finalization_trigger_tokens": 8192
+  },
+  "retained_growth_budget_tokens": 387194,
+  "retained_growth_tokens": 29822,
+  "retained_tool_result_bytes": 28592,
+  "spilled_tool_result_bytes": 0,
+  "context_pressure_spill_bytes": 0,
+  "finalization_requested": false,
+  "finalization_reason": null,
+  "first_request_observed_input_tokens": 12955,
+  "calibration_violation": null,
+  "latest_context_estimate": {
+    "request_ordinal": 3,
+    "retained_utf8_bytes": 80697,
+    "estimated_input_tokens": 81148,
+    "allowed_input_tokens": 471328,
+    "signed_headroom_tokens": 390180,
+    "dominant_byte_class": "dense_ascii",
+    "finalization_requested": false
+  },
+  "context_measurements": [
+    {
+      "request_ordinal": 1,
+      "retained_utf8_bytes": 50875,
+      "estimated_input_tokens": 51366,
+      "allowed_input_tokens": 471328,
+      "signed_headroom_tokens": 419962,
+      "dominant_byte_class": "normal",
+      "finalization_requested": false
+    },
+    {
+      "request_ordinal": 2,
+      "retained_utf8_bytes": 70071,
+      "estimated_input_tokens": 70534,
+      "allowed_input_tokens": 471328,
+      "signed_headroom_tokens": 400794,
+      "dominant_byte_class": "dense_ascii",
+      "finalization_requested": false
+    },
+    {
+      "request_ordinal": 3,
+      "retained_utf8_bytes": 80697,
+      "estimated_input_tokens": 81148,
+      "allowed_input_tokens": 471328,
+      "signed_headroom_tokens": 390180,
+      "dominant_byte_class": "dense_ascii",
+      "finalization_requested": false
+    }
+  ]
+}

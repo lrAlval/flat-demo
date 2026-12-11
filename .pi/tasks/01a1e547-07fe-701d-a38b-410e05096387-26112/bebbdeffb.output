@@ -1,0 +1,7 @@
+
+> apartment-threejs-spec@0.1.0 preview
+> vite preview --host 0.0.0.0 --host 127.0.0.1 --port 4174 --strictPort
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m4174[22m/[39m
+
+[background task Windows termination: taskkill terminate reported process not found for pid 39576 (exit=128 signal=null stderr="ERROR: The process with PID 31512 (child process of PID 11936) could not be terminated.\r\nReason: This process can only be terminated forcefully (with /F option).\r\nERROR: The process with PID 11936 (child process of PID 11072) could not be terminated.\r\nReason: One or more child processes of this process were still running.\r\nERROR: The process with PID 31536 (child process of PID 39576) could not be terminated.\r\nReason: This process can only be terminated forcefully (with /F option).\r\nERROR: The process with PID 11072 (child process of PID 39576) could not be terminated.\r\nReason: One or more child processes of this process were still running.\r\nERROR: The process with PID 39576 (child process of PID 26112) could not be terminated.\r\nReason: One or more child processes of this process were still running.\r\n"); treating as an already-exited race]

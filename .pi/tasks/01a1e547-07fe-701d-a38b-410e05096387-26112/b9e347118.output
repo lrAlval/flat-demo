@@ -1,0 +1,41 @@
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+browser-tests	pending	0	https://github.com/lrAlval/flat-demo/actions/runs/43950283848/job/133590650061	
+Vercel Preview Comments	pass	0	https://vercel.com/github	
+Vercel	pending	0	https://vercel.com/cerbers-f-projects/flat-demo/87fvaR6wYpikYGe9mGfyYN3rGVrD	Vercel is deploying your app
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+Vercel Preview Comments	pass	0	https://vercel.com/github	
+browser-tests	pending	0	https://github.com/lrAlval/flat-demo/actions/runs/43950283848/job/133590650061	
+Vercel	pass	0	https://vercel.com/cerbers-f-projects/flat-demo/87fvaR6wYpikYGe9mGfyYN3rGVrD	Deployment has completed
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+Vercel Preview Comments	pass	0	https://vercel.com/github	
+browser-tests	pending	0	https://github.com/lrAlval/flat-demo/actions/runs/43950283848/job/133590650061	
+Vercel	pass	0	https://vercel.com/cerbers-f-projects/flat-demo/87fvaR6wYpikYGe9mGfyYN3rGVrD	Deployment has completed
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+Vercel Preview Comments	pass	0	https://vercel.com/github	
+browser-tests	pending	0	https://github.com/lrAlval/flat-demo/actions/runs/43950283848/job/133590650061	
+Vercel	pass	0	https://vercel.com/cerbers-f-projects/flat-demo/87fvaR6wYpikYGe9mGfyYN3rGVrD	Deployment has completed
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+Vercel Preview Comments	pass	0	https://vercel.com/github	
+browser-tests	pending	0	https://github.com/lrAlval/flat-demo/actions/runs/43950283848/job/133590650061	
+Vercel	pass	0	https://vercel.com/cerbers-f-projects/flat-demo/87fvaR6wYpikYGe9mGfyYN3rGVrD	Deployment has completed
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+Vercel Preview Comments	pass	0	https://vercel.com/github	
+browser-tests	pending	0	https://github.com/lrAlval/flat-demo/actions/runs/43950283848/job/133590650061	
+Vercel	pass	0	https://vercel.com/cerbers-f-projects/flat-demo/87fvaR6wYpikYGe9mGfyYN3rGVrD	Deployment has completed
+Refreshing checks status every 10 seconds. Press Ctrl+C to quit.
+
+Vercel Preview Comments	pass	0	https://vercel.com/github	
+browser-tests	pending	0	https://github.com/lrAlval/flat-demo/actions/runs/43950283848/job/133590650061	
+Vercel	pass	0	https://vercel.com/cerbers-f-projects/flat-demo/87fvaR6wYpikYGe9mGfyYN3rGVrD	Deployment has completed
+browser-tests	fail	1m13s	https://github.com/lrAlval/flat-demo/actions/runs/43950283848/job/133590650061	
+Vercel	pass	0	https://vercel.com/cerbers-f-projects/flat-demo/87fvaR6wYpikYGe9mGfyYN3rGVrD	Deployment has completed
+Vercel Preview Comments	pass	0	https://vercel.com/github	
+browser-tests	fail	1m13s	https://github.com/lrAlval/flat-demo/actions/runs/43950283848/job/133590650061	
+Vercel	pass	0	https://vercel.com/cerbers-f-projects/flat-demo/87fvaR6wYpikYGe9mGfyYN3rGVrD	Deployment has completed
+Vercel Preview Comments	pass	0	https://vercel.com/github	
