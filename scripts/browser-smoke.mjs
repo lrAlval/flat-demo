@@ -393,6 +393,10 @@ export async function runSmoke({ url, out, headed, createClient }) {
         if (name === 'desktop') await check('furniture is dragged, turned, added and marked on the plan', async () => {
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
           await client.wait("!!document.querySelector('.plan-view [data-piece]')");
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Zones', '--exact');
+          await client.wait("['living work', 'living lounge', 'living dining', 'bedroom sleep'].every(z => document.querySelector(`.plan-view [data-zone=\"${z}\"]`))");
+          await capture('zones');
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Zones', '--exact');
           const pieces = () => client.evaluate("document.querySelectorAll('.plan-view [data-piece]').length");
           const at = id => client.evaluate(`(() => { const r = document.querySelector('.plan-view [data-piece="${id}"] polygon').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, width: r.width, height: r.height }; })()`);
           const count = await pieces(), id = await client.evaluate("[...document.querySelectorAll('.plan-view [data-piece]')].find(g => { const r = g.querySelector('polygon').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('[data-piece]') === g && r.width > r.height * 1.3; }).dataset.piece");

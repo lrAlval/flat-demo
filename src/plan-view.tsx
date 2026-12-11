@@ -2,11 +2,12 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } f
 import { alignmentOf } from './alignment';
 import type { MenuTarget } from './edit-menu';
 import { createApartmentModel, type Measurements, type XZ } from './apartment-model';
-import { footprint } from './design-check';
+import { CELL, footprint } from './design-check';
 import { catalogue, heightOf, type Design, type Placement } from './designs';
 import { editItem, isMovable, movedCorners, moveItem, rotationTowards } from './editor-ops';
 import { newProblems, MAX_SNAP, type ItemKind, type Selection, type Snapshot } from './editor-state';
 import { isLocked } from './locks';
+import type { RoomShape } from './room-shape';
 import { SNAP_PIXELS, snapPoint, toGrid, type Snapped } from './plan-snap';
 import { centreOf, frameAround, ZOOM_STEP } from './plan-frame';
 import { pushWall, stretchBetween, type Stretch } from './structure-ops';
@@ -48,7 +49,7 @@ function pointsOf(model: ReturnType<typeof createApartmentModel>, layout: Design
  * vertex handles over openings over walls over furniture over fixtures over soffits over room floors.
  * Items drag on the 1 cm grid. Every move lands; one that leaves a problem shows red meanwhile (ADR 0007).
  */
-export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, onChain, onTool, onSelect, onDraft, onCommit, onFocusRoom, onMenu, onLocked, stretch, onStretch }: {
+export function PlanView({ shape, ref, draft, layout, selection, flagged, tool, chain, onChain, onTool, onSelect, onDraft, onCommit, onFocusRoom, onMenu, onLocked, stretch, onStretch }: {
   ref: Ref<PlanHandle>; onMenu(target: MenuTarget): void;
   /** Someone tried to drag this locked item. */
   onLocked(item: NonNullable<Selection>): void;
@@ -57,6 +58,8 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
   flagged: Set<string>;
   /** Where the wall being drawn starts. */
   chain: XZ | null; onChain(start: XZ): void; onTool(target: ToolTarget): void;
+  /** Zones and walkways to show over the floor. */
+  shape: RoomShape | null;
   /** The stretch of wall the Push/pull tool has marked. */
   stretch: Stretch | null; onStretch(stretch: Stretch | null): void;
   onSelect(selection: Selection): void; onDraft(next: Snapshot): void;
@@ -222,6 +225,7 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
       return <rect key={s.id} data-id={s.id} className={cls('soffit', s.id, 'soffit')} x={Math.min(x0, x1)} y={Math.min(z0, z1)}
         width={Math.abs(x1 - x0)} height={Math.abs(z1 - z0)} onPointerDown={pick('soffit', s.id)} onContextMenu={menu({ kind: 'soffit', id: s.id })} />;
     })}
+    {shape && <Zones shape={shape} />}
     {draft.fixtures.map(({ id, kind, position: [x, , z], size: [w, , d] }) => <rect key={id} data-id={id} className={cls('fixture', id, 'fixture')} x={(x - w / 2) * SCALE} y={(z - d / 2) * SCALE}
       width={w * SCALE} height={d * SCALE} onPointerDown={pick('fixture', id)} onContextMenu={menu({ kind: 'fixture', id })}><title>{`Fixture ${id} (${kind})`}</title></rect>)}
     {/* Higher pieces are drawn over, and picked before, what carries them. */}
@@ -234,6 +238,7 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
         <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
       </g>;
     })}
+    {shape && <g className="zones zone-names">{shape.zones.map(z => <text key={`${z.room} ${z.name}`} x={z.middle[0] * SCALE} y={z.middle[1] * SCALE} style={{ fontSize: 11 * u, strokeWidth: 3 * u }}>{z.name}</text>)}</g>}
     {draft.walls.map(w => {
       const [a, b] = [px(model.point(w.a)), px(model.point(w.b))];
       return <line key={w.id} data-id={w.id} className={cls('wall', w.id, 'wall') + (moving.includes(w) ? ' moving' : '') + (drag?.snapTo === w.id || (tool === 'wall' && hover?.onto === w.id) ? ' snap' : '')} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
@@ -324,5 +329,27 @@ function WallInProgress({ from, to, length, width, u }: { from: number[] | null;
       <text className="dimension" x={(from[0] + to[0]) / 2} y={(from[1] + to[1]) / 2 - 9 * u} style={{ fontSize: 12 * u, strokeWidth: 4 * u }}>{length.toFixed(2)} m</text>
     </>}
     {[from, to].map((p, i) => p && <circle key={i} cx={p[0]} cy={p[1]} r={5 * u} />)}
+  </g>;
+}
+
+/** Cells of the checker's grid as one path, a rectangle per unbroken row. */
+function cellsPath({ nx, centre }: RoomShape['floor'], cells: number[]) {
+  const sorted = [...cells].sort((a, b) => a - b), half = CELL / 2, parts: string[] = [];
+  for (let n = 0; n < sorted.length;) {
+    let last = n;
+    while (sorted[last + 1] === sorted[last] + 1 && sorted[last + 1] % nx) last++;
+    const [x0, z] = centre(sorted[n]), [x1] = centre(sorted[last]);
+    parts.push(`M${(x0 - half) * SCALE} ${(z - half) * SCALE}H${(x1 + half) * SCALE}V${(z + half) * SCALE}H${(x0 - half) * SCALE}Z`);
+    n = last + 1;
+  }
+  return parts.join('');
+}
+
+/** How the rooms are divided (#108): a colour per activity, and the floor that stays free. */
+function Zones({ shape: { floor, zones, clear } }: { shape: RoomShape }) {
+  const paths = useMemo(() => ({ clear: cellsPath(floor, [...clear.keys()].filter(i => clear[i])), zones: zones.map(z => cellsPath(floor, z.cells)) }), [floor, zones, clear]);
+  return <g className="zones" aria-label="Zones">
+    <path className="walkway" d={paths.clear} />
+    {zones.map((z, i) => <path key={`${z.room} ${z.name}`} data-zone={`${z.room} ${z.name}`} className={`zone ${z.name}`} d={paths.zones[i]} />)}
   </g>;
 }
