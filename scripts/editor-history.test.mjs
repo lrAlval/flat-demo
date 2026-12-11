@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import raw from '../data/measurements.json' with { type: 'json' };
+import raw from './test-data/space.json' with { type: 'json' };
 import { keepDraft, keptDraft } from '../src/draft-store.ts';
 import { editField, initialEditor, isDirty, reduceEditor } from '../src/editor-state.ts';
 

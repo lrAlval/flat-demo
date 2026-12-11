@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { catalogue, createCatalogue, parseDesign, program } from '../src/designs.ts';
 
 const read = f => JSON.parse(readFileSync(new URL(`../data/designs/${f}`, import.meta.url), 'utf8'));
-const example = read('example-scandi.json');
+const example = JSON.parse(readFileSync(new URL('./test-data/example-scandi.json', import.meta.url), 'utf8'));
 
 test('every shipped Design parses into typed placements and a palette per mood', () => {
   for (const file of readdirSync(new URL('../data/designs/', import.meta.url))) {

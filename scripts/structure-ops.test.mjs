@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import raw from '../data/measurements.json' with { type: 'json' };
+import raw from './test-data/space.json' with { type: 'json' };
 import { addOpening, closeRooms, drawWall, deleteOpening, deleteSoffit, deleteVertex, deleteWall } from '../src/structure-ops.ts';
 import { dragVertices } from '../src/editor-state.ts';
 import { settle } from '../src/settle.ts';

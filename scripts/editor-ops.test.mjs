@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import raw from '../data/measurements.json' with { type: 'json' };
+import raw from './test-data/space.json' with { type: 'json' };
 import { catalogue, parseDesign } from '../src/designs.ts';
 import { keepDraft, keptDraft } from '../src/draft-store.ts';
 import { deleteItem, duplicateItem, editItem, moveItem, rotateItem } from '../src/editor-ops.ts';
 import { initialEditor, inspectorFields, isDirty, reduceEditor } from '../src/editor-state.ts';
 import { validateMeasurements } from '../src/validate-measurements.ts';
 
-const layout = parseDesign(JSON.parse(readFileSync(new URL('../data/designs/example-scandi.json', import.meta.url), 'utf8')), catalogue);
+const layout = parseDesign(JSON.parse(readFileSync(new URL('./test-data/example-scandi.json', import.meta.url), 'utf8')), catalogue);
 const start = { draft: raw, layout }, fixture = raw.fixtures[0], fixtureItem = { kind: 'fixture', id: fixture.id };
 const fixtureOf = (s, id = fixture.id) => s.draft.fixtures.find(f => f.id === id);
 

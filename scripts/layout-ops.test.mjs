@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import raw from '../data/measurements.json' with { type: 'json' };
+import raw from './test-data/space.json' with { type: 'json' };
 import { chooseLayout } from '../src/design-actions.ts';
 import { catalogue, parseDesign } from '../src/designs.ts';
 import { footprint } from '../src/design-check.ts';
 import { addPiece, changePiece, deletePiece, duplicatePiece, followRooms, layoutProblems, ownLayout, resizePiece } from '../src/layout-ops.ts';
 
-const example = parseDesign(JSON.parse(readFileSync(new URL('../data/designs/example-scandi.json', import.meta.url), 'utf8')), catalogue);
+const example = parseDesign(JSON.parse(readFileSync(new URL('./test-data/example-scandi.json', import.meta.url), 'utf8')), catalogue);
 const piece = (layout, id) => layout.placements.find(p => p.id === id);
 
 test('edits never change the Design they started from, and go to one own copy', () => {

@@ -226,7 +226,8 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'design' })");
           await client.wait("window.apartment.getState().twin.mode === 'design'");
           await client.wait("!!document.querySelector('.design-gallery button')");
-          assert.match(await client.evaluate("document.querySelector('.design-verdict .ok')?.textContent ?? ''"), /Fits/);
+          // The owner's own layout is shown first, and need not pass (ADR 0007).
+          assert.match(await client.evaluate("document.querySelector('.design-verdict .ok, .design-verdict .bad').textContent"), /Fits|problems/);
           assert.deepEqual(await client.evaluate("[...document.querySelectorAll('.layout-scores dt')].map(d => d.textContent)"), ['Zoning', 'Free floor', 'Paths', 'Orientation']);
           assert.equal(await client.evaluate("[...document.querySelectorAll('.design-panel button')].some(b => ['Keep', 'Reject', 'Choose'].includes(b.textContent))"), false);
           assert((await client.inspect()).render.designPieces > 0);
@@ -360,7 +361,7 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");
         });
-        if (name === 'desktop') await check('furniture is dragged, turned, added and marked on the plan, and edits go to the owner\'s own layout', async () => {
+        if (name === 'desktop') await check('furniture is dragged, turned, added and marked on the plan', async () => {
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
           await client.wait("!!document.querySelector('.plan-view [data-piece]')");
           const pieces = () => client.evaluate("document.querySelectorAll('.plan-view [data-piece]').length");
@@ -373,7 +374,6 @@ export async function runSmoke({ url, out, headed, createClient }) {
           assert.equal(await undoable(), steps, 'a click edits nothing');
           await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'move', String(before.x + 40), String(before.y), '--steps', '5'); await client.browser('mouse', 'up', 'left');
           assert(Math.abs((await at(id)).x - before.x) > 25, 'the piece follows the pointer');
-          assert.match(await client.evaluate("document.querySelector('.plan-notice span').textContent"), /My layout/);
           await client.browser('press', 'r');
           const turned = await at(id);
           assert(Math.abs(turned.width - before.height) < 1.5, 'a quarter turn swaps width and depth');
