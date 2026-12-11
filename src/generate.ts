@@ -6,7 +6,7 @@ import { devices } from './devices.ts';
 import { addPiece, changePiece, pieceOf, roomAt } from './layout-ops.ts';
 import { fixtureFront } from './fixture-parts.ts';
 import { readRooms, type RoomShape, type StandingRun } from './room-shape.ts';
-import { fixtureRef, restack, surfacesOf } from './stacking.ts';
+import { carries, fixtureRef, restack, surfacesOf } from './stacking.ts';
 
 // The layout generator (#109, ADR 0009). It places what a couple working from home needs, most important first, where
 // the rooms have space for it, and keeps a piece only if the Design checker finds nothing new wrong. The same Space,
@@ -229,7 +229,7 @@ function spotsFor(item: FurnitureItem, room: string, need: Need, layout: Design,
     const model = createApartmentModel(space), cells = shape.floor.room.flatMap((r, i) => r === room ? [shape.floor.centre(i)] : []);
     for (const s of surfacesOf(layout, space)) {
       const fixture = space.fixtures.find(f => fixtureRef(f.id) === s.ref), host = layout.placements.find(p => `piece:${p.id}` === s.ref);
-      if ((fixture?.kind === 'shower') !== (need.use === 'shower-screen')) continue;
+      if ((fixture?.kind === 'shower') !== (need.use === 'shower-screen') || !carries(s, item)) continue;
       const front = fixture && fixtureFront(fixture, model), turn = front ? facing(front) : host!.rotation, on = cells.filter(s.contains);
       const middle = [0, 1].map(k => on.reduce((sum, q) => sum + q[k], 0) / on.length) as XZ;
       for (const q of on) {

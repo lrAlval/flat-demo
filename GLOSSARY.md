@@ -23,6 +23,7 @@
 **Wall-mounted piece**: a catalogue item with a `mount` height (bottom above the floor, in metres). It must hang with its back against a wall. It may pass over or under fixtures and furniture that don't overlap its height, it leaves the floor below free for walking, and it is reached from up to 0.6 m in front, for example across a counter.
 **Rug**: a catalogue item with `rug: true`. It only has to lie within its room: furniture stands on it, people walk over it, and the checker and Move ignore it otherwise.
 **Hanging piece**: a catalogue item with `hangs: true` and a `mount` height, such as a pendant lamp. It hangs from the ceiling, so it needs no wall behind it and no path in front of it, but still clears what stands below.
+**Soft surface**: a seat or mattress (`surfaceHeight` below the piece's top). It carries only soft pieces (`soft`), such as cushions and throws, so a lamp is never put on a bed.
 **Layout scores**: four practicality scores from the checker; they never reject a Design (ADR 0006 amendment).
 - Zoning: whether a piece stands inside another zone's box.
 - Free floor: the share of floor covered by open circles 0.6 m wide.
