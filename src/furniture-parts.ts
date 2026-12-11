@@ -2,7 +2,7 @@
 // measure them; `furniture-model.tsx` draws them. A piece's frame: x along its width, y up from its underside, front towards +z.
 export type Vec3 = [number, number, number];
 /** `main` takes the piece's own colour from the palette; the rest are materials of their own. */
-export type Finish = 'main' | 'panel' | 'fabric' | 'linen' | 'metal' | 'dark' | 'glass' | 'mirror' | 'leaf' | 'glow' | 'ceramic' | 'stone' | 'hollow';
+export type Finish = 'main' | 'panel' | 'fabric' | 'linen' | 'metal' | 'dark' | 'glass' | 'mirror' | 'leaf' | 'glow' | 'ceramic' | 'stone' | 'hollow' | 'weave';
 export type Part = {
   shape: 'box' | 'cylinder' | 'sphere'; /** Centre. */ at: Vec3; size: Vec3; finish: Finish;
   /** Edge radius of a box, in metres. */ round?: number; /** Turn about x, y, z, in radians. */ turn?: Vec3; /** Top radius of a cylinder, relative to its base. */ taper?: number;
@@ -142,11 +142,14 @@ const floorLamp: Build = (w, d, h) => {
   return [box('main', [0, apex / 2, r / 2], [.025, leg, .025], 0, [-tilt, 0, 0]), ...SIDES.map(s => box('main', [s * r / 2, apex / 2, -r / 3], [.025, leg, .025], 0, [0, 0, s * tilt])),
     rod('main', [0, (apex + h - shade) / 2, 0], .022, h - shade - apex), { shape: 'cylinder', at: [0, h - shade / 2, 0], size: [w, shade, d], finish: 'glow', taper: .8 }];
 };
+// Cushions and throws in a darker weave of the upholstery, so they show on a sofa of the same colour.
+const cushion: Build = (w, d, h) => [box('weave', [0, h / 2, 0], [w, h, d], Math.min(w, h, d) * .4), box('linen', [0, h / 2, d / 2 - .004], [w * .55, h * .1, .008])];
+const throwBlanket: Build = (w, d, h) => [box('weave', [0, h / 2, 0], [w, h, d], .006), ...SIDES.map(s => box('linen', [0, h / 2, s * (d / 2 - .04)], [w + .002, h + .002, .02]))];
 
 export const MODELS = {
   desk, foldingDesk, officeChair, sofa, coffeeTable, roundTable, table, dropLeafTable, chair, foldingChair, stool, shelf, sideboard, bed: bed(false), storageBed: bed(true), wallBed,
   wardrobe, slidingWardrobe, cabinet, mirror, towelRail, showerScreen, laundryBasket, dryingRack, shoeCabinet, coatHooks, bins, bedside, balconyTable, wallRail, mirrorCabinet, microwave, lamp, plant,
-  rug, pendant, floatingShelf, floatingConsole, floorLamp,
+  rug, pendant, floatingShelf, floatingConsole, floorLamp, cushion, throwBlanket,
 } satisfies Record<string, Build>;
 export type ModelKind = keyof typeof MODELS;
 /** The parts of a model at a size: width, depth, height. */

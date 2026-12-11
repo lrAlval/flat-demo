@@ -9,7 +9,7 @@ import type { Palette } from './twin-contract.ts';
 // Designs (ADR 0006): furniture catalogue, room program and Design files. Parsers are pure and fail loudly;
 // whether a Design fits the Space is the checker's job (#57).
 export type FurnitureItem = { id: string; name: string; /** Where the catalogue lists it. */ category: Category; /** How it is drawn. */ model: ModelKind; size: [number, number, number]; tags: string[]; uses: string[]; deployedDepth?: number; mount?: number;
-  /** Small things can stand on it. */ surface?: boolean; /** It stands on a surface when put over one. */ stacks?: boolean; /** Fitted to the flat, which has none today: marked as a proposed addition. */ proposed?: boolean;
+  /** Small things can stand on it. */ surface?: boolean; /** Metres from its underside to that surface, when lower than its top, such as a sofa's seat. */ surfaceHeight?: number; /** Soft enough for a seat or mattress, such as a cushion. */ soft?: boolean; /** It stands on a surface when put over one. */ stacks?: boolean; /** Fitted to the flat, which has none today: marked as a proposed addition. */ proposed?: boolean;
   /** Lies flat on the floor: people walk over it and furniture stands on it. */ rug?: boolean; /** Hangs from the ceiling at its mount height, not from a wall. */ hangs?: boolean };
 /** `flat`: the use also counts across these rooms, which together need `flat.count` (ADR 0006 amendment, #73). */
 export type Requirement = { use: string; count: number; flat?: { count: number; rooms: string[] }; compact?: { rooms: string[]; size: [number, number] }; rule?: string };
@@ -38,6 +38,8 @@ export function createCatalogue(items: FurnitureItem[]) {
     if (tag) throw new Error(`Furniture ${item.id}: unknown tag ${tag}`);
     if (!item.uses.length) throw new Error(`Furniture ${item.id}: needs at least one use`);
     if (item.mount !== undefined && !positive(item.mount)) throw new Error(`Furniture ${item.id}: mount must be a positive height in metres`);
+    if (item.surfaceHeight !== undefined && (!item.surface || !positive(item.surfaceHeight) || item.surfaceHeight > item.size[2])) throw new Error(`Furniture ${item.id}: surfaceHeight needs a surface, within its height`);
+    if (item.soft && !item.stacks) throw new Error(`Furniture ${item.id}: only a piece that stacks can be soft`);
     if (item.hangs && !item.mount) throw new Error(`Furniture ${item.id}: a hanging piece needs a mount height`);
     byId.set(item.id, item);
   }

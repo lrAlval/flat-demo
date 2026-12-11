@@ -72,3 +72,11 @@ test('a saved layout keeps its stacks, and the checker reports one with nothing 
   const loose = { ...onTable, layout: { ...layout, placements: onTable.layout.placements.map(p => p.id === 'table-lamp' ? { ...p, on: 'piece:nothing' } : p) } };
   assert.match(about(loose, 'table-lamp').join(), /nothing under it/);
 });
+
+test('a cushion sits on the sofa seat and a throw on the bed, but a lamp is never put on either', () => {
+  const sofa = of({ layout }, 'sofa'), bed = of({ layout }, 'bed');
+  const cushion = of(put('cushion', sofa.position), 'cushion');
+  assert.deepEqual([cushion.on, cushion.height], ['piece:sofa', .43]);
+  assert.deepEqual([of(put('throw', bed.position), 'throw').on, of(put('throw', bed.position), 'throw').height], ['piece:bed', .51]);
+  assert.equal(of(put('table-lamp', bed.position), 'table-lamp').on, undefined);
+});

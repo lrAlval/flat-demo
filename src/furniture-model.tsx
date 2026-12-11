@@ -27,7 +27,7 @@ type Look = { color?: string; roughness?: number; metalness?: number; opacity?: 
 const LOOKS: Record<Finish, Look> = {
   main: { roughness: .65 }, panel: { roughness: .55 }, fabric: { roughness: .95 }, linen: { color: '#f2eee5', roughness: .95 }, metal: { color: '#9a9d9b', roughness: .4, metalness: .15 }, dark: { color: '#34383a', roughness: .6 },
   glass: { color: '#9fc0c8', roughness: .1, opacity: .45 }, mirror: { color: '#c9dde3', roughness: .08, metalness: .1 }, leaf: { color: '#5c7f52', roughness: .9 }, glow: { color: '#f3dfb6', roughness: .8, emissive: '#5a4420' }, ceramic: { color: '#f3f2ee', roughness: .25 },
-  stone: { color: '#8a857d', roughness: .4 }, hollow: { color: '#b9c4c5', roughness: .3 },
+  stone: { color: '#8a857d', roughness: .4 }, hollow: { color: '#b9c4c5', roughness: .3 }, weave: { roughness: 1 },
 };
 /** The colours of a piece: wood for its body, fabric for what is upholstered, and its style's materials. `tint` paints all of it, to mark it. */
 export type Colours = { main: string; fabric: string; materials?: Materials; tint?: string };
@@ -41,9 +41,10 @@ export function FurnitureModel({ model, size, colours }: { model: ModelKind; siz
 function lookOf({ finish }: Part, { main, fabric, materials, tint }: Colours) {
   const { opacity, color: own, ...look } = LOOKS[finish], color = materials && (finish === 'metal' || finish === 'linen') ? materials[finish] : own;
   if (materials && finish === 'main') look.roughness = materials.roughness;
-  return { ...look, transparent: opacity !== undefined, opacity: opacity ?? 1, color: tint ?? (finish === 'main' ? main : finish === 'panel' ? lighter(main) : finish === 'fabric' ? fabric : color!) };
+  return { ...look, transparent: opacity !== undefined, opacity: opacity ?? 1, color: tint ?? (finish === 'main' ? main : finish === 'panel' ? lighter(main) : finish === 'fabric' ? fabric : finish === 'weave' ? darker(fabric) : color!) };
 }
 const lighter = (color: string) => '#' + new THREE.Color(color).lerp(new THREE.Color('#ffffff'), .22).getHexString();
+const darker = (color: string) => '#' + new THREE.Color(color).lerp(new THREE.Color('#000000'), .3).getHexString();
 
 /** The same model outside React, for pictures. */
 export function buildModel(model: ModelKind, size: readonly number[], colours: Colours) {
