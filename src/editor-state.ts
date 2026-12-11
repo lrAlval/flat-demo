@@ -1,5 +1,5 @@
 import { createApartmentModel, polygonArea, type Measurements, type XZ } from './apartment-model.ts';
-import { catalogue, pieceSize, type Design } from './designs.ts';
+import { catalogue, heightOf, pieceSize, type Design } from './designs.ts';
 import { joinAt, verticesOf } from './plan-graph.ts';
 import { snapPoint, toGrid } from './plan-snap.ts';
 import { refit } from './settle.ts';
@@ -132,7 +132,8 @@ export function inspectorFields(data: Measurements, selection: Selection, layout
     const size = p.size ? 'custom' : 'catalogue', from = p.size ? `Resized by hand; the catalogue size is ${pieceSize({ item: p.item }, catalogue).join(' × ')} m` : 'Furniture catalogue size';
     return { title: item.name, fields: [field('x', 'X', p.position[0], 'layout', layout!.name), field('z', 'Z', p.position[1], 'layout', layout!.name),
       field('rotation', 'Rotation', p.rotation, 'layout', layout!.name, { unit: '°' }),
-      field('width', 'Width', w, size, from), field('depth', 'Depth', d, size, from), field('height', 'Height', h, size, from)] };
+      field('width', 'Width', w, size, from), field('depth', 'Depth', d, size, from), field('height', 'Height', h, size, from),
+      field('bottom', 'Bottom', heightOf(p, catalogue), p.height === undefined ? 'catalogue' : 'custom', 'Height of its underside above the floor')] };
   }
   const s = data.soffits.find(s => s.id === id)!;
   return { title: `Soffit ${s.id}`, fields: [field('depth', 'Depth', s.depth, s.status, s.source), field('underside', 'Underside', s.underside, s.status, s.source)] };

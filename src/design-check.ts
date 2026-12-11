@@ -1,5 +1,5 @@
 import { apartment, createApartmentModel, polygonContains, segmentDistance, type Measurements, type XZ } from './apartment-model.ts';
-import { pieceSize, catalogue as shippedCatalogue, program as shippedProgram, type Catalogue, type Design, type Placement, type Program } from './designs.ts';
+import { heightOf, pieceSize, catalogue as shippedCatalogue, program as shippedProgram, type Catalogue, type Design, type Placement, type Program } from './designs.ts';
 import { devices as shippedDevices, type DeviceRecord } from './devices.ts';
 
 // The Design checker (ADR 0006, #57). Pure. Hard rules reject a Design; the scorecard only informs.
@@ -31,10 +31,10 @@ type Context = { space: Measurements; catalogue: Catalogue; program: Program; de
 
 /**
  * A placed piece: its catalogue size, footprint corners, and front direction (the side a person uses).
- * A wall-mounted piece hangs from `mount` to `top`; a floor piece has mount 0.
+ * A wall-mounted or raised piece hangs from `mount` to `top`; a floor piece has mount 0.
  */
 export function footprint(p: Placement, catalogue: Catalogue) {
-  const item = catalogue.item(p.item), [w, d, h] = pieceSize(p, catalogue), mount = item.mount ?? 0;
+  const item = catalogue.item(p.item), [w, d, h] = pieceSize(p, catalogue), mount = heightOf(p, catalogue);
   const r = p.rotation * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
   const at = (u: number, v: number): XZ => [p.position[0] + u * c - v * s, p.position[1] + u * s + v * c];
   const corners = [at(-w / 2, -d / 2), at(w / 2, -d / 2), at(w / 2, d / 2), at(-w / 2, d / 2)];
@@ -125,7 +125,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   for (const { p, f } of placed.filter(x => x.f.mount)) {
     const hits = new Set<string>(), back = f.at(0, -f.d / 2 - CELL);
     if (!space.walls.some(w => { const axis = model.wallAxis(w); return segmentDistance(back, axis.a, axis.b) <= w.thickness / 2 + CELL; }))
-      reject('fit', p.id, `${p.id} (${f.item.name}) is wall-mounted but its back is not against a wall`);
+      reject('fit', p.id, `${p.id} (${f.item.name}) ${f.item.mount ? 'is wall-mounted' : 'hangs above the floor'} but its back is not against a wall`);
     for (let i = 0; i < nx * nz; i++) {
       const q = centre(i);
       if (!f.contains(q, -TOUCH)) continue;
@@ -154,6 +154,11 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
       const under = f.corners.some(([x, z]) => x > min[0] && x < max[0] && z > min[2] && z < max[2]) || f.contains([(min[0] + max[0]) / 2, (min[2] + max[2]) / 2]);
       if (under && f.top > s.underside) reject('fit', p.id, `${p.id} reaches ${f.top.toFixed(2)} m under soffit ${s.id} (${s.underside} m)`);
     }
+  }
+
+  for (const { p, f } of placed) {
+    const { height } = space.rooms.find(r => r.id === p.room)!.ceiling;
+    if (f.top > height + TOUCH) reject('fit', p.id, `${p.id} reaches ${f.top.toFixed(2)} m, above the ${height} m ceiling`);
   }
 
   const obstructs = openingsObstructed(space);
@@ -286,7 +291,7 @@ function score(design: Design, pieces: Placement[], space: Measurements, catalog
   const shares = [...areas].map(([colour, a]) => ({ colour, share: a / total })).sort((a, b) => b.share - a.share);
   const target = [.6, .3, .1], off = target.reduce((s, t, i) => s + Math.abs((shares[i]?.share ?? 0) - t), 0);
   // A room is furnished by what stands on its floor; a mirror or wall rail alone does not call for a focal point.
-  const rooms = [...new Set(pieces.filter(p => !catalogue.item(p.item).mount).map(p => p.room))];
+  const rooms = [...new Set(pieces.filter(p => !heightOf(p, catalogue)).map(p => p.room))];
   const tagged = pieces.filter(p => catalogue.item(p.item).tags.length).length;
   return {
     colour: { shares, score: Math.max(0, 1 - off / 2) },

@@ -39,6 +39,7 @@ export function changePiece(layout: Design, id: string, change: Partial<Omit<Pla
   next.rotation = turn(next.rotation);
   next.room = roomAt(space, next.position) ?? next.room;
   if (!next.size) delete next.size;
+  if (next.height === undefined) delete next.height; else next.height = cm(Math.max(0, next.height));
   return { ...layout, placements: layout.placements.map(p => p === piece ? next : p) };
 }
 

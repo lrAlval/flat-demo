@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { ApartmentModel } from './apartment-model';
-import { catalogue, pieceSize, type Design, type Placement } from './designs';
+import { catalogue, heightOf, pieceSize, type Design, type Placement } from './designs';
 import { MoodLighting } from './devices-scene';
 import type { Selection } from './editor-state';
 import { ApartmentScene, picker, SELECTED, type Picking } from './scene';
@@ -40,7 +40,7 @@ function Piece({ placement: p, color, events }: { placement: Placement; color: s
             box('stem', [0, .22, 0], [.05, .44, .05])]
           : [box('body', [0, h / 2, 0], [w, h, d])];
   // Our rotation turns +x towards +z; three.js turns the other way about +y.
-  return <group name={`piece-${p.id}`} {...events} position={[p.position[0], item.mount ?? 0, p.position[1]]} rotation={[0, -p.rotation * Math.PI / 180, 0]}>{shape}</group>;
+  return <group name={`piece-${p.id}`} {...events} position={[p.position[0], heightOf(p, catalogue), p.position[1]]} rotation={[0, -p.rotation * Math.PI / 180, 0]}>{shape}</group>;
 }
 
 /** A second, read-only view of another Design beside the main one, for side-by-side comparison in Design mode. */

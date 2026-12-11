@@ -17,6 +17,7 @@ Selection and tools:
 - Toolbar plus keys: Select V, Wall W (chained drawing, Esc stops), Door D, Window N. Delete follows ADR 0003.
 - Handles: vertex handles, a wall midpoint handle that moves the wall parallel to itself, and opening ends that slide along their wall. Live dimensions and the snap target show while dragging. An invalid edit turns red and snaps back on release.
 - Heights are typed in the inspector only; no 3D height dragging in v1.
+- Amended by #102: unlocked furniture and fixtures also drag along the floor in 3D, with the plan's snapping, and an arrow over the selected piece raises or lowers it. Arrow keys move the selection 1 cm, or 10 cm with Shift. A knob on the plan turns a piece to any angle. Each gesture is one undo step.
 
 Provenance and validation:
 - Each inspector field has a badge with its source as a tooltip. Edited items are dashed on the plan. Editing a verified value asks for confirmation (ADR 0004).
