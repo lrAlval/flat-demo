@@ -1,5 +1,5 @@
 import { createApartmentModel, polygonContains, segmentDistance, type Measurements, type XZ } from './apartment-model.ts';
-import { checkDesign, footprint, openingsObstructed, surveyFloor, type DesignCheck, type Floor } from './design-check.ts';
+import { checkDesign, footprint, openingsObstructed, surveyFloor, TOUCH, type DesignCheck, type Floor } from './design-check.ts';
 import { catalogue, type Design, type Placement } from './designs.ts';
 import { changePiece, pieceOf } from './layout-ops.ts';
 
@@ -52,8 +52,8 @@ function isFree(layout: Design, id: string, { nx, nz, centre, room, blocked, fix
   const others = layout.placements.filter(o => o !== p).map(o => footprint(o, catalogue)).filter(o => o.mount < f.top && f.mount < o.top);
   for (let i = 0; i < nx * nz; i++) {
     const q = centre(i);
-    if (!f.contains(q)) continue;
-    if (room[i] !== p.room || (blocked[i] && !(f.mount && fixturesAt[i].length)) || others.some(o => o.contains(q))) return false;
+    if (!f.contains(q, -TOUCH)) continue;
+    if (room[i] !== p.room || (blocked[i] && !(f.mount && fixturesAt[i].length)) || others.some(o => o.contains(q, -TOUCH))) return false;
   }
   return true;
 }

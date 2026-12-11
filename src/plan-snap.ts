@@ -58,18 +58,29 @@ export function snapPoint(draft: Measurements, p: XZ, { snap, free = false, angl
 }
 
 export type Box = { min: XZ; max: XZ };
-/** Move a box centred at `at` flush against the nearest boxes beside it, each axis on its own, within `snap` metres. */
-export function snapBox(at: XZ, half: XZ, boxes: Box[], snap: number): XZ {
+/** Something to line up with: the line x = at (axis 0) or z = at (axis 1), along the edge or through the centre of `box`. */
+export type Line = { axis: 0 | 1; at: number; centre: boolean; box: Box };
+/**
+ * Move a box centred at `at` flush against the nearest boxes beside it, or in line with an edge (edges) or a centre
+ * (centres), each axis on its own, within `snap` metres. The nearest wins; standing flush wins a tie.
+ */
+export function snapBox(at: XZ, half: XZ, boxes: Box[], snap: number, lines: Line[] = []): XZ {
   const out: XZ = [at[0], at[1]];
   for (const [axis, other] of [[0, 1], [1, 0]] as const) {
     let best = snap + 1e-9;
+    const reach = (target: number) => {
+      const by = Math.abs(target - at[axis]);
+      if (by < best - 1e-9) { best = by; out[axis] = exact(target); }
+    };
     for (const box of boxes) {
       // Only what stands beside the box counts, not something further along the wall.
       if (box.max[other] <= at[other] - half[other] || box.min[other] >= at[other] + half[other]) continue;
-      for (const target of [box.max[axis] + half[axis], box.min[axis] - half[axis]]) {
-        const by = Math.abs(target - at[axis]);
-        if (by < best) { best = by; out[axis] = exact(target); }
-      }
+      reach(box.max[axis] + half[axis]);
+      reach(box.min[axis] - half[axis]);
+    }
+    for (const line of lines) if (line.axis === axis) {
+      if (line.centre) reach(line.at);
+      else { reach(line.at + half[axis]); reach(line.at - half[axis]); }
     }
   }
   return out;

@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import { alignmentOf } from './alignment';
 import type { MenuTarget } from './edit-menu';
 import { createApartmentModel, type Measurements, type XZ } from './apartment-model';
 import { footprint } from './design-check';
@@ -233,6 +234,7 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
         <text className="vertex-id" x={x + 9 * u} y={y - 8 * u} style={{ fontSize: 10 * u }}>{id}</text>
       </g>;
     })}
+    {drag && !drag.held && <Alignment of={{ draft, layout }} item={drag.item} u={u} />}
     {tool === 'push' && marked && <MarkedStretch draft={pull?.start.draft ?? draft} stretch={marked} offset={pull?.offset ?? 0} u={u} onPointerDown={startPull} />}
     {tool === 'wall' && <WallInProgress from={chain && px(chain)} to={hover && px(hover.at)} length={chain && hover ? Math.hypot(hover.at[0] - chain[0], hover.at[1] - chain[1]) : 0}
       width={draft.defaults.interiorWall * SCALE} u={u} />}
@@ -248,6 +250,21 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     <button onClick={() => focusRoom(null)} title="Fit the whole flat (0)">Fit flat</button>
   </div>
   </div>;
+}
+
+/** While an item moves: the lines it shares with the rest of the room, and its distance to the wall on each side. */
+function Alignment({ of, item, u }: { of: Snapshot; item: NonNullable<Selection>; u: number }) {
+  const { guides, gaps } = alignmentOf(of, item), style = { fontSize: 11 * u, strokeWidth: 4 * u };
+  return <g className="alignment">
+    {gaps.map(({ from, to, length }, i) => <g key={i} className="gap">
+      <line x1={from[0] * SCALE} y1={from[1] * SCALE} x2={to[0] * SCALE} y2={to[1] * SCALE} />
+      <text className="dimension" x={(from[0] + to[0]) / 2 * SCALE} y={(from[1] + to[1]) / 2 * SCALE} style={style}>{length.toFixed(2)}</text>
+    </g>)}
+    {guides.map(({ axis, at, from, to }) => {
+      const [a, b] = (axis === 0 ? [[at, from], [at, to]] : [[from, at], [to, at]]).map(p => p.map(n => n * SCALE));
+      return <line key={`${axis} ${at}`} className="guide" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />;
+    })}
+  </g>;
 }
 
 const stretchAxis = (draft: Measurements, { wall }: Stretch) => createApartmentModel(draft).wallAxis(draft.walls.find(w => w.id === wall)!);
