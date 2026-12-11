@@ -390,21 +390,35 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");
         });
+        if (name === 'desktop') await check('a style recolours the layout and can be undone', async () => {
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
+          const pressed = "document.querySelector('.styles [aria-pressed=true]')?.textContent";
+          await client.wait(`${pressed} === 'Scandinavian'`);
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Mid-century');
+          await client.wait(`${pressed} === 'Mid-century'`);
+          await capture('mid-century');
+          await client.browser('press', 'Control+z');
+          await client.wait(`${pressed} === 'Scandinavian'`);
+        });
         if (name === 'desktop') await check('a suggested layout lands in one undo step', async () => {
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
           await client.wait("!!document.querySelector('.plan-view [data-piece]')");
-          const pieces = "document.querySelectorAll('.plan-view [data-piece]').length", count = await client.evaluate(pieces);
+          const pieces = "[...document.querySelectorAll('.plan-view [data-piece]')].map(p => p.dataset.piece + p.querySelector('polygon').getAttribute('points')).sort().join()", before = JSON.stringify(await client.evaluate(pieces));
           await client.browser('find', 'role', 'button', 'click', '--name', 'Suggest', '--exact');
           await client.browser('select', '.suggest-form select', 'bathroom');
           await client.browser('click', '.suggest-form input[type=checkbox]');
           await client.browser('click', '.suggest-form button.suggest');
+          await client.wait("document.querySelector('.suggestions article h3')?.textContent === 'Nothing to add'"); // the shipped layout is complete
+          await client.browser('select', '.suggest-form select', 'living');
+          await client.browser('click', '.suggest-form input[type=checkbox]');
+          await client.browser('click', '.suggest-form button.suggest');
           await client.wait("!!document.querySelector('.suggestions article .option-plan .added')");
           await client.browser('click', '.suggestions article button.suggest');
-          await client.wait(`${pieces} > ${count}`);
+          await client.wait(`${pieces} !== ${before}`);
           await capture('suggestions');
           await client.browser('find', 'role', 'button', 'click', '--name', 'Close the suggestions');
           await client.browser('press', 'Control+z');
-          await client.wait(`${pieces} === ${count}`);
+          await client.wait(`${pieces} === ${before}`);
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");
         });

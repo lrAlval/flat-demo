@@ -2,17 +2,19 @@ import type { Measurements } from './apartment-model';
 import type { Design } from './designs';
 import { findItem, inspectorFields, type Selection } from './editor-state';
 import type { LayoutProblem } from './layout-ops';
+import { styles, type Style } from './styles';
 import { sidesOf, type Stretch } from './structure-ops';
 import type { Validation } from './validate-measurements';
 
 /** Sidebar body in Edit mode: the validation status strip and the inspector for the selection (ADR 0005). */
-export function EditPanel({ draft, layout, problems, selection, validation, onSelect, onEdit, locked, onLock, pushing, stretch, onPush, history }: {
+export function EditPanel({ draft, layout, problems, selection, validation, onSelect, onEdit, locked, onLock, pushing, stretch, onPush, onStyle, history }: {
   draft: Measurements; layout: Design | null; /** Design rules the furniture breaks: warnings here. */ problems: LayoutProblem[]; selection: Selection; validation: Validation; onSelect(selection: Selection): void;
   onEdit(key: string, value: number): void;
   /** The selection is locked; `onLock` switches that, and is null for what has no lock of its own (corners). */
   locked: boolean; onLock: (() => void) | null;
   /** The Push/pull tool is on, with the stretch it has marked; `depth` is towards the wall's left. */
   pushing: boolean; stretch: Stretch | null; onPush(stretch: Stretch, depth: number): void;
+  onStyle(style: Style): void;
   history: { canUndo: boolean; canRedo: boolean; dirty: boolean; saving: boolean; onUndo(): void; onRedo(): void; onSave(): void };
 }) {
   const { errors } = validation, warnings = [...validation.warnings, ...problems];
@@ -52,6 +54,10 @@ export function EditPanel({ draft, layout, problems, selection, validation, onSe
         </label>)}
       </section>
       : <p className="inspector-empty">Select anything on the plan: a wall, corner, opening, room, soffit, fixture or piece of furniture. Esc deselects.</p>}
+    {layout && <section aria-label="Style"><h2>Style</h2>
+      <div className="styles">{styles.map(s => <button key={s.id} aria-pressed={layout.style === s.id} onClick={() => onStyle(s)}>
+        <span className="swatches">{[s.palette.walls, s.palette.floor, s.palette.secondary, s.palette.accent].map((c, i) => <i key={i} style={{ background: c }} />)}</span>{s.name}</button>)}</div>
+    </section>}
   </div>;
 }
 

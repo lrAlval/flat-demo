@@ -11,6 +11,7 @@ test('the living room gets its essentials, passes the checker, and the same inpu
   const request = { layout: empty, space, room: 'living' }, progress = [];
   const { options } = generateLayouts(request, p => progress.push(p));
   assert(options.length >= 2, 'a real choice');
+  assert(!options.some(o => o.name === 'A desk each'), 'planning one room promises nothing about another');
   assert(progress.at(-1) === 1 && progress.every((p, i) => !i || p >= progress[i - 1]));
   for (const { name, layout, problems, missing, added } of options) {
     assert.deepEqual([problems, missing.filter(m => m.essential)], [[], []], name);

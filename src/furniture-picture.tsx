@@ -29,10 +29,10 @@ function draw(canvas: HTMLCanvasElement, model: THREE.Object3D, [w, d, h]: reado
 }
 
 /** A picture of a piece. It turns while `turning`, unless the person asked for less motion. */
-export function FurniturePicture({ item, colours: { main, fabric }, turning = false }: { item: FurnitureItem; colours: Colours; turning?: boolean }) {
+export function FurniturePicture({ item, colours: { main, fabric, materials }, turning = false }: { item: FurnitureItem; colours: Colours; turning?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const size = pieceSize({ item: item.id }, catalogue), { model, dispose } = buildModel(item.model, size, { main, fabric }), start = performance.now();
+    const size = pieceSize({ item: item.id }, catalogue), { model, dispose } = buildModel(item.model, size, { main, fabric, materials }), start = performance.now();
     let frame = 0;
     const show = (now: number) => {
       draw(canvas.current!, model, size, REST + Math.max(0, now - start) / 1000 * TURN);
@@ -41,6 +41,6 @@ export function FurniturePicture({ item, colours: { main, fabric }, turning = fa
     draw(canvas.current!, model, size, REST);
     if (turning && !matchMedia('(prefers-reduced-motion: reduce)').matches) frame = requestAnimationFrame(show);
     return () => { cancelAnimationFrame(frame); dispose(); };
-  }, [item, main, fabric, turning]);
+  }, [item, main, fabric, materials, turning]);
   return <canvas ref={canvas} width={SIZE} height={SIZE} aria-hidden="true" />;
 }

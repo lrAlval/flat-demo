@@ -48,5 +48,6 @@
 **Zone**: part of a room's floor for one activity (entry, work, lounge, dining, sleep), worked out from the walls, openings, TV and room program. Never drawn by hand.
 **Layout generator**: plans furniture for a room or the whole flat (ADR 0009, `src/generate.ts`). It meets **needs** in the owner's order, essentials first, and keeps locked pieces where they are.
 **Suggested layout**: one option from the generator, with its plan, scores and the needs it could not meet. Using it is one undo step into My layout.
+**Style**: colours and materials for a whole layout: Scandinavian, Japandi or mid-century (`src/styles.ts`). Changing it moves nothing.
 **Surface**: something small things can stand on (`src/stacking.ts`): a catalogue item marked `surface`, or a low counter, cabinet or washer. Items marked `stacks` rest on the surface under their middle (`on`), take their height from its top and go where it goes.
 **Custom piece**: a placement with its own `size` instead of its catalogue item's.

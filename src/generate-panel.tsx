@@ -50,7 +50,7 @@ export function GeneratePanel({ now, hidden, onUse, onClose }: {
     <div className="catalogue-list" aria-live="polite">
       {run?.error && <p role="alert">No suggestions: {run.error}</p>}
       {run?.result && !current && <p role="alert">The plan changed since these were made. Suggest again to use one, or undo your edits.</p>}
-      {run?.result?.options.map(option => <article key={option.name} aria-label={option.name}>
+      {run?.result?.options.map(option => !option.added.length ? <article key={option.name}><h3>Nothing to add</h3><p>Everything that fits is already there.</p><Missing option={option} /></article> : <article key={option.name} aria-label={option.name}>
         <OptionPlan option={option} space={run.from.draft} room={run.room} />
         <h3>{option.name}</h3><p>{option.reason}</p>
         <LayoutScores layout={option.check.scorecard.layout} />
