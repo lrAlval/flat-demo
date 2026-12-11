@@ -2,7 +2,7 @@
   "id": "round3-show-flat",
   "name": "Show flat",
   "status": "proposed",
-  "notes": "Strategy: the decor of a designer's show flat of this plan, on the furniture that already works. Living: work by the glass (west desk) and by the entrance (east desk); lounge in the middle, sofa facing the TV on a 160 x 230 lattice rug; dining at the west end under two dome pendants, with a mirror panel on the bedroom wall that doubles the view of the glazing. Main path: entrance west behind the sofa to the hall, bedroom, bathroom and balcony doors. Small-space moves: the TV console and two lit shelves float, so the floor under them stays clear; the floor lamp and tall plant stand in corners nobody walks through. A 60 x 40 oval coffee table stands off-centre at the sofa's east end, so the walk to the sofa stays open. The bench only fits in the bedroom, beside the bed on the south wall: the living room has no free wall for it.",
+  "notes": "Strategy: the decor of a designer's show flat of this plan, on the furniture that already works. Living: work by the glass (west desk) and by the entrance (east desk); lounge in the middle, sofa facing the TV on a 160 x 230 lattice rug; dining at the west end under two dome pendants, with a mirror panel on the bedroom wall that doubles the view of the glazing. Main path: entrance west behind the sofa to the hall, bedroom, bathroom and balcony doors. Small-space moves: the TV console and two lit shelves float, so the floor under them stays clear; the floor lamp and tall plant stand in corners nobody walks through. Dining for 4: the table extends, and 2 folding chairs hang on the bedroom wall beside the mirror for guests. A 60 x 40 oval coffee table stands off-centre at the sofa's east end, so the walk to the sofa stays open. The bench only fits in the bedroom, beside the bed on the south wall: the living room has no free wall for it.",
   "placements": [
     {
       "id": "tv-console",
@@ -152,7 +152,7 @@
       "item": "mirror-wall",
       "room": "living",
       "position": [
-        3,
+        2.65,
         2.935
       ],
       "rotation": 180
@@ -332,6 +332,16 @@
       "position": [
         2.8,
         5.4
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "guest-chairs",
+      "item": "guest-chairs-hung",
+      "room": "living",
+      "position": [
+        3.75,
+        2.9
       ],
       "rotation": 180
     }

@@ -93,12 +93,13 @@ export function surveyFloor(space: Measurements) {
 /** What a footprint does to the openings: a door's swing (its width deep, both sides) stays clear; nothing tall stands against a sliding window. */
 export function openingsObstructed(space: Measurements) {
   const model = createApartmentModel(space), lines = space.openings.map(o => {
-    const axis = model.wallAxis(space.walls.find(w => w.id === o.wall)!), nx = -Math.sin(axis.angle), nz = Math.cos(axis.angle);
+    const wall = space.walls.find(w => w.id === o.wall)!, axis = model.wallAxis(wall), nx = -Math.sin(axis.angle), nz = Math.cos(axis.angle);
     /** The point `along` the wall and `out` from it. */
-    return { o, at: (along: number, out: number): XZ => { const [x, z] = axis.at(along); return [x + nx * out, z + nz * out]; } };
+    // Just off the wall's face, where a thin wall-hung piece would cover the opening.
+    return { o, face: [.02, .1].map(gap => wall.thickness / 2 + gap), at: (along: number, out: number): XZ => { const [x, z] = axis.at(along); return [x + nx * out, z + nz * out]; } };
   });
-  return (f: ReturnType<typeof footprint>): string[] => lines.flatMap(({ o, at }) => {
-    if (o.type === 'door') return [1, -1].some(side => [.05, .25, .5, .75, .95].some(t => [.1, o.width / 2, o.width - .05].some(k => f.contains(at(o.offset + t * o.width, side * k)))))
+  return (f: ReturnType<typeof footprint>): string[] => lines.flatMap(({ o, face, at }) => {
+    if (o.type === 'door') return [1, -1].some(side => [.05, .25, .5, .75, .95].some(t => [...face, o.width / 2, o.width - .05].some(k => f.contains(at(o.offset + t * o.width, side * k)))))
       ? [`blocks the swing of door ${o.id}`] : [];
     if (o.operation !== 'sliding' || f.top <= o.sill) return [];
     for (let t = o.offset; t <= o.offset + o.width; t += CELL) if ([.2, -.2].some(k => f.contains(at(t, k)))) return [`stands against sliding window ${o.id}`];
