@@ -20,6 +20,7 @@ The bedroom is tight: only the bed with its head on the west wall leaves room fo
 ## 2. Choose 3 minimal strategies
 
 Each Design is the program's required pieces plus at most 2 extras.
+Decor (rugs, lamps, plants, floating shelves, mirror panels) doesn't count as an extra, but every piece of it must still pass the checker and leave the paths as they were.
 The 3 Designs must differ in strategy, not only in style. For example:
 - the desks are split between the living room and the bedroom, so calls happen in different rooms;
 - one desk and the dining table share a zone, keeping the living room open;

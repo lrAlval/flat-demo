@@ -121,9 +121,32 @@ const shoeCabinet: Build = (w, d, h) => { const rows = Math.max(2, Math.round(h 
 const coatHooks: Build = (w, d, h) => { const count = Math.max(3, Math.round(w / .15)); return [box('main', [0, h / 2, -d / 2 + .01], [w, h, BOARD], .005), ...Array.from({ length: count }, (_, i) => (i + .5) / count * w - w / 2).flatMap(x => [box('metal', [x, h * .4, 0], [.016, .016, d]), box('metal', [x, h * .4 + .02, d / 2 - .008], [.016, .05, .016])])]; };
 const bins: Build = (w, d, h) => SIDES.flatMap((s, i) => [box(i ? 'dark' : 'leaf', [s * w / 4, (h - .05) / 2, 0], [w / 2 - .01, h - .05, d - .02], .015), box('metal', [s * w / 4, h - .025, 0], [w / 2, .05, d], .012)]);
 
+// Decor, after a designer's flat of the same plan: a lattice rug, pendant lamps, lit floating shelves and a floor lamp.
+const rug: Build = (w, d, h) => {
+  const pile = d - .1, nx = Math.max(2, Math.round(w / .45)), nz = Math.max(2, Math.round(pile / .45)), cw = w / nx, cd = pile / nz, side = Math.hypot(cw, cd) / 2, tilt = Math.atan2(cd, cw);
+  // A diamond in every cell, drawn as four bars from the middle of each edge to the next.
+  return [box('linen', [0, h / 2, 0], [w, h, pile], .01), ...Array.from({ length: nx * nz }, (_, i) => [-w / 2 + cw * (i % nx + .5), -pile / 2 + cd * (Math.floor(i / nx) + .5)]).flatMap(([x, z]) =>
+    each(SIDES, sx => SIDES.map(sz => box('dark', [x + sx * cw / 4, h + .001, z + sz * cd / 4], [side, .002, .018], 0, [0, sx * sz * tilt, 0])))),
+  // The fringe at each end.
+  ...SIDES.map(s => box('linen', [0, h / 4, s * (d / 2 - .025)], [w - .04, h / 2, .05]))];
+};
+const pendant: Build = (w, d, h) => {
+  const shade = Math.min(.26, h * .5);
+  return [rod('dark', [0, (h + shade) / 2, 0], .008, h - shade), { shape: 'cylinder', at: [0, shade / 2, 0], size: [w, shade, d], finish: 'dark', taper: .35 },
+    { shape: 'cylinder', at: [0, .025, 0], size: [w * 1.01, .05, d * 1.01], finish: 'metal' }, { shape: 'cylinder', at: [0, .006, 0], size: [w * .9, .012, d * .9], finish: 'glow' }];
+};
+const floatingShelf: Build = (w, d, h) => [box('main', [0, h / 2, 0], [w, h, d], .004), box('glow', [0, -.004, -d / 2 + .03], [w - .04, .008, .02])];
+const floatingConsole: Build = (w, d, h) => [box('main', [0, h / 2, -.01], [w, h, d - .02], .004), ...fronts(Math.max(1, Math.round(w / .6)), w - .02, .02, h - .04, d / 2 - .012, 'level'), box('glow', [0, -.004, 0], [w - .06, .008, .02])];
+const floorLamp: Build = (w, d, h) => {
+  const apex = h * .62, r = Math.min(w, d) / 2 - .03, tilt = Math.atan2(r, apex), leg = Math.hypot(r, apex), shade = Math.min(.32, h * .2);
+  return [box('main', [0, apex / 2, r / 2], [.025, leg, .025], 0, [-tilt, 0, 0]), ...SIDES.map(s => box('main', [s * r / 2, apex / 2, -r / 3], [.025, leg, .025], 0, [0, 0, s * tilt])),
+    rod('main', [0, (apex + h - shade) / 2, 0], .022, h - shade - apex), { shape: 'cylinder', at: [0, h - shade / 2, 0], size: [w, shade, d], finish: 'glow', taper: .8 }];
+};
+
 export const MODELS = {
   desk, foldingDesk, officeChair, sofa, coffeeTable, roundTable, table, dropLeafTable, chair, foldingChair, stool, shelf, sideboard, bed: bed(false), storageBed: bed(true), wallBed,
   wardrobe, slidingWardrobe, cabinet, mirror, towelRail, showerScreen, laundryBasket, dryingRack, shoeCabinet, coatHooks, bins, bedside, balconyTable, wallRail, mirrorCabinet, microwave, lamp, plant,
+  rug, pendant, floatingShelf, floatingConsole, floorLamp,
 } satisfies Record<string, Build>;
 export type ModelKind = keyof typeof MODELS;
 /** The parts of a model at a size: width, depth, height. */

@@ -133,3 +133,17 @@ test('every zone, a bed included, is reachable on foot from the entrance', () =>
   assert(zones.some(z => z.zone === 'bedroom sleep'));
   for (const z of zones) assert(Number.isFinite(z.ratio), `${z.zone} unreachable`);
 });
+
+test('a rug lies under the sofa and in the walkway without blocking either, but must stay in its room', () => {
+  const r = checkDesign(withPieces({ id: 'rug', item: 'rug-lattice-160', room: 'living', position: [4.4, 1.2], rotation: 90 }));
+  assert.equal(r.ok, true, messages(r));
+  const out = checkDesign(withPieces({ id: 'rug', item: 'rug-lattice-160', room: 'living', position: [4.4, 3.2], rotation: 90 }));
+  assert(out.rejections.some(x => x.id === 'rug' && /outside living/.test(x.message)), messages(out));
+});
+
+test('a pendant hangs over the table from the ceiling, away from any wall, and still clears what stands below', () => {
+  const r = checkDesign(withPieces({ id: 'pendant', item: 'pendant-dome', room: 'living', position: [2.62, 1.72], rotation: 0 }));
+  assert.equal(r.ok, true, messages(r));
+  const low = checkDesign(withPieces({ id: 'pendant', item: 'pendant-dome', room: 'living', position: [2.62, 1.72], rotation: 0, height: .5 }));
+  assert(low.rejections.some(x => x.id === 'pendant' && /overlaps table/.test(x.message)), messages(low));
+});

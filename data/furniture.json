@@ -41,6 +41,14 @@
     { "id": "coat-hooks", "name": "Coat hooks", "category": "Entrance", "model": "coatHooks", "size": [0.6, 0.08, 0.12], "tags": [], "uses": ["coats"], "mount": 1.6, "proposed": true },
     { "id": "laundry-basket", "name": "Laundry basket", "category": "Cleaning and laundry", "model": "laundryBasket", "size": [0.4, 0.3, 0.55], "tags": [], "uses": ["laundry"] },
     { "id": "drying-rack", "name": "Folding drying rack", "category": "Cleaning and laundry", "model": "dryingRack", "size": [0.9, 0.5, 1], "tags": ["fold-away"], "uses": ["drying"] },
-    { "id": "bins", "name": "Recycling bins", "category": "Kitchen", "model": "bins", "size": [0.4, 0.3, 0.5], "tags": [], "uses": ["bins"] }
+    { "id": "bins", "name": "Recycling bins", "category": "Kitchen", "model": "bins", "size": [0.4, 0.3, 0.5], "tags": [], "uses": ["bins"] },
+    { "id": "rug-lattice-160", "name": "Lattice rug 160 x 230", "category": "Decor", "model": "rug", "size": [1.6, 2.3, 0.015], "tags": [], "uses": ["rug"], "rug": true },
+    { "id": "rug-lattice-120", "name": "Lattice rug 120 x 170", "category": "Decor", "model": "rug", "size": [1.2, 1.7, 0.015], "tags": [], "uses": ["rug"], "rug": true },
+    { "id": "pendant-dome", "name": "Dome pendant lamp", "category": "Decor", "model": "pendant", "size": [0.38, 0.38, 0.7], "tags": [], "uses": ["lamp"], "mount": 1.72, "hangs": true },
+    { "id": "shelf-floating-lit", "name": "Floating shelf with light strip", "category": "Decor", "model": "floatingShelf", "size": [1.2, 0.22, 0.04], "tags": ["storage"], "uses": ["display"], "mount": 1.45, "surface": true },
+    { "id": "console-floating", "name": "Floating TV console", "category": "Living", "model": "floatingConsole", "size": [1.4, 0.32, 0.22], "tags": ["storage"], "uses": ["storage"], "mount": 0.3, "surface": true },
+    { "id": "floor-lamp-tripod", "name": "Tripod floor lamp", "category": "Decor", "model": "floorLamp", "size": [0.45, 0.45, 1.55], "tags": [], "uses": ["lamp"] },
+    { "id": "mirror-wall", "name": "Large mirror panel", "category": "Decor", "model": "mirror", "size": [1.2, 0.02, 1.6], "tags": [], "uses": ["mirror"], "mount": 0.5 },
+    { "id": "plant-tall", "name": "Tall floor plant", "category": "Decor", "model": "plant", "size": [0.5, 0.5, 1.3], "tags": [], "uses": ["plant"] }
   ]
 }

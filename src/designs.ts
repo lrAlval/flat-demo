@@ -9,7 +9,8 @@ import type { Palette } from './twin-contract.ts';
 // Designs (ADR 0006): furniture catalogue, room program and Design files. Parsers are pure and fail loudly;
 // whether a Design fits the Space is the checker's job (#57).
 export type FurnitureItem = { id: string; name: string; /** Where the catalogue lists it. */ category: Category; /** How it is drawn. */ model: ModelKind; size: [number, number, number]; tags: string[]; uses: string[]; deployedDepth?: number; mount?: number;
-  /** Small things can stand on it. */ surface?: boolean; /** It stands on a surface when put over one. */ stacks?: boolean; /** Fitted to the flat, which has none today: marked as a proposed addition. */ proposed?: boolean };
+  /** Small things can stand on it. */ surface?: boolean; /** It stands on a surface when put over one. */ stacks?: boolean; /** Fitted to the flat, which has none today: marked as a proposed addition. */ proposed?: boolean;
+  /** Lies flat on the floor: people walk over it and furniture stands on it. */ rug?: boolean; /** Hangs from the ceiling at its mount height, not from a wall. */ hangs?: boolean };
 /** `flat`: the use also counts across these rooms, which together need `flat.count` (ADR 0006 amendment, #73). */
 export type Requirement = { use: string; count: number; flat?: { count: number; rooms: string[] }; compact?: { rooms: string[]; size: [number, number] }; rule?: string };
 /** A fixture face that must stay clear `depth` metres out, e.g. the doors of a built-in wardrobe. `side` is the face's outward x/z direction. */
@@ -37,6 +38,7 @@ export function createCatalogue(items: FurnitureItem[]) {
     if (tag) throw new Error(`Furniture ${item.id}: unknown tag ${tag}`);
     if (!item.uses.length) throw new Error(`Furniture ${item.id}: needs at least one use`);
     if (item.mount !== undefined && !positive(item.mount)) throw new Error(`Furniture ${item.id}: mount must be a positive height in metres`);
+    if (item.hangs && !item.mount) throw new Error(`Furniture ${item.id}: a hanging piece needs a mount height`);
     byId.set(item.id, item);
   }
   const item = (id: string) => byId.get(id) ?? (() => { throw new Error(`No furniture ${id}`); })();
