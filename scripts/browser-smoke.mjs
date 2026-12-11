@@ -382,7 +382,11 @@ export async function runSmoke({ url, out, headed, createClient }) {
           const steps = await undoable();
           await client.browser('mouse', 'move', String(before.x), String(before.y)); await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'up', 'left');
           assert.equal(await undoable(), steps, 'a click edits nothing');
-          await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'move', String(before.x + 40), String(before.y), '--steps', '5'); await client.browser('mouse', 'up', 'left');
+          await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'move', String(before.x + 40), String(before.y), '--steps', '5');
+          assert(await client.evaluate("document.querySelectorAll('.plan-view .gap').length > 0"), 'distances to the walls show while dragging');
+          await capture('furniture-drag');
+          await client.browser('mouse', 'up', 'left');
+          assert.equal(await client.evaluate("!!document.querySelector('.plan-view .alignment')"), false);
           assert(Math.abs((await at(id)).x - before.x) > 25, 'the piece follows the pointer');
           await client.browser('press', 'r');
           const turned = await at(id);

@@ -31,6 +31,7 @@
 **Open edge**: a stretch of room outline or perimeter without a wall, such as the one between living room and kitchen.
 **Kept draft**: the unsaved draft in the browser's storage (`src/draft-store.ts`), restored on the next visit.
 **Partial wall**: a wall with a loose end inside a room. It divides nothing until another wall, or dragging its end onto a wall, completes the chain.
+**Alignment guide**: a line on the plan where the item being moved shares an edge or centre with something else in its room (`src/alignment.ts`). An item also stands flush against what is beside it.
 **Lock**: keeps an item from being changed by mistake (ADR 0008, `src/locks.ts`). Structure and fixtures share the **structure lock**, on by default, with exceptions per item; each piece of furniture has its own. A corner is locked while one of its walls is.
 **Edit menu**: the right-click menu of an item, the same in the plan and in 3D. `src/edit-menu.ts` lists the actions per item; the editor runs them.
 **My layout**: the owner's hand-made Design (`my-layout`, then `my-layout-2`). The first furniture edit copies the Design in view into it; Save makes it the chosen Design. Its broken Design rules are warnings (ADR 0007).

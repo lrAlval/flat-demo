@@ -5,6 +5,8 @@ import { devices as shippedDevices, type DeviceRecord } from './devices.ts';
 // The Design checker (ADR 0006, #57). Pure. Hard rules reject a Design; the scorecard only informs.
 // Geometry is judged on a 5 cm grid over the Space: walls, fixtures and pieces occupy cells; people walk the rest.
 export const CELL = .05, MAIN_PATH = .75, SIDE_PATH = .6, CHAIR_ZONE = .75, BED_ACCESS = .6;
+/** Pieces and walls this close, in metres, touch; they don't overlap. */
+export const TOUCH = .002;
 const DOOR_ZONE = .35;
 const REACH = .6; // a wall-mounted piece can be reached this far in front of it, across a counter.
 const EYE_SEATED = 1.2; // a piece hung above a seated eye does not block the view to the TV. // right at a door the frame narrows any path, so the doorway itself always passes.
@@ -126,12 +128,12 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
       reject('fit', p.id, `${p.id} (${f.item.name}) is wall-mounted but its back is not against a wall`);
     for (let i = 0; i < nx * nz; i++) {
       const q = centre(i);
-      if (!f.contains(q)) continue;
+      if (!f.contains(q, -TOUCH)) continue;
       if (blocked[i] === 1 && !fixturesAt[i].length) hits.add('a wall');
       else if (blocked[i] === 2) hits.add('a doorway');
       else if (room[i] !== p.room) hits.add(room[i] ? `room ${room[i]}` : 'outside the flat');
       else for (const fx of fixturesAt[i]) if (overlaps(f, fx)) hits.add(fx.id);
-      for (const other of placed) if (other.p !== p && other.f.contains(q) && overlaps(f, { bottom: other.f.mount, top: other.f.top })) hits.add(other.p.id);
+      for (const other of placed) if (other.p !== p && other.f.contains(q, -TOUCH) && overlaps(f, { bottom: other.f.mount, top: other.f.top })) hits.add(other.p.id);
     }
     if (hits.size) reject('fit', p.id, `${p.id} (${f.item.name}) overlaps ${[...hits].join(', ')}`);
   }
@@ -139,6 +141,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
     const hits = new Set<string>();
     for (let i = 0; i < nx * nz; i++) {
       if (!f.contains(centre(i))) continue;
+      if (!f.contains(centre(i), -TOUCH)) { owner[i] ??= p.id; continue; } // its very edge: in the way on foot, but no overlap
       if (blocked[i] === 1) hits.add(room[i] === p.room ? 'a wall or fixture' : 'a wall');
       else if (blocked[i] === 2) hits.add('a doorway');
       else if (room[i] !== p.room) hits.add(room[i] ? `room ${room[i]}` : 'outside the flat');

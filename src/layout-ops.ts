@@ -20,6 +20,8 @@ export const roomAt = (space: Measurements, [x, z]: XZ) => {
   return space.rooms.find(r => polygonContains(model.polygon(r.polygon), [x, z]))?.id ?? null;
 };
 const cm = (n: number) => Number(n.toFixed(2));
+/** Positions keep millimetres: half of an odd width, so pieces meet and line up exactly. */
+const mm = (n: number) => Number(n.toFixed(3));
 const turn = (degrees: number) => ((Math.round(degrees) % 360) + 360) % 360;
 const freePiece = (layout: Design, item: string) => {
   for (let n = 1; ; n++) { const id = n === 1 ? item : `${item}-${n}`; if (!layout.placements.some(p => p.id === id)) return id; }
@@ -33,7 +35,7 @@ export function pieceOf(layout: Design, id: string): Placement {
 /** Change one piece. Moved onto another room's floor it belongs to that room; outside the flat it keeps its room and is marked. */
 export function changePiece(layout: Design, id: string, change: Partial<Omit<Placement, 'id'>>, space: Measurements): Design {
   const piece = pieceOf(layout, id), next = { ...piece, ...change };
-  next.position = [cm(next.position[0]), cm(next.position[1])];
+  next.position = [mm(next.position[0]), mm(next.position[1])];
   next.rotation = turn(next.rotation);
   next.room = roomAt(space, next.position) ?? next.room;
   if (!next.size) delete next.size;

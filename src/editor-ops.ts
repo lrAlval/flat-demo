@@ -1,10 +1,11 @@
+import { alignItem } from './alignment.ts';
 import { createApartmentModel, type Measurements, type XZ } from './apartment-model.ts';
 import { catalogue, pieceSize } from './designs.ts';
 import { dragVertices, editField, type Selection, type Snapshot } from './editor-state.ts';
 import { changePiece, deletePiece, duplicatePiece, pieceOf, resizePiece, roomAt } from './layout-ops.ts';
 import { isLocked, lockedMessage, lockItem, requireUnlocked } from './locks.ts';
 import { freeId, stopsOn } from './plan-graph.ts';
-import { snapBox, toGrid, type Box } from './plan-snap.ts';
+import { toGrid } from './plan-snap.ts';
 import { refit } from './settle.ts';
 import { deleteOpening, deleteSoffit, deleteVertex, deleteWall } from './structure-ops.ts';
 
@@ -25,28 +26,6 @@ function changeFixture(draft: Measurements, id: string, change: (f: Fixture) => 
   return next;
 }
 
-const square = (rotation: number) => rotation % 90 === 0;
-/** Half the width and depth a piece takes on the plan when it stands square to the axes. */
-const reach = (rotation: number, w: number, d: number): XZ => rotation % 180 ? [d / 2, w / 2] : [w / 2, d / 2];
-
-/** What an item can stand flush against: square walls, fixtures and square furniture, without the item itself. */
-function neighbours({ draft, layout }: Snapshot, self: Item): Box[] {
-  const model = createApartmentModel(draft);
-  const walls = draft.walls.flatMap((w): Box[] => {
-    const { a, b } = model.wallAxis(w), alongX = Math.abs(a[1] - b[1]) < 1e-6, alongZ = Math.abs(a[0] - b[0]) < 1e-6;
-    if (!alongX && !alongZ) return [];
-    const px = alongZ ? w.thickness / 2 : 0, pz = alongX ? w.thickness / 2 : 0;
-    return [{ min: [Math.min(a[0], b[0]) - px, Math.min(a[1], b[1]) - pz], max: [Math.max(a[0], b[0]) + px, Math.max(a[1], b[1]) + pz] }];
-  });
-  const fixtures = draft.fixtures.filter(f => !(self.kind === 'fixture' && f.id === self.id))
-    .map(({ position: [x, , z], size: [w, , d] }): Box => ({ min: [x - w / 2, z - d / 2], max: [x + w / 2, z + d / 2] }));
-  const pieces = (layout?.placements ?? []).filter(p => !(self.kind === 'piece' && p.id === self.id) && square(p.rotation)).map((p): Box => {
-    const [w, d] = pieceSize(p, catalogue), [hx, hz] = reach(p.rotation, w, d), [x, z] = p.position;
-    return { min: [x - hx, z - hz], max: [x + hx, z + hz] };
-  });
-  return [...walls, ...fixtures, ...pieces];
-}
-
 /** The corners a drag of this item moves. */
 export const movedCorners = (draft: Measurements, { kind, id }: Item): string[] =>
   kind === 'vertex' ? [id] : kind === 'wall' ? stopsOn(draft, draft.walls.find(w => w.id === id)!) : [];
@@ -56,11 +35,10 @@ export const isMovable = ({ kind }: Item) => kind !== 'room' && kind !== 'soffit
 export function moveItem(start: Snapshot, item: Item, delta: XZ, options: MoveOptions): { snapshot: Snapshot; snapTo: string | null } {
   requireUnlocked(start, item);
   const { draft } = start, { kind, id } = item;
-  const land = (from: XZ, half: XZ | null): XZ => {
+  const land = (from: XZ): XZ => {
     const p: XZ = [from[0] + delta[0], from[1] + delta[1]];
     if (options.free) return p;
-    const at: XZ = [toGrid(p[0]), toGrid(p[1])];
-    return half ? snapBox(at, half, neighbours(start, item), options.snap) : at;
+    return alignItem(start, item, [toGrid(p[0]), toGrid(p[1])], options.snap);
   };
   switch (kind) {
     case 'vertex': case 'wall': {
@@ -77,14 +55,13 @@ export function moveItem(start: Snapshot, item: Item, delta: XZ, options: MoveOp
     }
     case 'fixture': {
       const next = changeFixture(draft, id, f => {
-        const [x, z] = land([f.position[0], f.position[2]], [f.size[0] / 2, f.size[2] / 2]);
+        const [x, z] = land([f.position[0], f.position[2]]);
         f.position = [Number(x.toFixed(3)), f.position[1], Number(z.toFixed(3))];
       });
       return { snapshot: { ...start, draft: next }, snapTo: null };
     }
     case 'piece': {
-      const layout = layoutOf(start), p = pieceOf(layout, id), [w, d] = pieceSize(p, catalogue);
-      const position = land(p.position, square(p.rotation) ? reach(p.rotation, w, d) : null);
+      const layout = layoutOf(start), position = land(pieceOf(layout, id).position);
       return { snapshot: { ...start, layout: changePiece(layout, id, { position }, draft) }, snapTo: null };
     }
     default: return { snapshot: start, snapTo: null };
