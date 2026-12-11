@@ -39,7 +39,7 @@ import { ApartmentScene } from './scene';
 import { Sidebar } from './sidebar';
 import { studyPalette, useTheme } from './theme';
 import { initialTwin, reduceTwin } from './twin-contract';
-import { closeUpPose, viewMachine, viewOf, visibility, type Layers, type Pose } from './view-mode';
+import { closeUpPose, OVERVIEW_POSE, viewMachine, viewOf, visibility, type Layers, type Pose } from './view-mode';
 import { newWalkInput, WalkPanel } from './walkthrough';
 
 const TOOLS: [Tool, string, string][] = [['select', 'V', 'Select'], ['wall', 'W', 'Wall'], ['door', 'D', 'Door'], ['window', 'N', 'Window'], ['push', 'P', 'Push/pull'], ['furniture', 'A', 'Furniture']];
@@ -119,7 +119,15 @@ function App() {
   const select = (selection: typeof editor.selection) => sendEditor({ type: 'SELECT', selection });
   /** The 3D preview follows the room the plan is zoomed to. */
   const focusRoom = (id: string | null) => {
+    setNear(null);
     setEditFocus(poseOver(id ? model.polygon(model.room(id).polygon) : Object.values(editor.draft.vertices)));
+  };
+  /** Double-clicking a room in 3D goes to it; again goes back to the whole flat. */
+  const [near, setNear] = useState<{ room: string | null; pose: Pose; over: Pose | null } | null>(null);
+  const otherFocus = live ? twin.focus : editFocus, close = near?.over === otherFocus ? near : null; // a newer focus wins
+  const goToRoom = (id: string) => {
+    const room = close?.room === id ? null : id;
+    setNear({ room, pose: room ? poseOver(model.polygon(model.room(room).polygon)) : OVERVIEW_POSE, over: otherFocus });
   };
   const save = async () => {
     if (saving || validation.errors.length || !dirty) return;
@@ -290,12 +298,12 @@ function App() {
     {compared && <ComparePane design={compared} model={model} />}
     <section className={'viewport' + (!live && !preview ? ' collapsed' : '')} style={{ colorScheme: darkSky(palette.sky) ? 'dark' : 'light' }} aria-label="Interactive apartment model">
       <div className="view-heading"><span>DPTO 309–2009 · 2209 · 2309 · 2509</span><b>{HEADINGS[view]}</b>{dirty && <b className="unsaved">Unsaved changes</b>}</div>
-      <Canvas dpr={[1, 2]} onPointerMissed={() => twin.selected && sendTwin({ type: 'SELECT_DEVICE', id: null })}>
+      <Canvas shadows dpr={[1, 2]} onPointerMissed={() => twin.selected && sendTwin({ type: 'SELECT_DEVICE', id: null })}>
         <MoodLighting ambient={live ? twin.ambient : 1} palette={palette} grid={visible.grid} />
-        <CameraRig model={model} view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={live ? twin.focus : editFocus} />
+        <CameraRig model={model} view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={close ? close.pose : otherFocus} />
         <ProjectRoomOverlays model={model} container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
-        <ApartmentScene model={model} visible={visible} finish={live && shown ? shown.palette : null} selected={live ? null : editor.selection} picking={live ? undefined : picking} />
+        <ApartmentScene model={model} visible={visible} finish={live && shown ? shown.palette : null} selected={live ? null : editor.selection} picking={live ? undefined : picking} focus={close?.room ?? null} onFocus={goToRoom} />
         {live && shown && <DesignScene design={shown} stale={stale} />}
         {!live && editor.layout && <DesignScene design={editor.layout} stale={troubled} selected={editor.selection} picking={picking} />}
         {!live && <SceneDrag grab={grab} onMove={moveInScene} onDrop={dropMove} />}
@@ -307,7 +315,7 @@ function App() {
       {view === 'walk'
         ? <WalkPanel input={input} onReset={() => send({ type: 'RESET_WALK' })} onExit={() => send({ type: 'EXIT_WALK' })} />
         : <footer>
-          <span>{view === '2d' ? 'Drag to pan · Scroll to zoom' : 'Drag to orbit · Right drag to pan · Scroll to zoom'}</span>
+          <span>{view === '2d' ? 'Drag to pan · Scroll to zoom' : 'Drag to orbit · Right drag to pan · Scroll to zoom · Double-click a room to go to it'}</span>
           <span>1 unit = 1 metre</span>
         </footer>}
     </section>

@@ -13,13 +13,21 @@ const GRID_NEUTRAL = new THREE.Color('#808080');
 /** Grid lines sit a step from the sky toward grey, so they stay quiet on light and dark skies alike. */
 const gridLine = (sky: THREE.Color, step: number) => sky.clone().lerp(GRID_NEUTRAL, step);
 
+/** The sun stands west of the flat, so daylight comes in over the balcony and through the windows. */
+const MIDDLE: Vec3 = [3.8, 0, 3], SUN: Vec3 = [MIDDLE[0] - 6, 11, MIDDLE[2] - 4.5], REACH = 7;
+const sunTarget = new THREE.Object3D();
+sunTarget.position.set(...MIDDLE);
+sunTarget.updateMatrixWorld();
+
 /** The mood's sky, tinted fill light and floor grid (default palette = the daylight study look). */
 export function MoodLighting({ ambient, palette, grid }: { ambient: number; palette: Palette; grid: boolean }) {
   const sky = new THREE.Color(palette.sky);
   return <>
     <color attach="background" args={[sky]} />
     <ambientLight color={palette.fill} intensity={1.4 * ambient} />
-    <directionalLight color={palette.fill} position={[2, 10, 4]} intensity={2 * ambient} />
+    <directionalLight color={palette.fill} position={SUN} target={sunTarget} intensity={2 * ambient} castShadow shadow-mapSize={[2048, 2048]} shadow-normalBias={.03} shadow-radius={4}>
+      <orthographicCamera attach="shadow-camera" args={[-REACH, REACH, REACH, -REACH, 1, 30]} />
+    </directionalLight>
     {grid && <gridHelper args={[20, 20, gridLine(sky, .24), gridLine(sky, .12)]} position={[4, -.05, 3]} />}
   </>;
 }

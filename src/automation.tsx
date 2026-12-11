@@ -43,6 +43,7 @@ export function AutomationBridge({ sendTwin, ...state }: ViewState) {
             ceilingMeshes: scene.getObjectByName('ceiling')?.children.length ?? 0,
             ceilingHeights: scene.getObjectByName('ceiling')?.children.map(object => object.position.y) ?? [],
             soffitUndersides: scene.getObjectByName('soffits')?.children.map(object => new THREE.Box3().setFromObject(object).min.y) ?? [],
+            wallHeights: Object.fromEntries(data.walls.map(({ id }) => { const wall = scene.getObjectByName(`wall-${id}`); return [id, wall ? new THREE.Box3().setFromObject(wall).max.y : 0]; })),
             pointLightsOn: (() => { let n = 0; scene.traverse(o => { if (o instanceof THREE.PointLight && o.intensity > 0) n++; }); return n; })(),
             contextLost: gl.getContext().isContextLost(),
           },
