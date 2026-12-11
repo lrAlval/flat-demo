@@ -7,6 +7,8 @@ export type Layers = { ceiling: boolean; labels: boolean; measurements: boolean 
 /** Height in metres the dollhouse view cuts walls at, so every room shows at once. */
 export const CUT_HEIGHT = 1;
 const PLAN_WALL_HEIGHT = .1;
+/** Height the 3D view lowers the walls in front of the rooms to. */
+export const STUB_HEIGHT = .1;
 
 export function visibility(view: View, chosen: Layers) {
   const walk = view === 'walk', plan = view === '2d', cut = view === 'dollhouse';
@@ -14,7 +16,7 @@ export function visibility(view: View, chosen: Layers) {
   // The dollhouse never draws a ceiling, soffits or opening fills above its cut.
   const layers = { ceiling: (chosen.ceiling || walk) && !cut, labels: chosen.labels && !walk, measurements: chosen.measurements && !walk };
   return { layers, ceilingMesh: layers.ceiling && !plan, interior: !plan, soffits: !plan && !cut, openingFills: !plan && !cut,
-    wallTop: plan ? PLAN_WALL_HEIGHT : cut ? CUT_HEIGHT : null, planWalls: plan, grid: !walk };
+    wallTop: plan ? PLAN_WALL_HEIGHT : cut ? CUT_HEIGHT : null, planWalls: plan, grid: !walk, cutaway: view === '3d' };
 }
 
 export type Vec3 = [number, number, number];

@@ -83,6 +83,25 @@ export async function runSmoke({ url, out, headed, createClient }) {
           const state = await client.camera([10, 8, 10]);
           assert(state.camera.position.every((v, i) => Math.abs(v - [10, 8, 10][i]) < 0.05));
         });
+        await check('the walls in front of the rooms are lowered, and a double-click goes to a room', async () => {
+          const south = 'exterior-11', north = 'living-north', east = 'exterior-2', west = 'exterior-14', height = id => `window.apartment.getState().render.wallHeights['${id}']`;
+          for (const [from, near, far] of [[[3.8, 8, 14], south, north], [[3.8, 8, -8], north, south], [[15, 8, 3], east, west], [[-8, 8, 3], west, east]]) {
+            await client.camera(from);
+            await client.wait(`${height(near)} < .2 && ${height(far)} > 1`);
+          }
+          await client.camera([10, 8, 10]);
+          if (name !== 'desktop') return; // the 3D view starts below the fold, out of the mouse's reach
+          const floor = await client.evaluate('window.apartment.project([1.9, 0, 4.2])');
+          await client.browser('mouse', 'move', String(floor.x), String(floor.y));
+          await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'up', 'left');
+          const twice = () => client.evaluate(`document.querySelector('.viewport canvas').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: ${floor.x}, clientY: ${floor.y} }))`);
+          await twice();
+          await client.wait('Math.abs(window.apartment.getState().camera.target[2] - 4.4) < .1 && window.apartment.getState().camera.target[0] < 2.1');
+          await capture('room-focus');
+          await client.view('dollhouse');
+          await client.view('3d');
+          await client.camera([10, 8, 10]);
+        });
         await check('dollhouse cuts walls and the 3D view restores them', async () => {
           const cut = await client.view('dollhouse');
           assert(!cut.render.contextLost && cut.render.triangles > 0);

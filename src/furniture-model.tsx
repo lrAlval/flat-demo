@@ -41,7 +41,7 @@ export function PartsModel({ parts, colours }: { parts: Part[]; colours: Colours
   return <>{parts.map((part, i) => {
     const { geometry, scale } = shapeOf(part), { opacity, color, ...look } = LOOKS[part.finish];
     const own = part.finish === 'main' ? colours.main : part.finish === 'panel' ? light : part.finish === 'fabric' ? colours.fabric : color;
-    return <mesh key={i} geometry={geometry} scale={scale} position={part.at} rotation={part.turn}>
+    return <mesh key={i} geometry={geometry} scale={scale} position={part.at} rotation={part.turn} castShadow={opacity === undefined} receiveShadow>
       <meshStandardMaterial color={colours.tint ?? own} {...look} transparent={opacity !== undefined} opacity={opacity ?? 1} />
     </mesh>;
   })}</>;

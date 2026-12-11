@@ -30,7 +30,7 @@ export function ComparePane({ design, model }: { design: Design; model: Apartmen
   const { dark } = useTheme(), visible = visibility('dollhouse', { ceiling: false, labels: false, measurements: false });
   return <section className="compare-pane" aria-label={`Compare: ${design.name}`}>
     <div className="view-heading"><span>COMPARE</span><b>{design.name}</b></div>
-    <Canvas dpr={[1, 2]} camera={{ position: DOLLHOUSE_POSE.position as [number, number, number], fov: 45 }}>
+    <Canvas shadows dpr={[1, 2]} camera={{ position: DOLLHOUSE_POSE.position as [number, number, number], fov: 45 }}>
       <MoodLighting ambient={1} palette={studyPalette(dark)} grid={false} />
       <ApartmentScene model={model} visible={visible} finish={design.palette} />
       <DesignScene design={design} stale={new Set()} />

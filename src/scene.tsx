@@ -1,13 +1,16 @@
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import { Line } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { apartment, type ApartmentModel, type Opening, type Soffit, type Wall } from './apartment-model';
+import { apartment, polygonContains, type ApartmentModel, type Opening, type Soffit, type Wall } from './apartment-model';
 import type { ThreeEvent } from '@react-three/fiber';
+import { frontWalls } from './cutaway';
+import { floorFinish } from './floor-finish';
 import { fixtureParts } from './fixture-parts';
 import { PartsModel } from './furniture-model';
 import type { MenuTarget } from './edit-menu';
 import type { ItemKind, Selection } from './editor-state';
-import type { visibility } from './view-mode';
+import { STUB_HEIGHT, type visibility } from './view-mode';
 
 type Vec3 = [number, number, number];
 const { frameWidth, frameDepth } = apartment.measurements.defaults;
@@ -43,17 +46,26 @@ export const picker = (picking: Picking, kind: ItemKind, id: string): ItemEvents
 /** Floor and wall colours from a Design (ADR 0006); without one, rooms keep their plan colours. */
 export type Finish = { floor: string; walls: string } | null;
 
-export function ApartmentScene({ model = apartment, ...props }: { model?: ApartmentModel; visible: ReturnType<typeof visibility>; selected?: Selection; picking?: Picking; finish?: Finish }) {
+type SceneProps = { visible: ReturnType<typeof visibility>; selected?: Selection; picking?: Picking; finish?: Finish; /** The room the camera went to. */ focus?: string | null; /** A room was double-clicked. */ onFocus?(room: string): void };
+
+export function ApartmentScene({ model = apartment, ...props }: { model?: ApartmentModel } & SceneProps) {
   return <Model.Provider value={model}><Structure {...props} /></Model.Provider>;
 }
 
-function Structure({ visible, selected = null, picking, finish = null }: { visible: ReturnType<typeof visibility>; selected?: Selection; picking?: Picking; finish?: Finish }) {
-  const apartment = useContext(Model), data = apartment.measurements;
+/** The walls in front of the rooms as the camera moves, kept as state so that a lowered wall is also out of the pointer's way. */
+function useFrontWalls(active: boolean, focus: string | null): string[] {
+  const apartment = useContext(Model), [front, setFront] = useState('');
+  useFrame(({ camera }) => setFront(active ? frontWalls(apartment, [camera.position.x, camera.position.z], focus).join() : ''));
+  return useMemo(() => front.split(','), [front]);
+}
+
+function Structure({ visible, selected = null, picking, finish = null, focus = null, onFocus }: SceneProps) {
+  const apartment = useContext(Model), data = apartment.measurements, front = useFrontWalls(visible.cutaway, focus);
   const is = (kind: string, id: string) => selected?.kind === kind && selected.id === id;
   const outline = apartment.polygon([...data.perimeter, data.perimeter[0]]).map(([x, z]): Vec3 => [x, .015, z]);
   return <group>
-    {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={is('room', room.id) ? SELECTED : finish?.floor ?? room.color} events={picker(picking, 'room', room.id)} />)}
-    {data.walls.map(wall => <WallMesh key={wall.id} wall={wall} top={visible.wallTop} fills={visible.openingFills} selected={is('wall', wall.id)} finish={finish?.walls} events={picker(picking, 'wall', wall.id)} picking={picking} />)}
+    {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={is('room', room.id) ? SELECTED : finish?.floor ?? room.color} map={floorFinish(room.id)} events={{ ...picker(picking, 'room', room.id), onDoubleClick: () => onFocus?.(room.id) }} />)}
+    {data.walls.map(wall => ({ wall, lowered: front.includes(wall.id) && !is('wall', wall.id) })).map(({ wall, lowered }) => <WallMesh key={wall.id} wall={wall} top={lowered ? STUB_HEIGHT : visible.wallTop} fills={visible.openingFills && !lowered} selected={is('wall', wall.id)} finish={finish?.walls} events={picker(picking, 'wall', wall.id)} picking={picking} />)}
     {visible.interior && data.fixtures.map(fixture => <group key={fixture.id} {...picker(picking, 'fixture', fixture.id)}><Fixture fixture={fixture} selected={is('fixture', fixture.id)} /></group>)}
     {visible.soffits && <group name="soffits">{data.soffits.map(soffit => <group key={soffit.id} {...picker(picking, 'soffit', soffit.id)}><SoffitMesh soffit={soffit} selected={is('soffit', soffit.id)} /></group>)}</group>}
     {visible.ceilingMesh && <group name="ceiling">
@@ -66,13 +78,13 @@ function Structure({ visible, selected = null, picking, finish = null }: { visib
 }
 
 function Box({ position, size, color }: { position: number[]; size: number[]; color: string }) {
-  return <mesh position={position as Vec3}>
+  return <mesh position={position as Vec3} castShadow receiveShadow>
     <boxGeometry args={size as Vec3} />
     <meshStandardMaterial color={color} />
   </mesh>;
 }
 
-function Slab({ polygon, y = 0, color, events }: { polygon: string[]; y?: number; color: string; events?: ItemEvents }) {
+function Slab({ polygon, y = 0, color, map, events }: { polygon: string[]; y?: number; color: string; map?: THREE.Texture; events?: Partial<NonNullable<ItemEvents>> & { onDoubleClick?(): void } }) {
   const apartment = useContext(Model);
   const geometry = useMemo(() => {
     const shape = new THREE.Shape();
@@ -80,8 +92,8 @@ function Slab({ polygon, y = 0, color, events }: { polygon: string[]; y?: number
     shape.closePath();
     return new THREE.ShapeGeometry(shape);
   }, [polygon, apartment]);
-  return <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} {...events}>
-    <meshStandardMaterial color={color} side={THREE.DoubleSide} />
+  return <mesh geometry={geometry} rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} castShadow={y > 0} receiveShadow {...events}>
+    <meshStandardMaterial color={color} map={map} side={THREE.DoubleSide} />
   </mesh>;
 }
 
@@ -132,38 +144,64 @@ function WallMesh({ wall, top: cut, fills, selected, finish, events, picking }: 
     {apartment.openingsOf(wall).map(o => <group key={o.id}>
       {block('below', o.offset, o.offset + o.width, 0, Math.min(top, o.sill))}
       {block('above', o.offset, o.offset + o.width, o.sill + o.height, top)}
-      {fills && <group {...picker(picking, 'opening', o.id)}><OpeningFill opening={o} framed={o.type === 'window' || wall.id.startsWith('balcony-glazing')} /></group>}
+      {fills && <group {...picker(picking, 'opening', o.id)}><OpeningFill opening={o} wall={wall} /></group>}
     </group>)}
   </group>;
 }
 
-/** What fills an opening: a frame (windows, balcony glazing) or a threshold strip, plus glass for windows. */
-function OpeningFill({ opening: o, framed }: { opening: Opening; framed: boolean }) {
+/** What fills an opening: a frame with glass for windows and glazed doors, or a cased doorway with its leaf. */
+function OpeningFill({ opening: o, wall }: { opening: Opening; wall: Wall }) {
+  const apartment = useContext(Model), glazed = apartment.openingsOf(wall).some(other => other.type === 'window');
+  if (o.type === 'door' && !glazed) return <Doorway opening={o} wall={wall} />;
   const f = frameWidth, midY = o.sill + o.height / 2;
   return <>
-    {framed ? <group>
+    <group>
       {[o.offset + f / 2, o.offset + o.width - f / 2].map(x => <Box key={x} position={[x, midY, 0]} size={[f, o.height, frameDepth]} color={FRAME_COLOR} />)}
       {[o.sill + f / 2, o.sill + o.height - f / 2].map(y => <Box key={y} position={[o.offset + o.width / 2, y, 0]} size={[o.width, f, frameDepth]} color={FRAME_COLOR} />)}
-    </group> : <Box position={[o.offset + o.width / 2, midY, 0]} size={[o.width, .025, .035]} color="#a7845f" />}
-    {o.type === 'window' && <Glazing opening={o} />}
+    </group>
+    {o.type === 'window' ? <Glazing opening={o} /> : <SlidingLeaf opening={o} wall={wall} />}
   </>;
 }
 
+const DOOR_COLOR = '#b08a62', CASING = .05, LEAF = .04, AJAR = 80 * Math.PI / 180;
+/** Which way a door swings is not recorded: it is drawn opening into the second room it connects, and shut when it leads outside. */
+function Doorway({ opening: o, wall }: { opening: Opening; wall: Wall }) {
+  const apartment = useContext(Model), { angle, at } = apartment.wallAxis(wall), [x, z] = at(o.offset + o.width / 2), deep = wall.thickness + .03;
+  const [from, into] = o.connects ?? [], room = apartment.measurements.rooms.find(r => r.id === into);
+  const side = room && polygonContains(apartment.polygon(room.polygon), [x - Math.sin(angle) * .3, z + Math.cos(angle) * .3]) ? 1 : -1;
+  const wide = o.width - CASING * 2, high = o.height - CASING;
+  return <group name={`door-${o.id}`}>
+    {[o.offset + CASING / 2, o.offset + o.width - CASING / 2].map(x => <Box key={x} position={[x, o.sill + o.height / 2, 0]} size={[CASING, o.height, deep]} color={DOOR_COLOR} />)}
+    <Box position={[o.offset + o.width / 2, o.sill + o.height - CASING / 2, 0]} size={[o.width, CASING, deep]} color={DOOR_COLOR} />
+    {/* An opening within one room is a cased passage without a door. */}
+    {from !== into && <group position={[o.offset + CASING, o.sill, side * wall.thickness / 2]} rotation={[0, from === 'outside' ? 0 : -side * AJAR, 0]}>
+      <Box position={[wide / 2, high / 2, 0]} size={[wide, high, LEAF]} color={DOOR_COLOR} />
+      {[-1, 1].map(face => <Box key={face} position={[wide - .09, 1, face * (LEAF / 2 + .025)]} size={[.12, .02, .03]} color="#c9ccca" />)}
+    </group>}
+  </group>;
+}
+
+/** The glazed door, drawn slid open over the glass beside it. */
+function SlidingLeaf({ opening: o, wall }: { opening: Opening; wall: Wall }) {
+  const apartment = useContext(Model), before = o.offset > apartment.wallAxis(wall).length - o.offset - o.width;
+  return <Glazing opening={{ ...o, offset: o.offset + (before ? -1 : 1) * o.width * .85 }} slid />;
+}
+
 /** One fixed pane, or overlapping framed sliding panels offset in depth. */
-function Glazing({ opening: o }: { opening: Opening }) {
+function Glazing({ opening: o, slid = false }: { opening: Opening; slid?: boolean }) {
   const sliding = o.operation === 'sliding', panels = sliding ? o.panels! : 1, f = frameWidth;
   const width = o.width / panels + (panels > 1 ? f / 2 : 0);
   return <group name={sliding ? 'bedroom-sliding-window' : undefined}>
     {Array.from({ length: panels }, (_, i) => {
       const x = o.offset + (panels > 1 ? width / 2 + i * (o.width - width) / (panels - 1) : o.width / 2);
-      const z = panels > 1 ? (i - .5) * frameDepth : 0;
+      const z = panels > 1 ? (i - .5) * frameDepth : slid ? frameDepth : 0;
       return <group key={i} position={[x, o.sill + o.height / 2, z]}>
         <mesh>
           <boxGeometry args={[width, o.height, .012]} />
           <meshStandardMaterial color="#a8d1db" transparent opacity={.22} />
         </mesh>
-        {panels > 1 && [-1, 1].map(side => <Box key={'stile' + side} position={[side * (width - f) / 2, 0, 0]} size={[f, o.height, frameDepth]} color={FRAME_COLOR} />)}
-        {panels > 1 && [-1, 1].map(side => <Box key={'rail' + side} position={[0, side * (o.height - f) / 2, 0]} size={[width, f, frameDepth]} color={FRAME_COLOR} />)}
+        {(panels > 1 || slid) && [-1, 1].map(side => <Box key={'stile' + side} position={[side * (width - f) / 2, 0, 0]} size={[f, o.height, frameDepth]} color={FRAME_COLOR} />)}
+        {(panels > 1 || slid) && [-1, 1].map(side => <Box key={'rail' + side} position={[0, side * (o.height - f) / 2, 0]} size={[width, f, frameDepth]} color={FRAME_COLOR} />)}
       </group>;
     })}
   </group>;
