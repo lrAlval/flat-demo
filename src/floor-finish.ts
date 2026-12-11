@@ -44,5 +44,21 @@ const tiles = () => texture(c => {
     c.fillRect((i % across) * side + grout / 2, Math.floor(i / across) * side + grout / 2, side - grout, side - grout);
   }
 });
-const made: Partial<Record<'wood' | 'tiles', THREE.Texture>> = {};
+// Textured plaster for feature walls: soft blotches, so the wall's colour tints it. A box face maps the whole texture.
+const plaster = () => {
+  const map = texture(c => {
+    c.fillStyle = grey(236);
+    c.fillRect(0, 0, PIXELS, PIXELS);
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = `rgba(${noise(i) > .5 ? '255,255,255' : '0,0,0'},${.05 + noise(i + 7) * .08})`;
+      c.beginPath();
+      c.arc(noise(i + 1) * PIXELS, noise(i + 2) * PIXELS, 4 + noise(i + 3) * 26, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+  map.repeat.set(3, 1);
+  return map;
+};
+const made: Partial<Record<'wood' | 'tiles' | 'plaster', THREE.Texture>> = {};
+export const wallFinish = () => made.plaster ??= plaster();
 export const floorFinish = (room: string) => TILED.has(room) ? made.tiles ??= tiles() : made.wood ??= wood();

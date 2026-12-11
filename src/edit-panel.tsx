@@ -7,7 +7,7 @@ import { sidesOf, type Stretch } from './structure-ops';
 import type { Validation } from './validate-measurements';
 
 /** Sidebar body in Edit mode: the validation status strip and the inspector for the selection (ADR 0005). */
-export function EditPanel({ draft, layout, problems, selection, validation, onSelect, onEdit, locked, onLock, pushing, stretch, onPush, onStyle, history }: {
+export function EditPanel({ draft, layout, problems, selection, validation, onSelect, onEdit, locked, onLock, pushing, stretch, onPush, onStyle, onFeature, history }: {
   draft: Measurements; layout: Design | null; /** Design rules the furniture breaks: warnings here. */ problems: LayoutProblem[]; selection: Selection; validation: Validation; onSelect(selection: Selection): void;
   onEdit(key: string, value: number): void;
   /** The selection is locked; `onLock` switches that, and is null for what has no lock of its own (corners). */
@@ -15,6 +15,7 @@ export function EditPanel({ draft, layout, problems, selection, validation, onSe
   /** The Push/pull tool is on, with the stretch it has marked; `depth` is towards the wall's left. */
   pushing: boolean; stretch: Stretch | null; onPush(stretch: Stretch, depth: number): void;
   onStyle(style: Style): void;
+  /** Makes the selected wall a feature wall of the layout, or plain again; null when no wall is selected. */ onFeature: (() => void) | null;
   history: { canUndo: boolean; canRedo: boolean; dirty: boolean; saving: boolean; onUndo(): void; onRedo(): void; onSave(): void };
 }) {
   const { errors } = validation, warnings = [...validation.warnings, ...problems];
@@ -40,6 +41,7 @@ export function EditPanel({ draft, layout, problems, selection, validation, onSe
         <h2>{inspected.title}</h2>
         {onLock ? <button className="lock" aria-pressed={locked} onClick={onLock} title="L">{locked ? 'Locked - unlock to edit' : 'Lock'}</button>
           : locked && <p className="inspector-empty">On a locked wall. Unlock the wall to move this corner.</p>}
+        {onFeature && layout && selection?.kind === 'wall' && <button className="lock" aria-pressed={!!layout.featureWalls?.includes(selection.id)} onClick={onFeature}>Feature wall</button>}
         {inspected.fields.map(f => <label key={f.key} className="inspector-field">
           <span>{f.label}</span>
           <input type="number" step={f.unit === '°' ? 15 : .01} defaultValue={f.value.toFixed(2)} key={`${inspected.title}:${f.value}`} readOnly={f.derived || locked}

@@ -23,6 +23,7 @@ export type Design = {
   palette: { dominant: string; secondary: string; accent: string; floor: string; walls: string };
   moods: Record<string, { palette: Palette; ambient: number }>;
   placements: Placement[];
+  /** Walls drawn in textured plaster, a darker shade of the wall colour. A wall gone from the Space is ignored. */ featureWalls?: string[];
 };
 
 const TAGS = new Set(['multifunctional', 'storage', 'fold-away']), STATUSES = new Set(['proposed', 'kept', 'rejected', 'chosen']);
@@ -89,6 +90,7 @@ export function parseDesign(raw: unknown, catalogue: Catalogue, moodIds = moods.
   if (!STATUSES.has(d.status)) throw new Error(`${where}: unknown status ${d.status}`);
   for (const [key, value] of Object.entries(d.palette ?? {})) if (!HEX.test(value)) throw new Error(`${where}: palette ${key} must be #rrggbb`);
   for (const key of ['dominant', 'secondary', 'accent', 'floor', 'walls'] as const) if (!d.palette?.[key]) throw new Error(`${where}: palette needs ${key}`);
+  if (d.featureWalls !== undefined && !(Array.isArray(d.featureWalls) && d.featureWalls.every((w: unknown) => typeof w === 'string'))) throw new Error(`${where}: featureWalls must be wall ids`);
   for (const mood of moodIds) {
     const m = d.moods?.[mood];
     if (!m) throw new Error(`${where}: no palette for mood ${mood}`);

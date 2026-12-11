@@ -24,6 +24,7 @@
 **Rug**: a catalogue item with `rug: true`. It only has to lie within its room: furniture stands on it, people walk over it, and the checker and Move ignore it otherwise.
 **Hanging piece**: a catalogue item with `hangs: true` and a `mount` height, such as a pendant lamp. It hangs from the ceiling, so it needs no wall behind it and no path in front of it, but still clears what stands below.
 **Soft surface**: a seat or mattress (`surfaceHeight` below the piece's top). It carries only soft pieces (`soft`), such as cushions and throws, so a lamp is never put on a bed.
+**Feature wall**: a wall a layout names in `featureWalls`, drawn in textured plaster a shade darker than the layout's wall colour. It belongs to the layout, not the Space, and colours both faces of the wall.
 **Layout scores**: four practicality scores from the checker; they never reject a Design (ADR 0006 amendment).
 - Zoning: whether a piece stands inside another zone's box.
 - Free floor: the share of floor covered by open circles 0.6 m wide.

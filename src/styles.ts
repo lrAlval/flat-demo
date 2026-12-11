@@ -25,5 +25,12 @@ export const styles: Style[] = [
 /** A layout's materials; one in no preset style, such as a mix, gets the first style's. */
 export const materialsOf = ({ style }: Pick<Design, 'style'>): Materials => (styles.find(s => s.id === style) ?? styles[0]).materials;
 
+/** A wall becomes a feature wall, or plain again. */
+export const toggleFeatureWall = (layout: Design, wall: string): Design => {
+  const walls = layout.featureWalls ?? [], featureWalls = walls.includes(wall) ? walls.filter(w => w !== wall) : [...walls, wall];
+  const { featureWalls: _, ...rest } = layout;
+  return featureWalls.length ? { ...rest, featureWalls } : rest;
+};
+
 /** The same furniture in another style. */
 export const restyle = (layout: Design, { id, palette, moods }: Style): Design => ({ ...layout, style: id, palette: { ...palette }, moods: structuredClone(moods) });

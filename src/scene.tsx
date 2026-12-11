@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { apartment, polygonContains, type ApartmentModel, type Opening, type Soffit, type Wall } from './apartment-model';
 import type { ThreeEvent } from '@react-three/fiber';
 import { frontWalls } from './cutaway';
-import { floorFinish } from './floor-finish';
+import { floorFinish, wallFinish } from './floor-finish';
 import { fixtureParts } from './fixture-parts';
 import { PartsModel } from './furniture-model';
 import type { MenuTarget } from './edit-menu';
@@ -44,7 +44,7 @@ export const picker = (picking: Picking, kind: ItemKind, id: string): ItemEvents
 };
 
 /** Floor and wall colours from a Design (ADR 0006); without one, rooms keep their plan colours. */
-export type Finish = { floor: string; walls: string } | null;
+export type Finish = { floor: string; walls: string; /** Feature walls, in textured plaster. */ feature?: string[] } | null;
 
 type SceneProps = { visible: ReturnType<typeof visibility>; selected?: Selection; picking?: Picking; finish?: Finish; /** The room the camera went to. */ focus?: string | null; /** A room was double-clicked. */ onFocus?(room: string): void };
 
@@ -65,7 +65,7 @@ function Structure({ visible, selected = null, picking, finish = null, focus = n
   const outline = apartment.polygon([...data.perimeter, data.perimeter[0]]).map(([x, z]): Vec3 => [x, .015, z]);
   return <group>
     {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={is('room', room.id) ? SELECTED : finish?.floor ?? room.color} map={floorFinish(room.id)} events={{ ...picker(picking, 'room', room.id), onDoubleClick: () => onFocus?.(room.id) }} />)}
-    {data.walls.map(wall => ({ wall, lowered: front.includes(wall.id) && !is('wall', wall.id) })).map(({ wall, lowered }) => <WallMesh key={wall.id} wall={wall} top={lowered ? STUB_HEIGHT : visible.wallTop} fills={visible.openingFills && !lowered} selected={is('wall', wall.id)} finish={finish?.walls} events={picker(picking, 'wall', wall.id)} picking={picking} />)}
+    {data.walls.map(wall => ({ wall, lowered: front.includes(wall.id) && !is('wall', wall.id) })).map(({ wall, lowered }) => <WallMesh key={wall.id} wall={wall} top={lowered ? STUB_HEIGHT : visible.wallTop} fills={visible.openingFills && !lowered} selected={is('wall', wall.id)} finish={finish?.walls} feature={!!finish?.feature?.includes(wall.id)} events={picker(picking, 'wall', wall.id)} picking={picking} />)}
     {visible.interior && data.fixtures.map(fixture => <group key={fixture.id} {...picker(picking, 'fixture', fixture.id)}><Fixture fixture={fixture} selected={is('fixture', fixture.id)} /></group>)}
     {visible.soffits && <group name="soffits">{data.soffits.map(soffit => <group key={soffit.id} {...picker(picking, 'soffit', soffit.id)}><SoffitMesh soffit={soffit} selected={is('soffit', soffit.id)} /></group>)}</group>}
     {visible.ceilingMesh && <group name="ceiling">
@@ -77,10 +77,10 @@ function Structure({ visible, selected = null, picking, finish = null, focus = n
   </group>;
 }
 
-function Box({ position, size, color }: { position: number[]; size: number[]; color: string }) {
+function Box({ position, size, color, map }: { position: number[]; size: number[]; color: string; map?: THREE.Texture }) {
   return <mesh position={position as Vec3} castShadow receiveShadow>
     <boxGeometry args={size as Vec3} />
-    <meshStandardMaterial color={color} />
+    <meshStandardMaterial color={color} map={map} />
   </mesh>;
 }
 
@@ -132,13 +132,14 @@ function Fixture({ fixture, selected }: { fixture: ApartmentModel['measurements'
 }
 
 /** A wall in its own frame: x runs along the wall from vertex a, y is up. */
-function WallMesh({ wall, top: cut, fills, selected, finish, events, picking }: { wall: Wall; top: number | null; fills: boolean; selected: boolean; finish?: string; events?: ItemEvents; picking?: Picking }) {
+function WallMesh({ wall, top: cut, fills, selected, finish, feature, events, picking }: { wall: Wall; top: number | null; fills: boolean; selected: boolean; finish?: string; feature: boolean; events?: ItemEvents; picking?: Picking }) {
   const apartment = useContext(Model), axis = apartment.wallAxis(wall);
   const top = cut ?? wall.height;
-  const color = selected ? SELECTED : finish ?? (wall.id.startsWith('exterior') ? '#e7e3db' : '#f6f2eb');
+  const plain = finish ?? (wall.id.startsWith('exterior') ? '#e7e3db' : '#f6f2eb');
+  const color = selected ? SELECTED : feature ? '#' + new THREE.Color(plain).lerp(new THREE.Color('#000000'), .25).getHexString() : plain, map = feature && !selected ? wallFinish() : undefined;
   const block = (key: string, start: number, end: number, bottom: number, height: number) =>
     end - start < .001 || height - bottom < .001 ? null
-      : <Box key={key} position={[(start + end) / 2, (height + bottom) / 2, 0]} size={[end - start, height - bottom, wall.thickness]} color={color} />;
+      : <Box key={key} position={[(start + end) / 2, (height + bottom) / 2, 0]} size={[end - start, height - bottom, wall.thickness]} color={color} map={map} />;
   return <group name={`wall-${wall.id}`} position={[axis.a[0], 0, axis.a[1]]} rotation={[0, -axis.angle, 0]} {...events}>
     {apartment.wallRuns(wall).map(run => block('run' + run.start, run.start, run.end, 0, top))}
     {apartment.openingsOf(wall).map(o => <group key={o.id}>

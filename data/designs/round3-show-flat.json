@@ -353,5 +353,9 @@
       },
       "ambient": 0.12
     }
-  }
+  },
+  "featureWalls": [
+    "living-north",
+    "bedroom-top"
+  ]
 }
