@@ -39,6 +39,7 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.browser('open');
           opened = true;
           await client.browser('set', 'viewport', String(width), String(height));
+          await client.browser('set', 'media', 'light'); // not the machine's own theme
           // Stub only optional web fonts; app assets and browser errors stay visible.
           await client.browser('network', 'route', 'https://fonts.googleapis.com/*', '--body', '');
           await client.browser('open', url);
@@ -428,6 +429,39 @@ export async function runSmoke({ url, out, headed, createClient }) {
           const reachable = await client.evaluate("[...document.querySelectorAll('.twin-overlay button, .twin-overlay input')].every(e => e.tabIndex >= 0 && (e.getAttribute('aria-label') || e.textContent.trim() || e.closest('label')))");
           assert(reachable, 'every overlay control is focusable and named');
           await client.browser('find', 'role', 'button', 'click', '--name', 'Close device controls');
+        });
+        await check('the dark theme is remembered, and text over the 3D view follows the sky', async () => {
+          const look = () => client.evaluate("({ scheme: getComputedStyle(document.documentElement).colorScheme, over: getComputedStyle(document.querySelector('.viewport')).colorScheme, panel: getComputedStyle(document.querySelector('aside')).backgroundColor })");
+          const choose = theme => client.evaluate(`[...document.querySelectorAll('[aria-label=Theme] button')].find(b => b.textContent === '${theme}').click()`);
+          await choose('light');
+          const light = await look();
+          await choose('dark');
+          await client.browser('reload');
+          await client.ready();
+          const dark = await look();
+          assert.equal(dark.scheme, 'dark');
+          assert.equal(dark.over, 'dark', 'no mood: the theme sets the sky');
+          assert.notEqual(dark.panel, light.panel);
+          await capture('dark');
+          if (name === 'desktop') {
+            await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
+            await client.wait("!!document.querySelector('.plan-view')");
+            await client.browser('find', 'role', 'button', 'click', '--name', 'Fit flat', '--exact');
+            await client.evaluate("document.querySelector('.plan-view [data-id=exterior-11]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 560, clientY: 758 }))");
+            await client.wait("!!document.querySelector('[role=menu]')");
+            await capture('dark-edit');
+            await client.browser('press', 'Escape');
+            await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
+          }
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Work');
+          await client.wait("window.apartment.getState().twin.mood === 'work'");
+          assert.equal((await look()).over, 'light', 'a light mood sky takes dark text');
+          await capture('dark-work-mood');
+          await choose('auto');
+          assert.equal((await look()).panel, light.panel);
+          await client.browser('set', 'media', 'dark');
+          assert.equal((await look()).panel, dark.panel, 'Auto follows the system while the app is open');
+          await client.browser('set', 'media', 'light');
         });
         await check('source trace, responsive layout and healthy renderer', async () => {
           assert.equal(await client.evaluate('(async()=>{const r=await fetch("/source-plan.svg");return r.ok && (await r.text()).includes("<svg");})()'), true);

@@ -35,4 +35,5 @@
 **My layout**: the owner's hand-made Design (`my-layout`, then `my-layout-2`). The first furniture edit copies the Design in view into it; Save makes it the chosen Design. Its broken Design rules are warnings (ADR 0007).
 **Make way**: after a Space edit, each piece it hit moves to the nearest free spot that keeps doors clear (`src/auto-move.ts`), in the same undo step. With no spot it stays and is marked. Fixtures never move.
 **Stretch**: part of a wall, marked with the Push/pull tool and pushed sideways into a niche or built-out (`pushWall`). Doors and windows on it move along; short walls close its ends.
+**Theme**: the look of the interface: Auto (follows the system), Light or Dark (`src/theme.ts`). Not a mood: a mood sets the twin's light and sky, and text over the 3D view follows that sky.
 **Custom piece**: a placement with its own `size` instead of its catalogue item's.

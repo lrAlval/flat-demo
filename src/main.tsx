@@ -28,12 +28,13 @@ import { addOpening, closeRooms, drawWall, pushWall, splitWallAt, stretchBetween
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
 import { DevicesScene, MoodLighting } from './devices-scene';
-import { TwinOverlay } from './twin-overlay';
+import { darkSky, TwinOverlay } from './twin-overlay';
 import { CameraRig, type CaptureOverview } from './camera-rig';
 import { RoomOverlays, ProjectRoomOverlays } from './room-overlays';
 import { ApartmentScene } from './scene';
 import { Sidebar } from './sidebar';
-import { DEFAULT_PALETTE, initialTwin, reduceTwin } from './twin-contract';
+import { studyPalette, useTheme } from './theme';
+import { initialTwin, reduceTwin } from './twin-contract';
 import { closeUpPose, viewMachine, viewOf, visibility, type Layers, type Pose } from './view-mode';
 import { newWalkInput, WalkPanel } from './walkthrough';
 
@@ -78,6 +79,8 @@ function App() {
   const troubled = useMemo(() => new Set(problems.filter(p => p.piece).map(p => p.id)), [problems]);
   const flagged = useMemo(() => new Set([...validation.errors.map(f => f.id), ...validation.warnings.map(f => f.id).filter(id => editor.draft.fixtures.some(f => f.id === id)),
     ...Array.from(troubled, id => `piece:${id}`)]), [validation, troubled, editor.draft]);
+  // A mood brings its own sky; without one the theme sets it. Whatever is written over the sky follows the sky.
+  const { dark } = useTheme(), palette = live && twin.mood ? twin.palette : studyPalette(dark);
   const [previewId, setPreviewId] = useState(chosenDesign?.id ?? designs[0]?.id ?? null);
   const [compareId, setCompareId] = useState<string | null>(null);
   const [designNotice, setDesignNotice] = useState<string | null>(null);
@@ -240,10 +243,10 @@ function App() {
     {furnishing && !live && <ContextMenu key={`furniture ${furnishing.x},${furnishing.y}`} x={furnishing.x} y={furnishing.y} label="Furniture" items={furnitureMenu(catalogue, editor.layout?.placements.find(p => p.id === furnishing.piece)?.item)}
       onPick={item => furnish(item, furnishing)} onClose={closeFurnishing} />}
     {compared && <ComparePane design={compared} model={model} />}
-    <section className={'viewport' + (!live && !preview ? ' collapsed' : '')} aria-label="Interactive apartment model">
+    <section className={'viewport' + (!live && !preview ? ' collapsed' : '')} style={{ colorScheme: darkSky(palette.sky) ? 'dark' : 'light' }} aria-label="Interactive apartment model">
       <div className="view-heading"><span>DPTO 309–2009 · 2209 · 2309 · 2509</span><b>{HEADINGS[view]}</b>{dirty && <b className="unsaved">Unsaved changes</b>}</div>
       <Canvas dpr={[1, 2]} onPointerMissed={() => twin.selected && sendTwin({ type: 'SELECT_DEVICE', id: null })}>
-        <MoodLighting ambient={live ? twin.ambient : 1} palette={live ? twin.palette : DEFAULT_PALETTE} grid={visible.grid} />
+        <MoodLighting ambient={live ? twin.ambient : 1} palette={palette} grid={visible.grid} />
         <CameraRig model={model} view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={live ? twin.focus : editFocus} />
         <ProjectRoomOverlays model={model} container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
@@ -253,7 +256,7 @@ function App() {
         {live && <DevicesScene model={model} states={twin.devices} blinds={visible.openingFills} onPick={id => sendTwin({ type: 'SELECT_DEVICE', id })} />}
       </Canvas>
       <RoomOverlays model={model} container={overlays} labels={visible.layers.labels} dimensions={visible.layers.measurements} />
-      {view !== 'walk' && live && <TwinOverlay twin={twin} send={sendTwin} moodEvent={moodEvent} />}
+      {view !== 'walk' && live && <TwinOverlay twin={twin} sky={palette.sky} send={sendTwin} moodEvent={moodEvent} />}
       {view === 'walk'
         ? <WalkPanel input={input} onReset={() => send({ type: 'RESET_WALK' })} onExit={() => send({ type: 'EXIT_WALK' })} />
         : <footer>
