@@ -39,9 +39,9 @@ import { darkSky, TwinOverlay } from './twin-overlay';
 import { CameraRig, type CaptureOverview } from './camera-rig';
 import { RoomOverlays, ProjectRoomOverlays } from './room-overlays';
 import { RaiseHandle, SceneDrag, type Grab, type SceneMove } from './scene-drag';
-import { ApartmentScene } from './scene';
+import { ApartmentScene, type Finish } from './scene';
 import { Sidebar } from './sidebar';
-import { materialsOf, restyle } from './styles';
+import { materialsOf, restyle, toggleFeatureWall } from './styles';
 import { studyPalette, useTheme } from './theme';
 import { initialTwin, reduceTwin } from './twin-contract';
 import { closeUpPose, OVERVIEW_POSE, viewMachine, viewOf, visibility, type Layers, type Pose } from './view-mode';
@@ -55,6 +55,9 @@ const poseOver = (points: number[][]) => {
   const frame = frameAround(points, 0);
   return closeUpPose(centreOf(frame), Math.max(frame.width, frame.depth));
 };
+
+/** How a layout dresses the Space: its floor and wall colours, and its feature walls. */
+const finishOf = (layout: Design | null | undefined): Finish => layout ? { ...layout.palette, feature: layout.featureWalls } : null;
 
 function App() {
   const overlays = useRef<HTMLDivElement>(null);
@@ -304,6 +307,7 @@ function App() {
           locked={locked} onLock={editor.selection?.kind === 'vertex' ? null : () => toggleLock()}
           pushing={tool === 'push'} stretch={stretch} onPush={(marked, depth) => { if (buildOn(marked.wall, () => pushWall(editor.draft, marked, depth))) setStretch(null); }}
           onStyle={style => apply(() => ({ ...now, layout: restyle(layoutOf(), style) }))}
+          onFeature={editor.layout && editor.selection?.kind === 'wall' ? (wall => () => apply(() => ({ ...now, layout: toggleFeatureWall(layoutOf(), wall) })))(editor.selection.id) : null}
           history={{ canUndo: editor.past.length > 0, canRedo: editor.future.length > 0, dirty, saving,
             onUndo: () => sendEditor({ type: 'UNDO' }), onRedo: () => sendEditor({ type: 'REDO' }), onSave: () => void save() }} />}
     </Sidebar>
@@ -329,7 +333,7 @@ function App() {
         <CameraRig model={model} view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={close ? close.pose : otherFocus} />
         <ProjectRoomOverlays model={model} container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
-        <ApartmentScene model={model} visible={visible} finish={(live ? shown : editor.layout)?.palette ?? null} selected={live ? null : editor.selection} picking={live ? undefined : picking} focus={close?.room ?? null} onFocus={goToRoom} />
+        <ApartmentScene model={model} visible={visible} finish={finishOf(live ? shown : editor.layout)} selected={live ? null : editor.selection} picking={live ? undefined : picking} focus={close?.room ?? null} onFocus={goToRoom} />
         {live && shown && <DesignScene design={shown} stale={stale} />}
         {!live && editor.layout && <DesignScene design={editor.layout} stale={troubled} selected={editor.selection} picking={picking} />}
         {!live && <SceneDrag grab={grab} onMove={moveInScene} onDrop={dropMove} />}
