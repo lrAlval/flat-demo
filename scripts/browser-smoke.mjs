@@ -416,7 +416,8 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await drag(await project([x, height, z]), await project([x, height, z + .6]));
           near(await field('Z'), z + .6, .13, 'a 3D drag moves it along the floor');
           near(await field('X'), x, .13, 'and only there');
-          assert.deepEqual((await client.inspect()).camera.position, camera.position, 'the camera holds still');
+          // Within 1 cm: the camera may still be easing out of the pan before this.
+          (await client.inspect()).camera.position.forEach((v, i) => near(v, camera.position[i], .01, 'the camera holds still'));
           await capture('furniture-3d-drag');
           await client.browser('press', 'Control+z');
           await drag(await project([x, height + .4, z]), await project([x, height + .9, z]));
