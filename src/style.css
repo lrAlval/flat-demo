@@ -79,7 +79,9 @@ main.editing .viewport.collapsed{display:none}
 .status-strip button:disabled{opacity:.4;cursor:default}
 .plan-toolbar .tools{display:flex;gap:4px;margin-right:auto;margin-left:16px}
 .plan-toolbar kbd{font-size:9px;opacity:.6;margin-left:3px}
-.plan-view.tool-furniture,.plan-view.tool-furniture *,.plan-view.tool-wall,.plan-view.tool-wall *,.plan-view.tool-door .wall,.plan-view.tool-window .wall{cursor:crosshair}
+.plan-view .stretch{cursor:move}.plan-view .stretch line{stroke:#2c6fd6;stroke-opacity:.55}.plan-view .stretch path{fill:none;stroke:#2c6fd6}
+.inspector-field select{grid-column:2/-1;min-width:0;padding:6px;border:1px solid #cfd6cb;border-radius:5px;background:#fff;font:inherit}.inspector .apply{margin-top:8px;padding:8px 14px;background:#304f43;color:#fff}
+.plan-view.tool-push .wall,.plan-view.tool-push .opening,.plan-view.tool-furniture,.plan-view.tool-furniture *,.plan-view.tool-wall,.plan-view.tool-wall *,.plan-view.tool-door .wall,.plan-view.tool-window .wall{cursor:crosshair}
 .status-strip span{white-space:nowrap}
 
 /* Design mode (ADR 0006): gallery, verdict and scorecard; an optional compare pane beside the twin. */

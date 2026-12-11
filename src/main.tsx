@@ -24,7 +24,7 @@ import { saveDesign, saveSpace } from './save-client';
 import { centreOf, frameAround } from './plan-frame';
 import { snapPoint } from './plan-snap';
 import { PlanView, type PlanHandle, type Tool, type ToolTarget } from './plan-view';
-import { addOpening, closeRooms, drawWall, splitWallAt } from './structure-ops';
+import { addOpening, closeRooms, drawWall, pushWall, splitWallAt, stretchBetween, type Stretch } from './structure-ops';
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
 import { DevicesScene, MoodLighting } from './devices-scene';
@@ -37,7 +37,7 @@ import { DEFAULT_PALETTE, initialTwin, reduceTwin } from './twin-contract';
 import { closeUpPose, viewMachine, viewOf, visibility, type Layers, type Pose } from './view-mode';
 import { newWalkInput, WalkPanel } from './walkthrough';
 
-const TOOLS: [Tool, string, string][] = [['select', 'V', 'Select'], ['wall', 'W', 'Wall'], ['door', 'D', 'Door'], ['window', 'N', 'Window'], ['furniture', 'A', 'Furniture']];
+const TOOLS: [Tool, string, string][] = [['select', 'V', 'Select'], ['wall', 'W', 'Wall'], ['door', 'D', 'Door'], ['window', 'N', 'Window'], ['push', 'P', 'Push/pull'], ['furniture', 'A', 'Furniture']];
 const TOOL_KEYS = Object.fromEntries(TOOLS.map(([t, key]) => [key.toLowerCase(), t])) as Record<string, Tool>;
 const HEADINGS = { walk: 'WALK / EYE LEVEL', '2d': 'PLAN / XZ', '3d': 'PERSPECTIVE', dollhouse: 'DOLLHOUSE / CUT 1 M' };
 /** The 3D preview's pose over part of the plan: a room, or the whole flat. */
@@ -67,6 +67,7 @@ function App() {
   const [editFocus, setEditFocus] = useState<Pose>(() => poseOver(Object.values(editor.draft.vertices)));
   const [tool, setTool] = useState<Tool>('select');
   const [chain, setChain] = useState<XZ | null>(null);
+  const [stretch, setStretch] = useState<Stretch | null>(null);
   const validation = useMemo(() => validateMeasurements(editor.draft), [editor.draft]);
   const model = useMemo(() => createApartmentModel(editor.draft), [editor.draft]), dirty = isDirty(editor);
   // Live and Design both show the twin; only Edit swaps it for the plan editor.
@@ -156,7 +157,7 @@ function App() {
     let copy = sel;
     if (apply(() => { const made = duplicateItem(now, sel); copy = made.copy; return made.snapshot; })) select(copy);
   };
-  const pickTool = (next: Tool) => { setTool(next); setChain(null); };
+  const pickTool = (next: Tool) => { setTool(next); setChain(null); setStretch(null); };
   // The Wall tool chains: each wall starts where the last one ended, until one meets a wall or corner, or Esc.
   const useTool = (target: ToolTarget) => {
     if ('from' in target) {
@@ -175,6 +176,7 @@ function App() {
       case 'add-door': return void build(() => addOpening(editor.draft, selection!.id, 'door', at));
       case 'add-window': return void build(() => addOpening(editor.draft, selection!.id, 'window', at));
       case 'split-wall': return void build(() => splitWallAt(editor.draft, selection!.id, at));
+      case 'push-pull': pickTool('push'); return setStretch(stretchBetween(editor.draft, selection!.id, at, at));
       case 'start-wall': pickTool('wall'); return setChain(snapPoint(editor.draft, at, { snap: selection?.kind === 'room' ? 0 : MAX_SNAP }).at);
       case 'add-furniture': return setFurnishing({ x, y, at });
       case 'swap': return setFurnishing({ x, y, at, piece: selection!.id });
@@ -190,7 +192,7 @@ function App() {
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
       const k = e.key.toLowerCase();
-      if (k === 'escape') { if (chain) setChain(null); else { select(null); pickTool('select'); } }
+      if (k === 'escape') { if (chain) setChain(null); else if (stretch) setStretch(null); else { select(null); pickTool('select'); } }
       else if (k === 'delete' || k === 'backspace') remove();
       else if (k === 'contextmenu' || (k === 'f10' && e.shiftKey)) { e.preventDefault(); plan.current!.openMenu(); }
       else if (k === 'r' && !e.ctrlKey && !e.metaKey) rotate();
@@ -220,6 +222,7 @@ function App() {
           onPreview={setPreviewId} onCompare={setCompareId} onStatus={changeStatus} onMix={recipe => void mix(recipe)}
           onNotes={(id, notes) => void writeDesigns([{ ...designs.find(d => d.id === id)!, notes }])} />
         : <EditPanel draft={editor.draft} layout={editor.layout} problems={problems} selection={editor.selection} validation={validation} onSelect={select} onEdit={edit}
+          pushing={tool === 'push'} stretch={stretch} onPush={(marked, depth) => { if (build(() => pushWall(editor.draft, marked, depth))) setStretch(null); }}
           history={{ canUndo: editor.past.length > 0, canRedo: editor.future.length > 0, dirty, saving,
             onUndo: () => sendEditor({ type: 'UNDO' }), onRedo: () => sendEditor({ type: 'REDO' }), onSave: () => void save() }} />}
     </Sidebar>
@@ -227,7 +230,7 @@ function App() {
       <div className="plan-toolbar"><b>PLAN / EDIT</b>
         <div className="tools" role="group" aria-label="Tools">{TOOLS.map(([t, key, label]) =>
           <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
-      <PlanView ref={plan} onMenu={openMenu} draft={editor.draft} layout={editor.layout} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
+      <PlanView ref={plan} stretch={stretch} onStretch={setStretch} onMenu={openMenu} draft={editor.draft} layout={editor.layout} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
         onDraft={next => sendEditor({ type: 'SET_DRAFT', ...next })} onCommit={(from, moved) => land(moved.length ? { ...now, draft: closeRooms(from.draft, now.draft, moved) } : now, from)} onFocusRoom={focusRoom} />
       {editor.notice && <div className="plan-notice" role="alert"><span>{editor.notice.text}</span>
         {editor.notice.undoable && <button onClick={() => sendEditor({ type: 'UNDO' })}>Undo</button>}

@@ -330,6 +330,35 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");
         });
+        if (name === 'desktop') await check('a stretch of wall is pulled into a built-out, by hand and by exact size', async () => {
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
+          await client.wait("!!document.querySelector('.plan-view')");
+          const corners = () => client.evaluate("document.querySelectorAll('.plan-view .handle').length");
+          const status = () => client.evaluate("document.querySelector('.status-strip').textContent");
+          const wall = await client.evaluate("(() => { const r = document.querySelector('.plan-view [data-id=exterior-11]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+          const before = await corners(), move = (x, y) => client.browser('mouse', 'move', String(x), String(y), '--steps', '5');
+          await client.browser('press', 'p');
+          await move(wall.x - 30, wall.y); await client.browser('mouse', 'down', 'left'); await move(wall.x + 30, wall.y); await client.browser('mouse', 'up', 'left');
+          await client.wait("!!document.querySelector('.plan-view .stretch')");
+          await move(wall.x - 15, wall.y); await client.browser('mouse', 'down', 'left'); await move(wall.x - 15, wall.y - 25);
+          await capture('push-pull');
+          await client.browser('mouse', 'up', 'left');
+          await client.wait(`document.querySelectorAll('.plan-view .handle').length === ${before + 4}`);
+          assert.match(await status(), /^0 errors/);
+          await client.browser('press', 'Control+z');
+          await client.wait(`document.querySelectorAll('.plan-view .handle').length === ${before}`);
+          await client.browser('mouse', 'move', String(wall.x), String(wall.y)); await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'up', 'left');
+          await client.wait("!!document.querySelector('form[aria-label=\"Push or pull\"]')");
+          await client.browser('fill', 'form input[name=depth]', '0.25');
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Apply', '--exact');
+          await client.wait(`document.querySelectorAll('.plan-view .handle').length === ${before + 4}`);
+          assert.match(await status(), /^0 errors/);
+          await capture('push-pull-typed');
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Undo', '--exact');
+          await client.browser('press', 'v');
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
+          await client.wait("window.apartment.getState().twin.mode === 'live'");
+        });
         if (name === 'desktop') await check('furniture is dragged, turned, added and marked on the plan, and edits go to the owner\'s own layout', async () => {
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
           await client.wait("!!document.querySelector('.plan-view [data-piece]')");

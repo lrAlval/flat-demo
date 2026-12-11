@@ -5,7 +5,7 @@ import type { ItemKind, Selection } from './editor-state.ts';
 // What the editor's right-click menu offers for each item (ADR 0007). Pure: the editor runs the chosen action.
 /** Where a menu was asked for: the item, the point on the plan, and the pointer on screen. */
 export type MenuTarget = { selection: Selection; at: XZ; x: number; y: number };
-export type EditAction = 'add-door' | 'add-window' | 'split-wall' | 'start-wall' | 'add-furniture' | 'rotate' | 'duplicate' | 'swap' | 'zoom' | 'fit-flat' | 'delete';
+export type EditAction = 'add-door' | 'add-window' | 'split-wall' | 'push-pull' | 'start-wall' | 'add-furniture' | 'rotate' | 'duplicate' | 'swap' | 'zoom' | 'fit-flat' | 'delete';
 export type MenuItem = { action: EditAction; label: string; shortcut?: string };
 
 const ZOOM: MenuItem = { action: 'zoom', label: 'Zoom to this', shortcut: 'F' }, FIT: MenuItem = { action: 'fit-flat', label: 'Show the whole flat', shortcut: '0' };
@@ -14,7 +14,7 @@ const FURNISH: MenuItem = { action: 'add-furniture', label: 'Add furniture hereâ
 const ROTATE: MenuItem = { action: 'rotate', label: 'Rotate 90Â°', shortcut: 'R' }, DUPLICATE: MenuItem = { action: 'duplicate', label: 'Duplicate', shortcut: 'Ctrl D' };
 const remove = (label: string): MenuItem => ({ action: 'delete', label, shortcut: 'Del' });
 const MENUS: Record<ItemKind, MenuItem[]> = {
-  wall: [{ action: 'add-door', label: 'Add a door here' }, { action: 'add-window', label: 'Add a window here' }, { action: 'split-wall', label: 'Split the wall here' }, START, ZOOM, remove('Delete wall')],
+  wall: [{ action: 'add-door', label: 'Add a door here' }, { action: 'add-window', label: 'Add a window here' }, { action: 'split-wall', label: 'Split the wall here' }, { action: 'push-pull', label: 'Push or pull here' }, START, ZOOM, remove('Delete wall')],
   opening: [ZOOM, remove('Delete opening')],
   vertex: [START, ZOOM, remove('Delete corner')],
   soffit: [ZOOM, remove('Delete soffit')],

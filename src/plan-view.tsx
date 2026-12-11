@@ -5,8 +5,9 @@ import { footprint } from './design-check';
 import { catalogue, type Design } from './designs';
 import { isMovable, movedCorners, moveItem } from './editor-ops';
 import { newProblems, MAX_SNAP, type ItemKind, type Selection, type Snapshot } from './editor-state';
-import { snapPoint, type Snapped } from './plan-snap';
+import { snapPoint, toGrid, type Snapped } from './plan-snap';
 import { centreOf, frameAround, ZOOM_STEP } from './plan-frame';
+import { pushWall, stretchBetween, type Stretch } from './structure-ops';
 import { isTyping, planPoint, usePlanFrame } from './use-plan-frame';
 
 /** SVG units per metre, and the margins around the flat and around a focused item, in metres. */
@@ -17,11 +18,13 @@ const SNAP_PIXELS = 10;
 const DRAG_PIXELS = 8;
 /** A press on an item moves it only once the pointer has travelled this far, so a click never edits. */
 const HOLD_PIXELS = 3;
-export type Tool = 'select' | 'wall' | 'door' | 'window' | 'furniture';
+export type Tool = 'select' | 'wall' | 'door' | 'window' | 'push' | 'furniture';
 /** Where a tool was used: a wall drawn between two points (`done` ends the chain of walls), a point on a wall for a door or window, or a point for furniture with the pointer on screen. */
 export type ToolTarget = { from: XZ; to: XZ; done: boolean } | { wall: string; at: XZ } | { floor: XZ; x: number; y: number };
 /** `corners` are the plan corners the item moves; `held` until the pointer really moves. */
 type Drag = { item: NonNullable<Selection>; corners: string[]; start: Snapshot; origin: XZ; pointer: XZ; held: boolean; snapTo: string | null; breaks: boolean };
+/** A marked stretch being pulled: `offset` is how far, in metres, towards the wall's left. */
+type Pull = { start: Snapshot; stretch: Stretch; origin: XZ; offset: number };
 
 /** What the editor can ask of the plan. */
 export type PlanHandle = { zoomTo(selection: Selection): void; /** Open the menu on the selected item, for the keyboard. */ openMenu(): void };
@@ -45,13 +48,15 @@ function pointsOf(model: ReturnType<typeof createApartmentModel>, layout: Design
  * vertex handles over openings over walls over furniture over fixtures over soffits over room floors.
  * Items drag on the 1 cm grid. Every move lands; one that leaves a problem shows red meanwhile (ADR 0007).
  */
-export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, onChain, onTool, onSelect, onDraft, onCommit, onFocusRoom, onMenu }: {
+export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, onChain, onTool, onSelect, onDraft, onCommit, onFocusRoom, onMenu, stretch, onStretch }: {
   ref: Ref<PlanHandle>; onMenu(target: MenuTarget): void;
   draft: Measurements; layout: Design | null; selection: Selection; tool: Tool;
   /** Ids of items with a problem; furniture ids carry a `piece:` prefix. */
   flagged: Set<string>;
   /** Where the wall being drawn starts. */
   chain: XZ | null; onChain(start: XZ): void; onTool(target: ToolTarget): void;
+  /** The stretch of wall the Push/pull tool has marked. */
+  stretch: Stretch | null; onStretch(stretch: Stretch | null): void;
   onSelect(selection: Selection): void; onDraft(next: Snapshot): void;
   /** A drag ended: the snapshot it started from, and the corners it moved. */
   onCommit(from: Snapshot, moved: string[]): void;
@@ -60,11 +65,12 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
 }) {
   const svg = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [marking, setMarking] = useState<{ wall: string; from: XZ } | null>(null), [pull, setPull] = useState<Pull | null>(null);
   const [hover, setHover] = useState<Snapped | null>(null);
   const pressed = useRef<{ x: number; y: number; at: XZ } | null>(null);
   const model = useMemo(() => createApartmentModel(draft), [draft]);
   // Frame the plan on the drag's start, so the view holds still under the pointer.
-  const { frame, pixel, zoom, show, pan, panning } = usePlanFrame(svg, frameAround(Object.values((drag?.start.draft ?? draft).vertices as Record<string, number[]>), PAD), SCALE);
+  const { frame, pixel, zoom, show, pan, panning } = usePlanFrame(svg, frameAround(Object.values(((drag ?? pull)?.start.draft ?? draft).vertices as Record<string, number[]>), PAD), SCALE);
   const px = ([x, z]: number[]) => [x * SCALE, z * SCALE];
   /** SVG units per screen pixel: handles and labels keep their size at any zoom. */
   const u = pixel * SCALE;
@@ -103,6 +109,13 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
   const pick = (kind: ItemKind, id: string) => (e: React.PointerEvent) => {
     if (e.button !== 0 || tool === 'wall' || tool === 'furniture') return; // these tools work anywhere, so the plan itself handles them
     e.stopPropagation();
+    if (tool === 'push') {
+      const wall = kind === 'opening' ? draft.openings.find(o => o.id === id)!.wall : kind === 'wall' ? id : null;
+      if (!wall) return onStretch(null);
+      svg.current!.setPointerCapture(e.pointerId);
+      setMarking({ wall, from: world(e) });
+      return onStretch(stretchBetween(draft, wall, world(e), world(e)));
+    }
     if (tool !== 'select') {
       if (kind === 'wall') onTool({ wall: id, at: world(e) });
       return;
@@ -119,6 +132,7 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
   const down = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     if (tool === 'select') return onSelect(null);
+    if (tool === 'push') return onStretch(null);
     if (tool !== 'wall') return;
     const point = wallPoint(e);
     if (chain) return finishWall(chain, point);
@@ -134,6 +148,14 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
   };
   const move = (e: React.PointerEvent) => {
     if (tool === 'wall') return setHover(wallPoint(e));
+    if (marking) return onStretch(stretchBetween(draft, marking.wall, marking.from, world(e)));
+    if (pull) {
+      const { start, stretch, origin } = pull, { angle } = stretchAxis(start.draft, stretch), [x, z] = world(e);
+      const offset = toGrid((z - origin[1]) * Math.cos(angle) - (x - origin[0]) * Math.sin(angle));
+      if (offset === pull.offset) return;
+      setPull({ ...pull, offset });
+      return onDraft(offset ? { ...start, draft: pushWall(start.draft, stretch, offset) } : start);
+    }
     if (!drag) return;
     if (drag.held && Math.hypot(e.clientX - drag.pointer[0], e.clientY - drag.pointer[1]) < HOLD_PIXELS) return;
     const [x, z] = world(e);
@@ -141,11 +163,25 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     setDrag({ ...drag, held: false, snapTo, breaks: drag.corners.length > 0 && newProblems(drag.start.draft, snapshot.draft).length > 0 });
     onDraft(snapshot);
   };
+  const startPull = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    svg.current!.setPointerCapture(e.pointerId);
+    setPull({ start: { draft, layout }, stretch: stretch!, origin: world(e), offset: 0 });
+    onStretch(null); // the typed sizes describe the wall before the pull
+  };
   const drop = () => {
+    setMarking(null);
+    if (pull) {
+      setPull(null);
+      if (pull.offset) onCommit(pull.start, []);
+      else onStretch(pull.stretch);
+    }
     if (!drag) return;
     if (!drag.held) onCommit(drag.start, drag.corners);
     setDrag(null);
   };
+  const marked = pull?.stretch ?? (stretch && draft.walls.some(w => w.id === stretch.wall) ? stretch : null);
   const moving = drag ? draft.walls.filter(w => drag.corners.includes(w.a) || drag.corners.includes(w.b)) : [];
 
   return <div className="plan-canvas">
@@ -192,6 +228,7 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
         <text className="vertex-id" x={x + 9 * u} y={y - 8 * u} style={{ fontSize: 10 * u }}>{id}</text>
       </g>;
     })}
+    {tool === 'push' && marked && <MarkedStretch draft={pull?.start.draft ?? draft} stretch={marked} offset={pull?.offset ?? 0} u={u} onPointerDown={startPull} />}
     {tool === 'wall' && <WallInProgress from={chain && px(chain)} to={hover && px(hover.at)} length={chain && hover ? Math.hypot(hover.at[0] - chain[0], hover.at[1] - chain[1]) : 0}
       width={draft.defaults.interiorWall * SCALE} u={u} />}
   </svg>
@@ -206,6 +243,21 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     <button onClick={() => focusRoom(null)} title="Fit the whole flat (0)">Fit flat</button>
   </div>
   </div>;
+}
+
+const stretchAxis = (draft: Measurements, { wall }: Stretch) => createApartmentModel(draft).wallAxis(draft.walls.find(w => w.id === wall)!);
+/** The stretch the Push/pull tool has marked, where it has been pulled to, with its width or the depth so far. */
+function MarkedStretch({ draft, stretch, offset, u, onPointerDown }: { draft: Measurements; stretch: Stretch; offset: number; u: number; onPointerDown(e: React.PointerEvent): void }) {
+  const axis = stretchAxis(draft, stretch), n: XZ = [-Math.sin(axis.angle), Math.cos(axis.angle)];
+  const at = (along: number, out: number) => { const [x, z] = axis.at(Math.min(along, axis.length)); return [(x + n[0] * out) * SCALE, (z + n[1] * out) * SCALE]; };
+  const [a, b] = [at(stretch.start, offset), at(stretch.start + stretch.width, offset)], middle = at(stretch.start + stretch.width / 2, offset);
+  return <g className="stretch" data-stretch={stretch.wall} onPointerDown={onPointerDown}>
+    <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={14 * u} />
+    {/* Arrows show which way it can go. */}
+    {[1, -1].map(side => { const [dx, dz] = [n[0] * side, n[1] * side], tip = [middle[0] + dx * 24 * u, middle[1] + dz * 24 * u];
+      return <path key={side} strokeWidth={2 * u} d={`M${middle[0] + dx * 9 * u} ${middle[1] + dz * 9 * u}L${tip[0]} ${tip[1]}M${tip[0] - dx * 6 * u + dz * 5 * u} ${tip[1] - dz * 6 * u - dx * 5 * u}L${tip[0]} ${tip[1]}L${tip[0] - dx * 6 * u - dz * 5 * u} ${tip[1] - dz * 6 * u + dx * 5 * u}`} />; })}
+    <text className="dimension" x={middle[0]} y={middle[1] - 30 * u} style={{ fontSize: 12 * u, strokeWidth: 4 * u }}>{offset ? `${Math.abs(offset).toFixed(2)} m deep` : `${stretch.width.toFixed(2)} m`}</text>
+  </g>;
 }
 
 /** The wall being drawn: its start, the line to the pointer and its length. `u` is SVG units per screen pixel. */
