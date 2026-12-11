@@ -150,7 +150,8 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
       else if (blocked[i] === 2) hits.add('a doorway');
       else if (room[i] !== p.room) hits.add(room[i] ? `room ${room[i]}` : 'outside the flat');
       else for (const fx of fixturesAt[i]) if (overlaps(f, fx)) hits.add(fx.id);
-      for (const other of placed) if (other.p !== p && other.f.contains(q, -TOUCH) && overlaps(f, { bottom: other.f.mount, top: other.f.top })) hits.add(other.p.id);
+      // What carries a piece reaches above it when its surface is a seat or mattress below its top.
+      for (const other of placed) if (other.p !== p && p.on !== `piece:${other.p.id}` && other.f.contains(q, -TOUCH) && overlaps(f, { bottom: other.f.mount, top: other.f.top })) hits.add(other.p.id);
     }
     if (hits.size) reject('fit', p.id, `${p.id} (${f.item.name}) overlaps ${[...hits].join(', ')}`);
   }

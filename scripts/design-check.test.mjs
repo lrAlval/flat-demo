@@ -152,3 +152,9 @@ test('a thin piece hung on the wall in front of a door is rejected', () => {
   const r = checkDesign(withPieces({ id: 'chairs', item: 'guest-chairs-hung', room: 'living', position: [2.15, 2.5], rotation: 270 }));
   assert(r.rejections.some(x => x.id === 'chairs' && /balcony-access/.test(x.message)), messages(r));
 });
+
+test('a cushion on the sofa seat sits inside the sofa without overlapping it', () => {
+  const sofa = example.placements.find(p => p.id === 'sofa');
+  const r = checkDesign(withPieces({ id: 'cushion', item: 'cushion', room: 'living', position: sofa.position, rotation: 180, on: 'piece:sofa', height: .43 }));
+  assert.equal(r.ok, true, messages(r));
+});
