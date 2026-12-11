@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -215,7 +215,7 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.wait("window.apartment.getState().view === '3d'");
         });
         await check('live furnishes the chosen Design with its mood palettes', async () => {
-          const chosen = JSON.parse(readFileSync(new URL('../data/designs/example-scandi.json', import.meta.url), 'utf8'));
+          const dir = new URL('../data/designs/', import.meta.url), chosen = readdirSync(dir).map(f => JSON.parse(readFileSync(new URL(f, dir), 'utf8'))).find(d => d.status === 'chosen');
           assert.equal((await client.inspect()).render.designPieces, chosen.placements.length);
           await client.browser('find', 'role', 'button', 'click', '--name', 'Movie');
           await client.wait("window.apartment.getState().twin.mood === 'movie'");
@@ -326,6 +326,42 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await right(floor.x, floor.y, 60);
           await client.wait(`Math.hypot(...window.apartment.getState().camera.target.map((v, i) => v - ${JSON.stringify(target)}[i])) > .1`);
           assert.equal(await client.evaluate("!!document.querySelector('[role=menu]')"), false, 'panning opens no menu');
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
+          await client.wait("window.apartment.getState().twin.mode === 'live'");
+        });
+        if (name === 'desktop') await check('furniture is dragged, turned, added and marked on the plan, and edits go to the owner\'s own layout', async () => {
+          await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'edit' })");
+          await client.wait("!!document.querySelector('.plan-view [data-piece]')");
+          const pieces = () => client.evaluate("document.querySelectorAll('.plan-view [data-piece]').length");
+          const at = id => client.evaluate(`(() => { const r = document.querySelector('.plan-view [data-piece="${id}"] polygon').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, width: r.width, height: r.height }; })()`);
+          const count = await pieces(), id = await client.evaluate("[...document.querySelectorAll('.plan-view [data-piece]')].find(g => { const r = g.querySelector('polygon').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('[data-piece]') === g && r.width > r.height * 1.3; }).dataset.piece");
+          const before = await at(id);
+          const undoable = () => client.evaluate("!document.querySelector('[aria-label=Undo]').disabled");
+          const steps = await undoable();
+          await client.browser('mouse', 'move', String(before.x), String(before.y)); await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'up', 'left');
+          assert.equal(await undoable(), steps, 'a click edits nothing');
+          await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'move', String(before.x + 40), String(before.y), '--steps', '5'); await client.browser('mouse', 'up', 'left');
+          assert(Math.abs((await at(id)).x - before.x) > 25, 'the piece follows the pointer');
+          assert.match(await client.evaluate("document.querySelector('.plan-notice span').textContent"), /My layout/);
+          await client.browser('press', 'r');
+          const turned = await at(id);
+          assert(Math.abs(turned.width - before.height) < 1.5, 'a quarter turn swaps width and depth');
+          await client.browser('press', 'Control+d');
+          await client.wait(`document.querySelectorAll('.plan-view [data-piece]').length === ${count + 1}`);
+          await client.wait("!!document.querySelector('.plan-view .piece.flagged')"); // the copy overlaps its source
+          assert.match(await client.evaluate("document.querySelector('.status-strip').textContent"), /^0 errors/);
+          await capture('furniture-edit');
+          for (let i = 0; i < 3; i++) await client.browser('press', 'Control+z');
+          assert(Math.abs((await at(id)).x - before.x) < 1);
+          await client.browser('press', 'a');
+          const floor = await client.evaluate("(() => { const r = document.querySelector('.plan-view [data-id=kitchen]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+          await client.browser('mouse', 'move', String(floor.x), String(floor.y)); await client.browser('mouse', 'down', 'left'); await client.browser('mouse', 'up', 'left');
+          await client.wait("!!document.querySelector('[role=menu][aria-label=Furniture]')");
+          await capture('furniture-list');
+          await client.browser('press', 'Enter');
+          await client.wait(`document.querySelectorAll('.plan-view [data-piece]').length === ${count + 1}`);
+          await client.browser('press', 'Control+z');
+          assert.equal(await pieces(), count);
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");
         });

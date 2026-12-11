@@ -97,6 +97,8 @@ export function dataSaveApi({ dataDir }: { dataDir: string }): Plugin {
             await writeAtomic(target, serialize(candidate, existsSync(target) ? readFileSync(target, 'utf8') : ''));
             // The file is not watched, so drop Vite's cached copy or the next page load would show the old data.
             server.moduleGraph.onFileChange(normalizePath(target));
+            // A new Design must also join the list of files the app imports by pattern.
+            if (route.kind === 'design') server.moduleGraph.onFileChange(normalizePath(join(server.config.root, 'src/design-files.ts')));
             send(res, 200, { ok: true, warnings });
           } catch (error) {
             // A malformed Space makes the validator throw (for example a missing array): report, never crash the server.

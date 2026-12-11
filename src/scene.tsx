@@ -11,7 +11,8 @@ type Vec3 = [number, number, number];
 const { frameWidth, frameDepth } = apartment.measurements.defaults;
 // The model being drawn: the shipped Space, or the editor's draft (ADR 0005).
 const Model = createContext<ApartmentModel>(apartment);
-const FRAME_COLOR = '#608e99', SELECTED = '#2c6fd6';
+const FRAME_COLOR = '#608e99';
+export const SELECTED = '#2c6fd6';
 
 /** The Apartment model drawn as meshes, filtered by what the current view mode shows. */
 /** How the editor hears about items in the 3D view: clicked, or right-clicked for a menu. */
@@ -21,7 +22,7 @@ type ItemEvents = { onClick(e: ThreeEvent<MouseEvent>): void; onPointerDown(e: T
 const CLICK_PIXELS = 6;
 
 /** In Edit, a click on an item selects it and a right-click opens its menu; drags orbit and pan as usual. */
-const picker = (picking: Picking, kind: ItemKind, id: string): ItemEvents => picking && {
+export const picker = (picking: Picking, kind: ItemKind, id: string): ItemEvents => picking && {
   onClick: e => {
     if (e.delta > CLICK_PIXELS) return;
     e.stopPropagation();
@@ -50,7 +51,7 @@ function Structure({ visible, selected = null, picking, finish = null }: { visib
   return <group>
     {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} color={is('room', room.id) ? SELECTED : finish?.floor ?? room.color} events={picker(picking, 'room', room.id)} />)}
     {data.walls.map(wall => <WallMesh key={wall.id} wall={wall} top={visible.wallTop} fills={visible.openingFills} selected={is('wall', wall.id)} finish={finish?.walls} events={picker(picking, 'wall', wall.id)} picking={picking} />)}
-    {visible.interior && data.fixtures.map(fixture => <Fixture key={fixture.id} fixture={fixture} />)}
+    {visible.interior && data.fixtures.map(fixture => <group key={fixture.id} {...picker(picking, 'fixture', fixture.id)}><Fixture fixture={fixture} selected={is('fixture', fixture.id)} /></group>)}
     {visible.soffits && <group name="soffits">{data.soffits.map(soffit => <group key={soffit.id} {...picker(picking, 'soffit', soffit.id)}><SoffitMesh soffit={soffit} selected={is('soffit', soffit.id)} /></group>)}</group>}
     {visible.ceilingMesh && <group name="ceiling">
       {data.rooms.map(room => <Slab key={room.id} polygon={room.polygon} y={room.ceiling.height} color="#faf7ef" />)}
@@ -109,10 +110,10 @@ function OpeningMarker({ id }: { id: string }) {
   </group>;
 }
 
-function Fixture({ fixture }: { fixture: ApartmentModel['measurements']['fixtures'][number] }) {
+function Fixture({ fixture, selected }: { fixture: ApartmentModel['measurements']['fixtures'][number]; selected: boolean }) {
   const { position: [x, y, z], size: [w, h, d] } = fixture;
   return <group>
-    <Box position={[x, y, z]} size={[w, h, d]} color={fixture.kind === 'hob' ? '#484d4a' : '#f5f5ef'} />
+    <Box position={[x, y, z]} size={[w, h, d]} color={selected ? SELECTED : fixture.kind === 'hob' ? '#484d4a' : '#f5f5ef'} />
     {fixture.kind === 'sink' && <Box position={[x, h + .01, z]} size={[w * .7, .025, d * .7]} color="#91a5aa" />}
   </group>;
 }

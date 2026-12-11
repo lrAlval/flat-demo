@@ -1,9 +1,10 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { ApartmentModel } from './apartment-model';
-import { catalogue, type Design, type Placement } from './designs';
+import { catalogue, pieceSize, type Design, type Placement } from './designs';
 import { MoodLighting } from './devices-scene';
-import { ApartmentScene } from './scene';
+import type { Selection } from './editor-state';
+import { ApartmentScene, picker, SELECTED, type Picking } from './scene';
 import { DEFAULT_PALETTE } from './twin-contract';
 import { DOLLHOUSE_POSE, visibility } from './view-mode';
 
@@ -12,16 +13,16 @@ const STALE = '#c0503a', LEG = .04, TOP = .04;
 const TABLE_USES = ['workstation', 'dining-2', 'coffee-table', 'balcony-table'];
 
 /** A Design's furniture as dimensioned primitives (ADR 0006 v1), coloured from its palette. Stale pieces show red. */
-export function DesignScene({ design, stale }: { design: Design; stale: Set<string> }) {
+export function DesignScene({ design, stale, selected = null, picking }: { design: Design; stale: Set<string>; selected?: Selection; picking?: Picking }) {
   return <group name="design">
-    {design.placements.map(p => <Piece key={p.id} placement={p}
-      color={stale.has(p.id) ? STALE : p.focal ? design.palette.accent : design.palette.secondary} />)}
+    {design.placements.map(p => <Piece key={p.id} placement={p} events={picker(picking, 'piece', p.id)}
+      color={selected?.kind === 'piece' && selected.id === p.id ? SELECTED : stale.has(p.id) ? STALE : p.focal ? design.palette.accent : design.palette.secondary} />)}
   </group>;
 }
 
 /** One piece in its own frame: width along x, depth along z, front towards +z. */
-function Piece({ placement: p, color }: { placement: Placement; color: string }) {
-  const item = catalogue.item(p.item), [w, , h] = item.size, d = item.deployedDepth ?? item.size[1];
+function Piece({ placement: p, color, events }: { placement: Placement; color: string; events: ReturnType<typeof picker> }) {
+  const item = catalogue.item(p.item), [w, d, h] = pieceSize(p, catalogue);
   const box = (key: string, position: Vec3, size: Vec3, c = color) => <mesh key={key} position={position}>
     <boxGeometry args={size} /><meshStandardMaterial color={c} />
   </mesh>;
@@ -39,7 +40,7 @@ function Piece({ placement: p, color }: { placement: Placement; color: string })
             box('stem', [0, .22, 0], [.05, .44, .05])]
           : [box('body', [0, h / 2, 0], [w, h, d])];
   // Our rotation turns +x towards +z; three.js turns the other way about +y.
-  return <group name={`piece-${p.id}`} position={[p.position[0], item.mount ?? 0, p.position[1]]} rotation={[0, -p.rotation * Math.PI / 180, 0]}>{shape}</group>;
+  return <group name={`piece-${p.id}`} {...events} position={[p.position[0], item.mount ?? 0, p.position[1]]} rotation={[0, -p.rotation * Math.PI / 180, 0]}>{shape}</group>;
 }
 
 /** A second, read-only view of another Design beside the main one, for side-by-side comparison in Design mode. */

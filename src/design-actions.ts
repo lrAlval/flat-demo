@@ -13,6 +13,12 @@ export function setStatus(designs: Design[], id: string, status: DesignStatus): 
   return [{ ...target, status }, ...demoted];
 }
 
+/** The files to write when the owner saves a layout: it becomes the chosen Design, and the previous choice is kept. */
+export function chooseLayout(designs: Design[], layout: Design): [Design, ...Design[]] {
+  const chosen: Design = layout.status === 'chosen' ? layout : { ...layout, status: 'chosen' };
+  return [chosen, ...designs.filter(d => d.status === 'chosen' && d.id !== layout.id).map(d => ({ ...d, status: 'kept' as const }))];
+}
+
 export type MixRecipe = { rooms: Record<string, string>; palette: string };
 
 /**

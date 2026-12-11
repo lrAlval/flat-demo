@@ -13,7 +13,7 @@ export type Requirement = { use: string; count: number; flat?: { count: number; 
 export type KeepClear = { fixture: string; side: [number, number]; depth: number; rule?: string };
 export type Program = Record<string, { required: Requirement[]; optional: Requirement[]; keepClear?: KeepClear[]; rule?: string }>;
 export type DesignStatus = 'proposed' | 'kept' | 'rejected' | 'chosen';
-export type Placement = { id: string; item: string; room: string; position: [number, number]; rotation: number; focal?: boolean };
+export type Placement = { id: string; item: string; room: string; position: [number, number]; rotation: number; focal?: boolean; /** Width, depth and height in metres, when the owner resized the piece. */ size?: [number, number, number] };
 export type Design = {
   id: string; name: string; status: DesignStatus; style: string; notes: string;
   palette: { dominant: string; secondary: string; accent: string; floor: string; walls: string };
@@ -40,6 +40,12 @@ export function createCatalogue(items: FurnitureItem[]) {
   return { items, item };
 }
 export type Catalogue = ReturnType<typeof createCatalogue>;
+
+/** A piece's width, depth as used (folded out where it folds) and height: its own size, or the catalogue's. */
+export function pieceSize(p: Pick<Placement, 'item' | 'size'>, catalogue: Catalogue): [number, number, number] {
+  const { size: [w, d, h], deployedDepth } = catalogue.item(p.item);
+  return p.size ?? [w, deployedDepth ?? d, h];
+}
 
 /**
  * The program, checked against the uses the catalogue can meet. Rooms and fixtures the owner has edited out of
@@ -86,6 +92,7 @@ export function parseDesign(raw: unknown, catalogue: Catalogue, moodIds = moods.
     catalogue.item(p.item);
     if (p.position?.length !== 2 || !p.position.every(Number.isFinite) || !Number.isFinite(p.rotation))
       throw new Error(`${where}: placement ${p.id} needs a numeric [x, z] position and rotation`);
+    if (p.size !== undefined && (p.size?.length !== 3 || !p.size.every(positive))) throw new Error(`${where}: placement ${p.id} size must be three positive metres`);
   }
   return d;
 }

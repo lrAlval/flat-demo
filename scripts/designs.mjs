@@ -3,6 +3,7 @@
 //   npm run designs -- check [id ...]     checkDesign verdicts; exits 1 if any checked Design is rejected or stale
 import { readdirSync, readFileSync } from 'node:fs';
 import { apartment } from '../src/apartment-model.ts';
+import { isOwn } from '../src/layout-ops.ts';
 import { checkDesign, CHAIR_ZONE, MAIN_PATH, SIDE_PATH } from '../src/design-check.ts';
 import { catalogue, parseDesign, program } from '../src/designs.ts';
 import { devices } from '../src/devices.ts';
@@ -31,7 +32,8 @@ if (command === 'context') {
   const results = chosen.map(d => ({ id: d.id, status: d.status, ...checkDesign(d) }));
   print(results.map(({ id, status, ok, rejections, stale, scorecard }) => ({ id, status, ok, rejections, stale, scorecard: { ...scorecard, optional: undefined,
     optionalMet: scorecard.optional.filter(o => o.met).map(o => `${o.room}:${o.use}`) } })));
-  process.exitCode = results.every(r => r.ok) ? 0 : 1;
+  // The owner's hand-made layouts are reported, but need not pass (ADR 0007).
+  process.exitCode = results.every(r => r.ok || isOwn(r)) ? 0 : 1;
 } else {
   console.error(`Unknown command ${command}. Use: context | check [id ...]`);
   process.exitCode = 2;

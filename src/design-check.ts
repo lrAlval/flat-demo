@@ -1,5 +1,5 @@
 import { apartment, createApartmentModel, polygonContains, segmentDistance, type Measurements, type XZ } from './apartment-model.ts';
-import { catalogue as shippedCatalogue, program as shippedProgram, type Catalogue, type Design, type Placement, type Program } from './designs.ts';
+import { pieceSize, catalogue as shippedCatalogue, program as shippedProgram, type Catalogue, type Design, type Placement, type Program } from './designs.ts';
 import { devices as shippedDevices, type DeviceRecord } from './devices.ts';
 
 // The Design checker (ADR 0006, #57). Pure. Hard rules reject a Design; the scorecard only informs.
@@ -32,7 +32,7 @@ type Context = { space: Measurements; catalogue: Catalogue; program: Program; de
  * A wall-mounted piece hangs from `mount` to `top`; a floor piece has mount 0.
  */
 export function footprint(p: Placement, catalogue: Catalogue) {
-  const item = catalogue.item(p.item), [w, , h] = item.size, d = item.deployedDepth ?? item.size[1], mount = item.mount ?? 0;
+  const item = catalogue.item(p.item), [w, d, h] = pieceSize(p, catalogue), mount = item.mount ?? 0;
   const r = p.rotation * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
   const at = (u: number, v: number): XZ => [p.position[0] + u * c - v * s, p.position[1] + u * s + v * c];
   const corners = [at(-w / 2, -d / 2), at(w / 2, -d / 2), at(w / 2, d / 2), at(-w / 2, d / 2)];
@@ -70,11 +70,11 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
     const wall = space.walls.find(w => w.id === o.wall)!, axis = model.wallAxis(wall);
     return { o, wall, axis, mid: axis.at(o.offset + o.width / 2), normal: [-Math.sin(axis.angle), Math.cos(axis.angle)] as XZ };
   });
+  const floors = space.rooms.map(r => ({ id: r.id, polygon: model.polygon(r.polygon) })), lines = space.walls.map(w => ({ w, axis: model.wallAxis(w) }));
   for (let i = 0; i < nx * nz; i++) {
     const q = centre(i);
-    room[i] = space.rooms.find(r => polygonContains(model.polygon(r.polygon), q))?.id ?? null;
-    for (const w of space.walls) {
-      const axis = model.wallAxis(w);
+    room[i] = floors.find(r => polygonContains(r.polygon, q))?.id ?? null;
+    for (const { w, axis } of lines) {
       if (segmentDistance(q, axis.a, axis.b) > w.thickness / 2) continue;
       const along = (q[0] - axis.a[0]) * Math.cos(axis.angle) + (q[1] - axis.a[1]) * Math.sin(axis.angle);
       const door = space.openings.some(o => o.wall === w.id && o.type === 'door' && along > o.offset && along < o.offset + o.width);
@@ -210,7 +210,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
       if (intruder || zone.some(q => blocked[cellAt(q)] === 1)) reject('program', p.id, `${p.id} lacks a ${CHAIR_ZONE} m chair zone${intruder ? ` (${intruder.p.id})` : ''}`);
     }
     if (f.item.uses.includes('bed-double')) {
-      if (f.w < 1.4 || (f.item.deployedDepth ?? f.d) < 1.9) reject('program', p.id, `${p.id} is smaller than a 1.40 × 1.90 m double`);
+      if (f.w < 1.4 || f.d < 1.9) reject('program', p.id, `${p.id} is smaller than a 1.40 × 1.90 m double`);
       for (const s of [-1, 1]) {
         const strip = [-.4, 0, .4].flatMap(v => [.1, .3, .5].map(u => f.at(s * (f.w / 2 + u), v * f.d)));
         const block = placed.find(x => x.p !== p && !x.f.item.uses.includes('bedside') && strip.some(q => x.f.contains(q)));
@@ -266,7 +266,7 @@ function score(design: Design, pieces: Placement[], space: Measurements, catalog
     add(design.palette.floor, Math.abs(ps.reduce((s, a, i) => { const b = ps[(i + 1) % ps.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2);
   }
   for (const p of pieces) {
-    const [w, d, h] = catalogue.item(p.item).size;
+    const [w, d, h] = p.size ?? catalogue.item(p.item).size;
     add(p.focal ? design.palette.accent : design.palette.secondary, w * d + 2 * (w + d) * h);
   }
   const total = [...areas.values()].reduce((s, a) => s + a, 0);
