@@ -27,6 +27,7 @@ import { snapPoint } from './plan-snap';
 import { isTyping } from './use-plan-frame';
 import { PlanView, type PlanHandle, type Tool, type ToolTarget } from './plan-view';
 import { addOpening, closeRooms, drawWall, pushWall, splitWallAt, stretchBetween, type Stretch } from './structure-ops';
+import { settleOn } from './stacking';
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
 import { DevicesScene, MoodLighting } from './devices-scene';
@@ -156,7 +157,7 @@ function App() {
     let id = piece;
     const done = apply(() => {
       if (piece) requireUnlocked(now, { kind: 'piece', id: piece });
-      if (piece) return { ...now, layout: changePiece(layoutOf(), piece, { item, size: undefined, height: undefined }, now.draft) };
+      if (piece) return { ...now, layout: settleOn(changePiece(layoutOf(), piece, { item, size: undefined, height: undefined, on: undefined }, now.draft), piece, now.draft) };
       const added = addPiece(layoutOf(), item, at, now.draft);
       id = added.id;
       return { ...now, layout: added.layout };

@@ -3,6 +3,7 @@ import type { Design } from './designs.ts';
 import { newProblems, type Snapshot } from './editor-state.ts';
 import { followRooms, isOwn, layoutProblems, ownLayout } from './layout-ops.ts';
 import { removals, settle } from './settle.ts';
+import { restack } from './stacking.ts';
 
 /**
  * Land an edit (ADR 0007): repair the Space, move furniture out of its way, keep furniture edits in the owner's own
@@ -21,6 +22,7 @@ export function landEdit(edited: Snapshot, from: Snapshot, designs: Design[]): {
       if (moved.length) notes.push(`Moved ${moved.join(', ')} out of the way`);
     }
   }
+  if (layout) layout = restack(layout, draft); // what stood on something deleted drops to the floor
   if (layout && from.layout && (layout !== from.layout || draft !== from.draft)) {
     const before = new Set(layoutProblems(from.layout, from.draft).map(p => p.message)), kept = layout;
     notes.push(...from.layout.placements.filter(p => !kept.placements.some(k => k.id === p.id)).map(p => `Removed ${p.id}`));

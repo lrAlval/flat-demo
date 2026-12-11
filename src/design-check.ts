@@ -1,5 +1,6 @@
 import { apartment, createApartmentModel, polygonContains, segmentDistance, type Measurements, type XZ } from './apartment-model.ts';
 import { heightOf, pieceSize, catalogue as shippedCatalogue, program as shippedProgram, type Catalogue, type Design, type Placement, type Program } from './designs.ts';
+import { surfacesOf } from './stacking.ts';
 import { devices as shippedDevices, type DeviceRecord } from './devices.ts';
 
 // The Design checker (ADR 0006, #57). Pure. Hard rules reject a Design; the scorecard only informs.
@@ -121,10 +122,13 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
 
   // Fit: on free floor of its own room, clear of walls, doorways, fixtures, other pieces and lower soffits.
   // A wall-mounted piece hangs on a wall instead: it clears whatever stands below or above it, and leaves the floor free.
+  const surfaces = surfacesOf(design, space, catalogue);
   const overlaps = (a: { mount: number; top: number }, b: { bottom: number; top: number }) => a.mount < b.top && b.bottom < a.top;
   for (const { p, f } of placed.filter(x => x.f.mount)) {
     const hits = new Set<string>(), back = f.at(0, -f.d / 2 - CELL);
-    if (!space.walls.some(w => { const axis = model.wallAxis(w); return segmentDistance(back, axis.a, axis.b) <= w.thickness / 2 + CELL; }))
+    if (p.on) {
+      if (!surfaces.some(s => s.ref === p.on && s.contains(p.position) && Math.abs(s.top - f.mount) < .01)) reject('fit', p.id, `${p.id} (${f.item.name}) has nothing under it`);
+    } else if (!space.walls.some(w => { const axis = model.wallAxis(w); return segmentDistance(back, axis.a, axis.b) <= w.thickness / 2 + CELL; }))
       reject('fit', p.id, `${p.id} (${f.item.name}) ${f.item.mount ? 'is wall-mounted' : 'hangs above the floor'} but its back is not against a wall`);
     for (let i = 0; i < nx * nz; i++) {
       const q = centre(i);
@@ -204,6 +208,7 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
   for (const { p, f } of placed) {
     const access = f.item.uses.includes('bed-double') ? [f.at(-f.w / 2 - BED_ACCESS / 2, 0), f.at(f.w / 2 + BED_ACCESS / 2, 0)]
       : f.item.uses.includes('workstation') ? [f.at(0, f.d / 2 + CHAIR_ZONE)] // beyond the chair zone
+      : p.on ? [] // reached with what carries it
       : f.mount ? [f.at(0, f.d / 2 + REACH)] // reached across whatever stands below, such as a counter
       : f.item.uses.some(u => ['seating-2', 'storage', 'wardrobe'].includes(u)) ? [f.at(0, f.d / 2 + SIDE_PATH / 2)] : [];
     for (const q of access) if (!side(q)) reject('circulation', p.id, `No ${SIDE_PATH} m path to ${p.id}`);
@@ -224,14 +229,14 @@ export function checkDesign(design: Design, ctx: Partial<Context> = {}): DesignC
       const [mw, md] = desk?.compact?.rooms.includes(p.room) ? desk.compact.size : [1, .5];
       if (f.w < mw - 1e-9 || f.d < md - 1e-9) reject('program', p.id, `${p.id} is smaller than a ${mw.toFixed(1)} × ${md.toFixed(2)} m workstation`);
       const zone = [.15, .4, .65].flatMap(v => [-.4, 0, .4].map(u => f.at(u * f.w, f.d / 2 + v * CHAIR_ZONE / .75)));
-      const intruder = placed.find(x => x.p !== p && !x.f.item.uses.includes('desk-seat') && zone.some(q => x.f.contains(q)));
+      const intruder = placed.find(x => x.p !== p && !x.p.on && !x.f.item.uses.includes('desk-seat') && zone.some(q => x.f.contains(q)));
       if (intruder || zone.some(q => blocked[cellAt(q)] === 1)) reject('program', p.id, `${p.id} lacks a ${CHAIR_ZONE} m chair zone${intruder ? ` (${intruder.p.id})` : ''}`);
     }
     if (f.item.uses.includes('bed-double')) {
       if (f.w < 1.4 || f.d < 1.9) reject('program', p.id, `${p.id} is smaller than a 1.40 × 1.90 m double`);
       for (const s of [-1, 1]) {
         const strip = [-.4, 0, .4].flatMap(v => [.1, .3, .5].map(u => f.at(s * (f.w / 2 + u), v * f.d)));
-        const block = placed.find(x => x.p !== p && !x.f.item.uses.includes('bedside') && strip.some(q => x.f.contains(q)));
+        const block = placed.find(x => x.p !== p && !x.p.on && !x.f.item.uses.includes('bedside') && strip.some(q => x.f.contains(q)));
         if (block || strip.some(q => blocked[cellAt(q)] === 1 || room[cellAt(q)] !== p.room))
           reject('program', p.id, `${p.id} lacks ${BED_ACCESS} m access on its ${s < 0 ? 'left' : 'right'} side${block ? ` (${block.p.id})` : ''}`);
       }

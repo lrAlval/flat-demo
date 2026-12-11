@@ -39,4 +39,5 @@
 **Stretch**: part of a wall, marked with the Push/pull tool and pushed sideways into a niche or built-out (`pushWall`). Doors and windows on it move along; short walls close its ends.
 **Theme**: the look of the interface: Auto (follows the system), Light or Dark (`src/theme.ts`). Not a mood: a mood sets the twin's light and sky, and text over the 3D view follows that sky.
 **Height of a piece**: metres from the floor to its underside (`heightOf`): where the owner put it, else the catalogue's `mount`, else 0.
+**Surface**: something small things can stand on (`src/stacking.ts`): a catalogue item marked `surface`, or a low counter, cabinet or washer. Items marked `stacks` rest on the surface under their middle (`on`), take their height from its top and go where it goes.
 **Custom piece**: a placement with its own `size` instead of its catalogue item's.

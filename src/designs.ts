@@ -6,14 +6,15 @@ import type { Palette } from './twin-contract.ts';
 
 // Designs (ADR 0006): furniture catalogue, room program and Design files. Parsers are pure and fail loudly;
 // whether a Design fits the Space is the checker's job (#57).
-export type FurnitureItem = { id: string; name: string; size: [number, number, number]; tags: string[]; uses: string[]; deployedDepth?: number; mount?: number };
+export type FurnitureItem = { id: string; name: string; size: [number, number, number]; tags: string[]; uses: string[]; deployedDepth?: number; mount?: number;
+  /** Small things can stand on it. */ surface?: boolean; /** It stands on a surface when put over one. */ stacks?: boolean };
 /** `flat`: the use also counts across these rooms, which together need `flat.count` (ADR 0006 amendment, #73). */
 export type Requirement = { use: string; count: number; flat?: { count: number; rooms: string[] }; compact?: { rooms: string[]; size: [number, number] }; rule?: string };
 /** A fixture face that must stay clear `depth` metres out, e.g. the doors of a built-in wardrobe. `side` is the face's outward x/z direction. */
 export type KeepClear = { fixture: string; side: [number, number]; depth: number; rule?: string };
 export type Program = Record<string, { required: Requirement[]; optional: Requirement[]; keepClear?: KeepClear[]; rule?: string }>;
 export type DesignStatus = 'proposed' | 'kept' | 'rejected' | 'chosen';
-export type Placement = { id: string; item: string; room: string; position: [number, number]; rotation: number; focal?: boolean; /** Width, depth and height in metres, when the owner resized the piece. */ size?: [number, number, number]; /** Metres from the floor to its underside, when the owner raised or lowered it; otherwise the catalogue's mount height, or 0. */ height?: number; /** Nothing moves or changes a locked piece (ADR 0008). */ locked?: boolean };
+export type Placement = { id: string; item: string; room: string; position: [number, number]; rotation: number; focal?: boolean; /** Width, depth and height in metres, when the owner resized the piece. */ size?: [number, number, number]; /** Metres from the floor to its underside, when the owner raised or lowered it; otherwise the catalogue's mount height, or 0. */ height?: number; /** The surface it stands on, `piece:id` or `fixture:id`, whose top sets its height. */ on?: string; /** Nothing moves or changes a locked piece (ADR 0008). */ locked?: boolean };
 export type Design = {
   id: string; name: string; status: DesignStatus; style: string; notes: string;
   palette: { dominant: string; secondary: string; accent: string; floor: string; walls: string };
@@ -97,6 +98,7 @@ export function parseDesign(raw: unknown, catalogue: Catalogue, moodIds = moods.
       throw new Error(`${where}: placement ${p.id} needs a numeric [x, z] position and rotation`);
     if (p.size !== undefined && (p.size?.length !== 3 || !p.size.every(positive))) throw new Error(`${where}: placement ${p.id} size must be three positive metres`);
     if (p.height !== undefined && !(Number.isFinite(p.height) && p.height >= 0)) throw new Error(`${where}: placement ${p.id} height must be 0 or more metres`);
+    if (p.on !== undefined && !/^(piece|fixture):./.test(p.on)) throw new Error(`${where}: placement ${p.id} must stand on piece:id or fixture:id`);
     if (p.locked !== undefined && typeof p.locked !== 'boolean') throw new Error(`${where}: placement ${p.id} locked must be true or false`);
   }
   return d;

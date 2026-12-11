@@ -1,6 +1,7 @@
 import { createApartmentModel, polygonContains, type Measurements, type XZ } from './apartment-model.ts';
 import { checkDesign } from './design-check.ts';
 import { pieceSize, type Catalogue, type Design, type Placement } from './designs.ts';
+import { carry, restack, settleOn } from './stacking.ts';
 
 // Furniture edits on the owner's own layout (ADR 0007). Pure: each returns a new Design; proposals are never changed.
 const OWN = 'my-layout';
@@ -32,7 +33,7 @@ export function pieceOf(layout: Design, id: string): Placement {
   return piece;
 }
 
-/** Change one piece. Moved onto another room's floor it belongs to that room; outside the flat it keeps its room and is marked. */
+/** Change one piece, and take along what stands on it. Moved onto another room's floor it belongs to that room; outside the flat it keeps its room and is marked. */
 export function changePiece(layout: Design, id: string, change: Partial<Omit<Placement, 'id'>>, space: Measurements): Design {
   const piece = pieceOf(layout, id), next = { ...piece, ...change };
   next.position = [mm(next.position[0]), mm(next.position[1])];
@@ -40,7 +41,8 @@ export function changePiece(layout: Design, id: string, change: Partial<Omit<Pla
   next.room = roomAt(space, next.position) ?? next.room;
   if (!next.size) delete next.size;
   if (next.height === undefined) delete next.height; else next.height = cm(Math.max(0, next.height));
-  return { ...layout, placements: layout.placements.map(p => p === piece ? next : p) };
+  if (!next.on) delete next.on;
+  return restack(carry({ ...layout, placements: layout.placements.map(p => p === piece ? next : p) }, piece, next), space);
 }
 
 /** Resize a piece: width, depth, height. Back at the catalogue size it is no longer custom. */
@@ -53,13 +55,14 @@ export function addPiece(layout: Design, item: string, at: XZ, space: Measuremen
   const room = roomAt(space, at);
   if (!room) throw new Error('Furniture goes inside a room');
   const id = freePiece(layout, item);
-  return { layout: { ...layout, placements: [...layout.placements, { id, item, room, position: [cm(at[0]), cm(at[1])], rotation: 0 }] }, id };
+  const added = { ...layout, placements: [...layout.placements, { id, item, room, position: [cm(at[0]), cm(at[1])] as XZ, rotation: 0 }] };
+  return { layout: settleOn(added, id, space), id };
 }
 
 export function duplicatePiece(layout: Design, id: string, space: Measurements): { layout: Design; id: string } {
   const { focal: _, locked: __, ...piece } = pieceOf(layout, id), copy = freePiece(layout, piece.item), [x, z] = piece.position;
   const added = { ...layout, placements: [...layout.placements, { ...structuredClone(piece), id: copy }] };
-  return { layout: changePiece(added, copy, { position: [x + .2, z + .2] }, space), id: copy };
+  return { layout: settleOn(changePiece(added, copy, { position: [x + .2, z + .2] }, space), copy, space), id: copy };
 }
 
 export function deletePiece(layout: Design, id: string): Design {
