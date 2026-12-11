@@ -16,12 +16,12 @@ export const SELECTED = '#2c6fd6';
 
 /** The Apartment model drawn as meshes, filtered by what the current view mode shows. */
 /** How the editor hears about items in the 3D view: clicked, or right-clicked for a menu. */
-export type Picking = { onPick(selection: Selection): void; onMenu(target: MenuTarget): void } | undefined;
+export type Picking = { onPick(selection: Selection): void; onMenu(target: MenuTarget): void; /** The left button went down on this item, which may start a drag. */ onGrab(item: NonNullable<Selection>, e: ThreeEvent<PointerEvent>): void } | undefined;
 type ItemEvents = { onClick(e: ThreeEvent<MouseEvent>): void; onPointerDown(e: ThreeEvent<PointerEvent>): void } | undefined;
 /** A press that travels further than this, in pixels, moves the camera and is not a click. */
 const CLICK_PIXELS = 6;
 
-/** In Edit, a click on an item selects it and a right-click opens its menu; drags orbit and pan as usual. */
+/** In Edit, a click on an item selects it, a drag may move it, and a right-click opens its menu; other drags orbit and pan. */
 export const picker = (picking: Picking, kind: ItemKind, id: string): ItemEvents => picking && {
   onClick: e => {
     if (e.delta > CLICK_PIXELS) return;
@@ -30,8 +30,9 @@ export const picker = (picking: Picking, kind: ItemKind, id: string): ItemEvents
   },
   // Platforms disagree on whether `contextmenu` fires on press or release, so a right-click is told from a pan here.
   onPointerDown: e => {
+    e.stopPropagation(); // what stands behind this item is not pressed
+    if (e.button === 0) return picking.onGrab({ kind, id }, e);
     if (e.button !== 2) return;
-    e.stopPropagation();
     const { clientX: x, clientY: y } = e.nativeEvent, at: [number, number] = [e.point.x, e.point.z];
     addEventListener('pointerup', up => { if (Math.hypot(up.clientX - x, up.clientY - y) <= CLICK_PIXELS) picking.onMenu({ selection: { kind, id }, at, x, y }); }, { once: true });
   },

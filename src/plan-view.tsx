@@ -3,19 +3,17 @@ import { alignmentOf } from './alignment';
 import type { MenuTarget } from './edit-menu';
 import { createApartmentModel, type Measurements, type XZ } from './apartment-model';
 import { footprint } from './design-check';
-import { catalogue, type Design } from './designs';
-import { isMovable, movedCorners, moveItem } from './editor-ops';
+import { catalogue, type Design, type Placement } from './designs';
+import { editItem, isMovable, movedCorners, moveItem, rotationTowards } from './editor-ops';
 import { newProblems, MAX_SNAP, type ItemKind, type Selection, type Snapshot } from './editor-state';
 import { isLocked } from './locks';
-import { snapPoint, toGrid, type Snapped } from './plan-snap';
+import { SNAP_PIXELS, snapPoint, toGrid, type Snapped } from './plan-snap';
 import { centreOf, frameAround, ZOOM_STEP } from './plan-frame';
 import { pushWall, stretchBetween, type Stretch } from './structure-ops';
 import { isTyping, planPoint, usePlanFrame } from './use-plan-frame';
 
 /** SVG units per metre, and the margins around the flat and around a focused item, in metres. */
 const SCALE = 70, PAD = .6, FOCUS_PAD = .35;
-/** Snap distance on screen, in pixels (ADR 0007). */
-const SNAP_PIXELS = 10;
 /** A press that travels further than this, in pixels, draws a wall by dragging. */
 const DRAG_PIXELS = 8;
 /** A press on an item moves it only once the pointer has travelled this far, so a click never edits. */
@@ -70,6 +68,8 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
   const svg = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [marking, setMarking] = useState<{ wall: string; from: XZ } | null>(null), [pull, setPull] = useState<Pull | null>(null);
+  /** A piece being turned by its handle: the snapshot it started from. */
+  const [turning, setTurning] = useState<{ id: string; start: Snapshot } | null>(null);
   const [hover, setHover] = useState<Snapped | null>(null);
   const pressed = useRef<{ x: number; y: number; at: XZ } | null>(null);
   const model = useMemo(() => createApartmentModel(draft), [draft]);
@@ -161,6 +161,10 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
       setPull({ ...pull, offset });
       return onDraft(offset ? { ...start, draft: pushWall(start.draft, stretch, offset) } : start);
     }
+    if (turning) {
+      const { position } = layout!.placements.find(p => p.id === turning.id)!, rotation = rotationTowards(position, world(e), { free: e.altKey, angle: e.shiftKey });
+      return onDraft(editItem(turning.start, { kind: 'piece', id: turning.id }, 'rotation', rotation));
+    }
     if (!drag) return;
     if (drag.held && Math.hypot(e.clientX - drag.pointer[0], e.clientY - drag.pointer[1]) < HOLD_PIXELS) return;
     if (isLocked(drag.start, drag.item)) { setDrag(null); return onLocked(drag.item); }
@@ -176,8 +180,18 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     setPull({ start: { draft, layout }, stretch: stretch!, origin: world(e), offset: 0 });
     onStretch(null); // the typed sizes describe the wall before the pull
   };
+  const startTurn = (id: string) => (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    svg.current!.setPointerCapture(e.pointerId);
+    setTurning({ id, start: { draft, layout } });
+  };
   const drop = () => {
     setMarking(null);
+    if (turning) {
+      setTurning(null);
+      if (layout !== turning.start.layout) onCommit(turning.start, []);
+    }
     if (pull) {
       setPull(null);
       if (pull.offset) onCommit(pull.start, []);
@@ -188,6 +202,7 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     setDrag(null);
   };
   const marked = pull?.stretch ?? (stretch && draft.walls.some(w => w.id === stretch.wall) ? stretch : null);
+  const turnable = tool === 'select' && !drag && selection?.kind === 'piece' && !isLocked({ draft, layout }, selection) ? layout?.placements.find(p => p.id === selection.id) : undefined;
   const moving = drag ? draft.walls.filter(w => drag.corners.includes(w.a) || drag.corners.includes(w.b)) : [];
 
   return <div className="plan-canvas">
@@ -234,6 +249,7 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
         <text className="vertex-id" x={x + 9 * u} y={y - 8 * u} style={{ fontSize: 10 * u }}>{id}</text>
       </g>;
     })}
+    {turnable && <TurnHandle piece={turnable} u={u} turning={!!turning} onPointerDown={startTurn(turnable.id)} />}
     {drag && !drag.held && <Alignment of={{ draft, layout }} item={drag.item} u={u} />}
     {tool === 'push' && marked && <MarkedStretch draft={pull?.start.draft ?? draft} stretch={marked} offset={pull?.offset ?? 0} u={u} onPointerDown={startPull} />}
     {tool === 'wall' && <WallInProgress from={chain && px(chain)} to={hover && px(hover.at)} length={chain && hover ? Math.hypot(hover.at[0] - chain[0], hover.at[1] - chain[1]) : 0}
@@ -250,6 +266,17 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     <button onClick={() => focusRoom(null)} title="Fit the whole flat (0)">Fit flat</button>
   </div>
   </div>;
+}
+
+/** A knob in front of the selected piece: drag it around the piece to turn it. */
+function TurnHandle({ piece, u, turning, onPointerDown }: { piece: Placement; u: number; turning: boolean; onPointerDown(e: React.PointerEvent): void }) {
+  const f = footprint(piece, catalogue), [a, b] = [f.at(0, f.d / 2), f.at(0, f.d / 2 + 22 * u / SCALE)].map(p => p.map(n => n * SCALE));
+  return <g className="turn-handle" onPointerDown={onPointerDown}>
+    <title>Drag to turn. Shift: 15° steps. Alt: any angle.</title>
+    <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth={1.5 * u} />
+    <circle cx={b[0]} cy={b[1]} r={6 * u} strokeWidth={1.5 * u} />
+    {turning && <text className="dimension" x={b[0]} y={b[1] - 12 * u} style={{ fontSize: 12 * u, strokeWidth: 4 * u }}>{piece.rotation}°</text>}
+  </g>;
 }
 
 /** While an item moves: the lines it shares with the rest of the room, and its distance to the wall on each side. */

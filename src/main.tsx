@@ -9,14 +9,14 @@ import { checkDesign } from './design-check';
 import { chooseLayout, mixDesigns, setStatus, type MixRecipe } from './design-actions';
 import { designs as bundledDesigns } from './design-files';
 import { DesignPanel } from './design-panel';
-import { catalogue, type Design, type DesignStatus } from './designs';
+import { catalogue, heightOf, pieceSize, type Design, type DesignStatus } from './designs';
 import { ComparePane, DesignScene } from './design-scene';
 import { moods } from './moods';
 import { ContextMenu } from './context-menu';
 import { furnitureMenu, menuFor, type EditAction, type MenuTarget } from './edit-menu';
 import { EditPanel } from './edit-panel';
 import { keepDraft, keptDraft } from './draft-store';
-import { deleteItem, duplicateItem, editItem, rotateItem } from './editor-ops';
+import { deleteItem, duplicateItem, editItem, isMovable, movedCorners, moveItem, rotateItem } from './editor-ops';
 import { initialEditor, isDirty, MAX_SNAP, reduceEditor, type Snapshot } from './editor-state';
 import { landEdit } from './land-edit';
 import { isLocked, lockedMessage, lockItem, lockStructure, requireUnlocked, structureLocked } from './locks';
@@ -24,6 +24,7 @@ import { addPiece, changePiece, layoutProblems } from './layout-ops';
 import { saveDesign, saveSpace } from './save-client';
 import { centreOf, frameAround } from './plan-frame';
 import { snapPoint } from './plan-snap';
+import { isTyping } from './use-plan-frame';
 import { PlanView, type PlanHandle, type Tool, type ToolTarget } from './plan-view';
 import { addOpening, closeRooms, drawWall, pushWall, splitWallAt, stretchBetween, type Stretch } from './structure-ops';
 import { validateMeasurements } from './validate-measurements';
@@ -32,6 +33,7 @@ import { DevicesScene, MoodLighting } from './devices-scene';
 import { darkSky, TwinOverlay } from './twin-overlay';
 import { CameraRig, type CaptureOverview } from './camera-rig';
 import { RoomOverlays, ProjectRoomOverlays } from './room-overlays';
+import { RaiseHandle, SceneDrag, type Grab, type SceneMove } from './scene-drag';
 import { ApartmentScene } from './scene';
 import { Sidebar } from './sidebar';
 import { studyPalette, useTheme } from './theme';
@@ -146,6 +148,7 @@ function App() {
   /** Build on a wall, unless it is locked. */
   const buildOn = (wall: string, change: () => Measurements) => build(() => { requireUnlocked(now, { kind: 'wall', id: wall }); return change(); });
   const fixed = structureLocked(editor.draft), locked = editor.selection !== null && isLocked(now, editor.selection);
+  const raisable = !live && !locked && editor.selection?.kind === 'piece' ? editor.layout?.placements.find(p => p.id === editor.selection!.id) : undefined;
   const toggleLock = (sel = editor.selection) => { if (sel) apply(() => lockItem(now, sel, !isLocked(now, sel))); };
   const edit = (key: string, value: number) => apply(() => editItem(now, editor.selection!, key, value));
   const layoutOf = () => now.layout ?? (() => { throw new Error('Choose a Design first, then change its furniture'); })();
@@ -153,7 +156,7 @@ function App() {
     let id = piece;
     const done = apply(() => {
       if (piece) requireUnlocked(now, { kind: 'piece', id: piece });
-      if (piece) return { ...now, layout: changePiece(layoutOf(), piece, { item, size: undefined }, now.draft) };
+      if (piece) return { ...now, layout: changePiece(layoutOf(), piece, { item, size: undefined, height: undefined }, now.draft) };
       const added = addPiece(layoutOf(), item, at, now.draft);
       id = added.id;
       return { ...now, layout: added.layout };
@@ -166,6 +169,31 @@ function App() {
     let copy = sel;
     if (apply(() => { const made = duplicateItem(now, sel); copy = made.copy; return made.snapshot; })) select(copy);
   };
+  /** A move under way in 3D or by the arrow keys: where it started and how it stands. It lands as one undo step. */
+  const moving = useRef<{ item: NonNullable<typeof editor.selection>; from: Snapshot; last: Snapshot } | null>(null);
+  const grab = useRef<Grab>(null);
+  const startMove = (item: NonNullable<typeof editor.selection>) => moving.current ??= { item, from: now, last: now };
+  const showMove = (last: Snapshot) => { moving.current!.last = last; sendEditor({ type: 'SET_DRAFT', ...last }); };
+  const moveInScene = ({ item, by: [x, y, z], snap, free }: SceneMove) => {
+    const { from } = startMove(item), piece = from.layout?.placements.find(p => p.id === item.id);
+    showMove(y && piece ? editItem(from, item, 'bottom', Math.max(0, heightOf(piece, catalogue) + y)) : moveItem(from, item, [x, z], { snap, free }).snapshot);
+  };
+  const nudge = (by: XZ) => {
+    const item = editor.selection;
+    if (!item || !isMovable(item)) return;
+    if (isLocked(now, item)) return notify(lockedMessage(item));
+    showMove(moveItem(startMove(item).last, item, by, { snap: 0, free: true }).snapshot);
+  };
+  const dropMove = () => {
+    if (!moving.current) return;
+    const { item, from, last } = moving.current, corners = movedCorners(from.draft, item);
+    moving.current = null;
+    land(corners.length ? { ...last, draft: closeRooms(from.draft, last.draft, corners) } : last, from);
+  };
+  /** Unlocked furniture and fixtures move with the pointer; a press on anything else is left to the camera. */
+  const picking = { onPick: select, onMenu: (target: MenuTarget) => openMenu(target), onGrab: (item: NonNullable<typeof editor.selection>, e: Parameters<Grab>[1]) => {
+    if ((item.kind === 'piece' || item.kind === 'fixture') && !isLocked(now, item)) { select(item); grab.current!(item, e, 'floor'); }
+  } };
   const pickTool = (next: Tool) => {
     if (next === 'wall' && fixed) return notify('The structure is locked. Unlock it to draw walls');
     setTool(next); setChain(null); setStretch(null);
@@ -205,7 +233,9 @@ function App() {
     if (live) return;
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
-      const k = e.key.toLowerCase();
+      const k = e.key.toLowerCase(), step = e.shiftKey ? .1 : .01, arrow = ({ arrowleft: [-step, 0], arrowright: [step, 0], arrowup: [0, -step], arrowdown: [0, step] } as Record<string, XZ>)[k];
+      if (arrow && !isTyping(e) && !menu && !furnishing) { e.preventDefault(); return nudge(arrow); }
+      if (moving.current) dropMove(); // any other key acts on the move as landed
       if (k === 'escape') { if (chain) setChain(null); else if (stretch) setStretch(null); else { select(null); pickTool('select'); } }
       else if (k === 'delete' || k === 'backspace') remove();
       else if (k === 'contextmenu' || (k === 'f10' && e.shiftKey)) { e.preventDefault(); plan.current!.openMenu(); }
@@ -217,8 +247,9 @@ function App() {
       else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); sendEditor({ type: 'REDO' }); }
       else if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); void save(); }
     };
-    addEventListener('keydown', key);
-    return () => removeEventListener('keydown', key);
+    const release = (e: KeyboardEvent | FocusEvent) => { if (e.type === 'blur' || (e as KeyboardEvent).key.startsWith('Arrow')) dropMove(); };
+    addEventListener('keydown', key); addEventListener('keyup', release); addEventListener('blur', release);
+    return () => { removeEventListener('keydown', key); removeEventListener('keyup', release); removeEventListener('blur', release); };
   });
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -263,9 +294,11 @@ function App() {
         <CameraRig model={model} view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={live ? twin.focus : editFocus} />
         <ProjectRoomOverlays model={model} container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
-        <ApartmentScene model={model} visible={visible} finish={live && shown ? shown.palette : null} selected={live ? null : editor.selection} picking={live ? undefined : { onPick: select, onMenu: openMenu }} />
+        <ApartmentScene model={model} visible={visible} finish={live && shown ? shown.palette : null} selected={live ? null : editor.selection} picking={live ? undefined : picking} />
         {live && shown && <DesignScene design={shown} stale={stale} />}
-        {!live && editor.layout && <DesignScene design={editor.layout} stale={troubled} selected={editor.selection} picking={{ onPick: select, onMenu: openMenu }} />}
+        {!live && editor.layout && <DesignScene design={editor.layout} stale={troubled} selected={editor.selection} picking={picking} />}
+        {!live && <SceneDrag grab={grab} onMove={moveInScene} onDrop={dropMove} />}
+        {raisable && <RaiseHandle at={[raisable.position[0], heightOf(raisable, catalogue) + pieceSize(raisable, catalogue)[2] + .2, raisable.position[1]]} onGrab={e => grab.current!({ kind: 'piece', id: raisable.id }, e, 'up')} />}
         {live && <DevicesScene model={model} states={twin.devices} blinds={visible.openingFills} onPick={id => sendTwin({ type: 'SELECT_DEVICE', id })} />}
       </Canvas>
       <RoomOverlays model={model} container={overlays} labels={visible.layers.labels} dimensions={visible.layers.measurements} />

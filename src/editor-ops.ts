@@ -79,7 +79,7 @@ export function editItem(s: Snapshot, item: Item, key: string, value: number): S
       size[side] = value;
       return { ...s, layout: resizePiece(layout, item.id, size, s.draft, catalogue) };
     }
-    const change = key === 'rotation' ? { rotation: value } : { position: (key === 'x' ? [value, p.position[1]] : [p.position[0], value]) as XZ };
+    const change = key === 'rotation' ? { rotation: value } : key === 'bottom' ? { height: value } : { position: (key === 'x' ? [value, p.position[1]] : [p.position[0], value]) as XZ };
     return { ...s, layout: changePiece(layout, item.id, change, s.draft) };
   }
   if (item.kind === 'fixture') return { ...s, draft: changeFixture(s.draft, item.id, f => {
@@ -91,6 +91,15 @@ export function editItem(s: Snapshot, item: Item, key: string, value: number): S
     f.position[1] = Number((bottom + f.size[1] / 2).toFixed(3));
   }) };
   return { ...s, draft: editField(s.draft, item, key, value) };
+}
+
+/** Degrees either side of a quarter turn that count as one. */
+const SQUARE = 4;
+/** The rotation that points a piece's front from its centre to `to`: settling on quarter turns, in 15 degree steps (`angle`), or exactly so (`free`). */
+export function rotationTowards(centre: XZ, to: XZ, { free = false, angle = false }: Omit<MoveOptions, 'snap'> = {}): number {
+  const degrees = Math.atan2(centre[0] - to[0], to[1] - centre[1]) * 180 / Math.PI, quarter = Math.round(degrees / 90) * 90;
+  const turned = free ? degrees : angle ? Math.round(degrees / 15) * 15 : Math.abs(degrees - quarter) <= SQUARE ? quarter : degrees;
+  return (Math.round(turned) + 360) % 360;
 }
 
 /** Turn furniture or a fixture a quarter on the plan. */

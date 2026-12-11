@@ -7,6 +7,8 @@ export type SnapOptions = { /** Snap distance in metres. */ snap: number; /** Al
 export type Snapped = { at: XZ; onto: string | null };
 
 export const GRID = .01;
+/** Snap distance on screen, in pixels (ADR 0007). */
+export const SNAP_PIXELS = 10;
 export const toGrid = (n: number) => Number((Math.round(n / GRID + 1e-9) * GRID).toFixed(2));
 const exact = (n: number) => Number(n.toFixed(6));
 const STEP = Math.PI / 12;
