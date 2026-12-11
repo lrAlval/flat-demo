@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { Materials } from './styles';
 import { partsOf, type Finish, type ModelKind, type Part } from './furniture-parts';
 
 // Draws the parts of a model (#104). Shapes are shared between pieces: one unit box, cylinder and sphere, scaled.
@@ -28,8 +29,8 @@ const LOOKS: Record<Finish, Look> = {
   glass: { color: '#9fc0c8', roughness: .1, opacity: .45 }, mirror: { color: '#c9dde3', roughness: .08, metalness: .1 }, leaf: { color: '#5c7f52', roughness: .9 }, glow: { color: '#f3dfb6', roughness: .8, emissive: '#5a4420' }, ceramic: { color: '#f3f2ee', roughness: .25 },
   stone: { color: '#8a857d', roughness: .4 }, hollow: { color: '#b9c4c5', roughness: .3 },
 };
-/** The colours of a piece: wood for its body, fabric for what is upholstered. `tint` paints all of it, to mark it. */
-export type Colours = { main: string; fabric: string; tint?: string };
+/** The colours of a piece: wood for its body, fabric for what is upholstered, and its style's materials. `tint` paints all of it, to mark it. */
+export type Colours = { main: string; fabric: string; materials?: Materials; tint?: string };
 
 export function FurnitureModel({ model, size, colours }: { model: ModelKind; size: readonly [number, number, number]; colours: Colours }) {
   const [w, d, h] = size, parts = useMemo(() => partsOf(model, [w, d, h]), [model, w, d, h]);
@@ -37,8 +38,9 @@ export function FurnitureModel({ model, size, colours }: { model: ModelKind; siz
 }
 
 /** The colour a part is drawn in, and the rest of its look. */
-function lookOf({ finish }: Part, { main, fabric, tint }: Colours) {
-  const { opacity, color, ...look } = LOOKS[finish];
+function lookOf({ finish }: Part, { main, fabric, materials, tint }: Colours) {
+  const { opacity, color: own, ...look } = LOOKS[finish], color = materials && (finish === 'metal' || finish === 'linen') ? materials[finish] : own;
+  if (materials && finish === 'main') look.roughness = materials.roughness;
   return { ...look, transparent: opacity !== undefined, opacity: opacity ?? 1, color: tint ?? (finish === 'main' ? main : finish === 'panel' ? lighter(main) : finish === 'fabric' ? fabric : color!) };
 }
 const lighter = (color: string) => '#' + new THREE.Color(color).lerp(new THREE.Color('#ffffff'), .22).getHexString();

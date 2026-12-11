@@ -6,6 +6,7 @@ import { MoodLighting } from './devices-scene';
 import { FurnitureModel, type Colours } from './furniture-model';
 import type { Selection } from './editor-state';
 import { ApartmentScene, picker, SELECTED, type Picking } from './scene';
+import { materialsOf } from './styles';
 import { studyPalette, useTheme } from './theme';
 import { DOLLHOUSE_POSE, visibility } from './view-mode';
 
@@ -15,7 +16,7 @@ const STALE = '#c0503a';
 export function DesignScene({ design, stale, selected = null, picking }: { design: Design; stale: Set<string>; selected?: Selection; picking?: Picking }) {
   return <group name="design">
     {design.placements.map(p => <Piece key={p.id} placement={p} events={picker(picking, 'piece', p.id)}
-      colours={{ main: p.focal ? design.palette.accent : design.palette.secondary, fabric: design.palette.accent, tint: selected?.kind === 'piece' && selected.id === p.id ? SELECTED : stale.has(p.id) ? STALE : undefined }} />)}
+      colours={{ main: p.focal ? design.palette.accent : design.palette.secondary, fabric: design.palette.accent, materials: materialsOf(design), tint: selected?.kind === 'piece' && selected.id === p.id ? SELECTED : stale.has(p.id) ? STALE : undefined }} />)}
   </group>;
 }
 

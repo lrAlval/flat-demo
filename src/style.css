@@ -129,7 +129,8 @@ main.editing .viewport.collapsed{display:none}
 /* Design mode (ADR 0006): gallery, verdict and scorecard; an optional compare pane beside the twin. */
 .design-gallery{list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:4px}
 .design-gallery button{width:100%;display:flex;gap:8px;align-items:center;text-align:left;padding:8px 10px}
-.design-gallery .swatches{display:flex}.design-gallery .swatches i{width:10px;height:18px}
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}.styles button{display:grid;gap:7px;justify-items:center;background:var(--well);padding:9px 4px}.styles button[aria-pressed=true]{background:var(--accent)}
+.swatches{display:flex}.swatches i{width:10px;height:18px}
 .design-gallery small.status{margin-left:auto;font-size:10px;text-transform:uppercase;letter-spacing:.06em;opacity:.7}
 .design-gallery small.chosen{color:var(--good-ink);opacity:1;font-weight:700}.design-gallery small.rejected{text-decoration:line-through}
 .design-verdict h2{margin:10px 0 4px}.design-verdict .ok{color:var(--good-ink);font-weight:600}.design-verdict .bad{color:var(--bad-ink);font-weight:600}
@@ -160,7 +161,7 @@ main.editing .viewport.collapsed{display:none}
 @keyframes menu-in{from{opacity:0;transform:translateY(-4px)}}@media(prefers-reduced-motion:reduce){.context-menu{animation:none}}
 .views .theme{text-transform:capitalize}
 
-.catalogue-panel~.plan-pane .plan-toolbar>b{display:none}.catalogue-panel~.plan-pane .plan-toolbar{flex-wrap:wrap;row-gap:4px;justify-content:flex-start}
+.catalogue-panel~.plan-pane .plan-toolbar>b{display:none}.plan-pane .plan-toolbar{flex-wrap:wrap;row-gap:4px}.catalogue-panel~.plan-pane .plan-toolbar{justify-content:flex-start}
 .catalogue-panel{width:292px;flex-shrink:0;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
 .catalogue-panel header{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:16px 16px 12px;border-bottom:1px solid var(--line)}.catalogue-panel h2{font-size:15px;margin:0}
 .catalogue-panel header button{padding:2px 9px;font-size:16px;background:none;color:var(--muted)}.catalogue-panel input{grid-column:1/-1;font:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--sheet);color:var(--ink)}

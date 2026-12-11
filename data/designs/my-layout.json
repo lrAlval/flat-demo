@@ -3,7 +3,7 @@
   "name": "My layout",
   "status": "chosen",
   "style": "scandinavian",
-  "notes": "Copied from Example: light Scandinavian and edited by hand.",
+  "notes": "Copied from Example: light Scandinavian and edited by hand. Completed by the layout generator (#110): bed, storage, mirror and kitchen pieces.",
   "palette": {
     "dominant": "#eeeae2",
     "secondary": "#c9b79c",
@@ -133,6 +133,131 @@
       ],
       "rotation": 270,
       "focal": true
+    },
+    {
+      "id": "bed-double-140-storage",
+      "item": "bed-double-140-storage",
+      "room": "bedroom",
+      "position": [
+        1.5,
+        4.8
+      ],
+      "rotation": 180,
+      "focal": true
+    },
+    {
+      "id": "mirror-cabinet",
+      "item": "mirror-cabinet",
+      "room": "bathroom",
+      "position": [
+        5.115,
+        4.2
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "pantry",
+      "item": "pantry",
+      "room": "kitchen",
+      "position": [
+        7.355,
+        3.25
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "microwave",
+      "item": "microwave",
+      "room": "kitchen",
+      "position": [
+        6.775,
+        4.875
+      ],
+      "rotation": 90,
+      "on": "fixture:kitchen-east-base",
+      "height": 0.9
+    },
+    {
+      "id": "kitchen-wall-rail",
+      "item": "kitchen-wall-rail",
+      "room": "kitchen",
+      "position": [
+        5.41,
+        4.3
+      ],
+      "rotation": 270
+    },
+    {
+      "id": "laundry-basket",
+      "item": "laundry-basket",
+      "room": "bedroom",
+      "position": [
+        3.8,
+        5.625
+      ],
+      "rotation": 180
+    },
+    {
+      "id": "towel-rail",
+      "item": "towel-rail",
+      "room": "bathroom",
+      "position": [
+        5.15,
+        4.7
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "shower-screen",
+      "item": "shower-screen",
+      "room": "bathroom",
+      "position": [
+        4.775,
+        5.375
+      ],
+      "rotation": 180,
+      "on": "fixture:shower",
+      "height": 0.08
+    },
+    {
+      "id": "shoe-cabinet",
+      "item": "shoe-cabinet",
+      "room": "living",
+      "position": [
+        6.58,
+        0.546
+      ],
+      "rotation": 43
+    },
+    {
+      "id": "coat-hooks",
+      "item": "coat-hooks",
+      "room": "living",
+      "position": [
+        6.845,
+        1.81
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "cleaning-cupboard",
+      "item": "cleaning-cupboard",
+      "room": "bedroom",
+      "position": [
+        3.815,
+        5.175
+      ],
+      "rotation": 90
+    },
+    {
+      "id": "nightstand-wall",
+      "item": "nightstand-wall",
+      "room": "bedroom",
+      "position": [
+        2.425,
+        5.65
+      ],
+      "rotation": 180
     }
   ]
 }

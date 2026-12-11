@@ -44,10 +44,10 @@ const NEEDS: Need[] = [
 ];
 
 /** Ways to furnish the same flat, so that the options really differ. */
-type Idea = { name: string; reason: string; /** The room of the second desk. */ second: string; /** Fold-away pieces first, and nothing on the floor beyond the essentials. */ open?: boolean };
+type Idea = { name: string; reason: string; /** The room of the second desk. */ second: string; /** Fold-away pieces first, and nothing on the floor beyond the essentials. */ open?: boolean; /** The room it is about: not an idea for planning another room alone. */ about?: string };
 const IDEAS: Idea[] = [
-  { name: 'Both desks in the living room', reason: 'The bedroom stays for sleeping.', second: 'living' },
-  { name: 'A desk each', reason: 'The second desk goes in the bedroom, so two calls can run at once.', second: 'bedroom' },
+  { name: 'Both desks in the living room', reason: 'The bedroom stays for sleeping.', second: 'living', about: 'living' },
+  { name: 'A desk each', reason: 'The second desk goes in the bedroom, so two calls can run at once.', second: 'bedroom', about: 'bedroom' },
   { name: 'Open floor', reason: 'Fold-away pieces and only the essentials on the floor leave the most space to move.', second: 'living', open: true },
   { name: 'Another arrangement', reason: 'The same needs in different places.', second: 'living' },
 ];
@@ -91,14 +91,15 @@ export function generateLayouts({ layout, space, room = null, keepAll = false }:
   const carriers = new Set(layout.placements.filter(p => p.locked && p.on).map(p => p.on));
   const base = restack({ ...layout, placements: layout.placements.filter(p => keepAll || p.locked || carriers.has(`piece:${p.id}`) || (room && p.room !== room)) }, space);
   const homes = new Set(space.rooms.map(r => r.id)), needs = NEEDS.map(n => ({ ...n, rooms: n.rooms.filter(r => homes.has(r) && (!room || r === room)) })).filter(n => n.rooms.length);
-  const options: LayoutOption[] = [], dropped: GeneratedLayouts['dropped'] = [], total = IDEAS.length * needs.length;
+  const options: LayoutOption[] = [], dropped: GeneratedLayouts['dropped'] = [], ideas = IDEAS.filter(i => !room || !i.about || i.about === room), total = ideas.length * needs.length;
   let steps = 0;
-  for (const idea of IDEAS) {
+  for (const idea of ideas) {
     if (options.length === OPTIONS) break;
     const found = plan(base, needs, idea, site, options, () => onProgress(Math.min(1, ++steps / total)));
     // An idea the flat has no room for is not offered under its name.
-    if (idea.second === 'bedroom' && homes.has('bedroom') && !room && !uses(found.layout, 'workstation', ['bedroom']).length) {
-      dropped.push({ name: idea.name, reason: found.missing.find(m => m.label === 'Second desk')?.reason ?? 'no room for a desk in the bedroom' });
+    if (idea.second === 'bedroom' && homes.has('bedroom') && !uses(found.layout, 'workstation', ['bedroom']).length) {
+      const desk = found.missing.find(m => m.label === 'Second desk');
+      if (desk) dropped.push({ name: idea.name, reason: desk.reason }); // without one, the desks are already elsewhere
       continue;
     }
     if (!options.some(o => same(o.layout, found.layout))) options.push(describe(found, base, idea, space));

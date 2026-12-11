@@ -41,6 +41,7 @@ import { RoomOverlays, ProjectRoomOverlays } from './room-overlays';
 import { RaiseHandle, SceneDrag, type Grab, type SceneMove } from './scene-drag';
 import { ApartmentScene } from './scene';
 import { Sidebar } from './sidebar';
+import { materialsOf, restyle } from './styles';
 import { studyPalette, useTheme } from './theme';
 import { initialTwin, reduceTwin } from './twin-contract';
 import { closeUpPose, OVERVIEW_POSE, viewMachine, viewOf, visibility, type Layers, type Pose } from './view-mode';
@@ -302,10 +303,11 @@ function App() {
         : <EditPanel draft={editor.draft} layout={editor.layout} problems={problems} selection={editor.selection} validation={validation} onSelect={select} onEdit={edit}
           locked={locked} onLock={editor.selection?.kind === 'vertex' ? null : () => toggleLock()}
           pushing={tool === 'push'} stretch={stretch} onPush={(marked, depth) => { if (buildOn(marked.wall, () => pushWall(editor.draft, marked, depth))) setStretch(null); }}
+          onStyle={style => apply(() => ({ ...now, layout: restyle(layoutOf(), style) }))}
           history={{ canUndo: editor.past.length > 0, canRedo: editor.future.length > 0, dirty, saving,
             onUndo: () => sendEditor({ type: 'UNDO' }), onRedo: () => sendEditor({ type: 'REDO' }), onSave: () => void save() }} />}
     </Sidebar>
-    {furnishing && !live && <CataloguePanel swapping={swapping && catalogue.item(swapping.item)} colours={{ main: editor.layout?.palette.secondary ?? '#c9b79c', fabric: editor.layout?.palette.accent ?? '#3f6e73' }} onClose={closeFurnishing}
+    {furnishing && !live && <CataloguePanel swapping={swapping && catalogue.item(swapping.item)} colours={{ main: editor.layout?.palette.secondary ?? '#c9b79c', fabric: editor.layout?.palette.accent ?? '#3f6e73', materials: editor.layout ? materialsOf(editor.layout) : undefined }} onClose={closeFurnishing}
       onPlace={item => furnish(item, furnishing)} onDrop={(item, x, y) => { const at = plan.current!.pointAt(x, y); if (at) furnish(item, { at }); }} />}
     {suggesting && !live && <GeneratePanel now={now} hidden={furnishing !== null} onUse={useSuggestion} onClose={() => setSuggesting(false)} />}
     {!live && <section className="plan-pane" aria-label="Plan editor">
@@ -327,7 +329,7 @@ function App() {
         <CameraRig model={model} view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={close ? close.pose : otherFocus} />
         <ProjectRoomOverlays model={model} container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
-        <ApartmentScene model={model} visible={visible} finish={live && shown ? shown.palette : null} selected={live ? null : editor.selection} picking={live ? undefined : picking} focus={close?.room ?? null} onFocus={goToRoom} />
+        <ApartmentScene model={model} visible={visible} finish={(live ? shown : editor.layout)?.palette ?? null} selected={live ? null : editor.selection} picking={live ? undefined : picking} focus={close?.room ?? null} onFocus={goToRoom} />
         {live && shown && <DesignScene design={shown} stale={stale} />}
         {!live && editor.layout && <DesignScene design={editor.layout} stale={troubled} selected={editor.selection} picking={picking} />}
         {!live && <SceneDrag grab={grab} onMove={moveInScene} onDrop={dropMove} />}
