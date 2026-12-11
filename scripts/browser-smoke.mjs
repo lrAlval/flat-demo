@@ -298,6 +298,34 @@ export async function runSmoke({ url, out, headed, createClient }) {
           await client.browser('press', 'Escape');
           await client.browser('press', 'Control+z');
           await client.wait("!document.querySelector('.plan-view [data-id=living-1]')");
+        });
+        if (name === 'desktop') await check('a right-click offers the item\'s actions in the plan and in 3D, and a right-drag still pans', async () => {
+          const items = () => client.evaluate("[...document.querySelectorAll('[role=menuitem] span')].map(e => e.textContent)");
+          const right = async (x, y, dx = 0) => {
+            await client.browser('mouse', 'move', String(x), String(y)); await client.browser('mouse', 'down', 'right');
+            if (dx) await client.browser('mouse', 'move', String(x + dx), String(y), '--steps', '6');
+            await client.browser('mouse', 'up', 'right');
+          };
+          const wall = await client.evaluate("(() => { const r = document.querySelector('.plan-view [data-id=exterior-11]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()");
+          await right(wall.x, wall.y);
+          await client.wait("!!document.querySelector('[role=menu]')");
+          assert((await items()).includes('Add a door here'));
+          await capture('context-menu');
+          await client.browser('press', 'Enter');
+          await client.wait("!!document.querySelector('.plan-view [data-id=door-1]')");
+          assert.equal(await client.evaluate("!!document.querySelector('[role=menu]')"), false);
+          await client.browser('press', 'Control+z');
+          await client.browser('press', '0');
+          const floor = await client.evaluate('window.apartment.project([3, 0, 1.5])');
+          await right(floor.x, floor.y);
+          await client.wait("!!document.querySelector('[role=menu]')");
+          assert((await items()).includes('Start a wall here'), (await items()).join());
+          await client.browser('press', 'Escape');
+          await client.wait("!document.querySelector('[role=menu]')");
+          const { target } = (await client.inspect()).camera;
+          await right(floor.x, floor.y, 60);
+          await client.wait(`Math.hypot(...window.apartment.getState().camera.target.map((v, i) => v - ${JSON.stringify(target)}[i])) > .1`);
+          assert.equal(await client.evaluate("!!document.querySelector('[role=menu]')"), false, 'panning opens no menu');
           await client.evaluate("window.apartment.send({ type: 'SET_MODE', mode: 'live' })");
           await client.wait("window.apartment.getState().twin.mode === 'live'");
         });

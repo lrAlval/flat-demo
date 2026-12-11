@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Canvas } from '@react-three/fiber';
 import { useMachine } from '@xstate/react';
@@ -12,14 +12,17 @@ import { DesignPanel } from './design-panel';
 import type { Design, DesignStatus } from './designs';
 import { ComparePane, DesignScene } from './design-scene';
 import { moods } from './moods';
+import { ContextMenu } from './context-menu';
+import { menuFor, type EditAction, type MenuTarget } from './edit-menu';
 import { EditPanel } from './edit-panel';
 import { keepDraft, keptDraft } from './draft-store';
-import { editField, initialEditor, isDirty, newProblems, reduceEditor } from './editor-state';
+import { editField, initialEditor, isDirty, MAX_SNAP, newProblems, reduceEditor } from './editor-state';
 import { saveDesign, saveSpace } from './save-client';
-import { frameAround } from './plan-frame';
-import { PlanView, type Tool, type ToolTarget } from './plan-view';
+import { centreOf, frameAround } from './plan-frame';
+import { snapPoint } from './plan-snap';
+import { PlanView, type PlanHandle, type Tool, type ToolTarget } from './plan-view';
 import { removals, settle } from './settle';
-import { addOpening, closeRooms, drawWall, deleteOpening, deleteSoffit, deleteVertex, deleteWall } from './structure-ops';
+import { addOpening, closeRooms, drawWall, deleteOpening, deleteSoffit, deleteVertex, deleteWall, splitWallAt } from './structure-ops';
 import { validateMeasurements } from './validate-measurements';
 import { devices } from './devices';
 import { DevicesScene, MoodLighting } from './devices-scene';
@@ -29,12 +32,17 @@ import { RoomOverlays, ProjectRoomOverlays } from './room-overlays';
 import { ApartmentScene } from './scene';
 import { Sidebar } from './sidebar';
 import { DEFAULT_PALETTE, initialTwin, reduceTwin } from './twin-contract';
-import { closeUpPose, OVERVIEW_POSE, viewMachine, viewOf, visibility, type Layers, type Pose } from './view-mode';
+import { closeUpPose, viewMachine, viewOf, visibility, type Layers, type Pose } from './view-mode';
 import { newWalkInput, WalkPanel } from './walkthrough';
 
 const TOOLS: [Tool, string, string][] = [['select', 'V', 'Select'], ['wall', 'W', 'Wall'], ['door', 'D', 'Door'], ['window', 'N', 'Window']];
 const TOOL_KEYS = Object.fromEntries(TOOLS.map(([t, key]) => [key.toLowerCase(), t])) as Record<string, Tool>;
 const HEADINGS = { walk: 'WALK / EYE LEVEL', '2d': 'PLAN / XZ', '3d': 'PERSPECTIVE', dollhouse: 'DOLLHOUSE / CUT 1 M' };
+/** The 3D preview's pose over part of the plan: a room, or the whole flat. */
+const poseOver = (points: number[][]) => {
+  const frame = frameAround(points, 0);
+  return closeUpPose(centreOf(frame), Math.max(frame.width, frame.depth));
+};
 
 function App() {
   const overlays = useRef<HTMLDivElement>(null);
@@ -47,7 +55,9 @@ function App() {
     data => initialEditor(data, import.meta.env.DEV ? keptDraft(localStorage, data) : null));
   const [preview, setPreview] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [editFocus, setEditFocus] = useState<Pose | null>(null);
+  const plan = useRef<PlanHandle>(null);
+  const [menu, setMenu] = useState<MenuTarget | null>(null);
+  const [editFocus, setEditFocus] = useState<Pose>(() => poseOver(Object.values(editor.draft.vertices)));
   const [tool, setTool] = useState<Tool>('select');
   const [chain, setChain] = useState<XZ | null>(null);
   const validation = useMemo(() => validateMeasurements(editor.draft), [editor.draft]);
@@ -89,9 +99,7 @@ function App() {
   const select = (selection: typeof editor.selection) => sendEditor({ type: 'SELECT', selection });
   /** The 3D preview follows the room the plan is zoomed to. */
   const focusRoom = (id: string | null) => {
-    if (!id) return setEditFocus({ ...OVERVIEW_POSE });
-    const points = model.polygon(model.room(id).polygon), { x, z, width, depth } = frameAround(points, 0);
-    setEditFocus(closeUpPose([x + width / 2, z + depth / 2], Math.max(width, depth)));
+    setEditFocus(poseOver(id ? model.polygon(model.room(id).polygon) : Object.values(editor.draft.vertices)));
   };
   const save = async () => {
     if (saving || validation.errors.length || !dirty) return;
@@ -120,12 +128,24 @@ function App() {
       if (apply(() => drawWall(editor.draft, target.from, target.to))) setChain(target.done ? null : target.to);
     } else if (tool === 'door' || tool === 'window') apply(() => addOpening(editor.draft, target.wall, tool, target.at));
   };
-  const remove = () => {
-    const sel = editor.selection;
+  const remove = (sel = editor.selection) => {
     if (!sel) return;
     if (sel.kind === 'room') return notify('Delete a wall to join two rooms');
     const op = { opening: deleteOpening, wall: deleteWall, soffit: deleteSoffit, vertex: deleteVertex }[sel.kind];
     apply(() => op(editor.draft, sel.id));
+  };
+  const openMenu = (target: MenuTarget) => { select(target.selection); setMenu(target); };
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const runAction = (action: EditAction, { selection, at }: MenuTarget) => {
+    switch (action) {
+      case 'add-door': return void apply(() => addOpening(editor.draft, selection!.id, 'door', at));
+      case 'add-window': return void apply(() => addOpening(editor.draft, selection!.id, 'window', at));
+      case 'split-wall': return void apply(() => splitWallAt(editor.draft, selection!.id, at));
+      case 'start-wall': pickTool('wall'); return setChain(snapPoint(editor.draft, at, { snap: selection?.kind === 'room' ? 0 : MAX_SNAP }).at);
+      case 'zoom': return plan.current!.zoomTo(selection);
+      case 'fit-flat': return plan.current!.zoomTo(null);
+      case 'delete': return remove(selection);
+    }
   };
   useEffect(() => {
     if (live) return;
@@ -134,6 +154,7 @@ function App() {
       const k = e.key.toLowerCase();
       if (k === 'escape') { if (chain) setChain(null); else { select(null); pickTool('select'); } }
       else if (k === 'delete' || k === 'backspace') remove();
+      else if (k === 'contextmenu' || (k === 'f10' && e.shiftKey)) { e.preventDefault(); plan.current!.openMenu(); }
       else if (!e.ctrlKey && !e.metaKey && TOOL_KEYS[k]) pickTool(TOOL_KEYS[k]);
       else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); sendEditor({ type: e.shiftKey ? 'REDO' : 'UNDO' }); }
       else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); sendEditor({ type: 'REDO' }); }
@@ -166,12 +187,13 @@ function App() {
       <div className="plan-toolbar"><b>PLAN / EDIT</b>
         <div className="tools" role="group" aria-label="Tools">{TOOLS.map(([t, key, label]) =>
           <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
-      <PlanView draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
+      <PlanView ref={plan} onMenu={openMenu} draft={editor.draft} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
         onDraft={draft => sendEditor({ type: 'SET_DRAFT', draft })} onCommit={(draft, from, moved) => land(closeRooms(from, draft, moved), from)} onFocusRoom={focusRoom} />
       {editor.notice && <div className="plan-notice" role="alert"><span>{editor.notice.text}</span>
         {editor.notice.undoable && <button onClick={() => sendEditor({ type: 'UNDO' })}>Undo</button>}
         <button onClick={() => sendEditor({ type: 'NOTIFY', notice: null })} aria-label="Dismiss">×</button></div>}
     </section>}
+    {menu && !live && <ContextMenu key={`${menu.x},${menu.y}`} x={menu.x} y={menu.y} label="Edit" items={menuFor(menu.selection)} onPick={action => runAction(action, menu)} onClose={closeMenu} />}
     {compared && <ComparePane design={compared} model={model} />}
     <section className={'viewport' + (!live && !preview ? ' collapsed' : '')} aria-label="Interactive apartment model">
       <div className="view-heading"><span>DPTO 309–2009 · 2209 · 2309 · 2509</span><b>{HEADINGS[view]}</b>{dirty && <b className="unsaved">Unsaved changes</b>}</div>
@@ -180,7 +202,7 @@ function App() {
         <CameraRig model={model} view={view} overview={snapshot.context.overview} walkResets={snapshot.context.walkResets} input={input} capture={captureOverview} focus={live ? twin.focus : editFocus} />
         <ProjectRoomOverlays model={model} container={overlays} plan={view === '2d'} />
         <AutomationBridge view={view} layers={visible.layers} twin={twin} sendTwin={sendTwin} />
-        <ApartmentScene model={model} visible={visible} finish={live && shown ? shown.palette : null} selected={live ? null : editor.selection} onPick={live ? undefined : select} />
+        <ApartmentScene model={model} visible={visible} finish={live && shown ? shown.palette : null} selected={live ? null : editor.selection} picking={live ? undefined : { onPick: select, onMenu: openMenu }} />
         {live && shown && <DesignScene design={shown} stale={stale} />}
         {live && <DevicesScene model={model} states={twin.devices} blinds={visible.openingFills} onPick={id => sendTwin({ type: 'SELECT_DEVICE', id })} />}
       </Canvas>

@@ -31,3 +31,4 @@
 **Open edge**: a stretch of room outline or perimeter without a wall, such as the one between living room and kitchen.
 **Kept draft**: the unsaved draft in the browser's storage (`src/draft-store.ts`), restored on the next visit.
 **Partial wall**: a wall with a loose end inside a room. It divides nothing until another wall, or dragging its end onto a wall, completes the chain.
+**Edit menu**: the right-click menu of an item, the same in the plan and in 3D. `src/edit-menu.ts` lists the actions per item; the editor runs them.
