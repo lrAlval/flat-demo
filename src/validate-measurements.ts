@@ -1,3 +1,4 @@
+import { isFixtureKind } from './fixture-parts.ts';
 import { createApartmentModel, polygonArea, polygonContains, segmentDistance, type Measurements, type XZ } from './apartment-model.ts';
 import { soffitFits } from './plan-graph.ts';
 import { devices, type DeviceRecord } from './devices.ts';
@@ -101,6 +102,7 @@ export function validateMeasurements(data: Measurements, deviceRecords: DeviceRe
 
   for (const f of data.fixtures) {
     if (!f.size.every(n => n > 0) || !f.position.every(Number.isFinite)) { error(f.id, `Fixture ${f.id} needs a position and a size`); continue; }
+    if (!isFixtureKind(f.kind)) { error(f.id, `Fixture ${f.id} has an unknown kind ${f.kind}`); continue; }
     const [x, , z] = f.position, [w, , d] = f.size, room = data.rooms.find(r => r.id === f.room);
     // A fixture may stand against a wall or into its thickness, but not across its centre line.
     const inWall = data.walls.some(wall => {

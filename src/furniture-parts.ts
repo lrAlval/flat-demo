@@ -2,15 +2,15 @@
 // measure them; `furniture-model.tsx` draws them. A piece's frame: x along its width, y up from its underside, front towards +z.
 export type Vec3 = [number, number, number];
 /** `main` takes the piece's own colour from the palette; the rest are materials of their own. */
-export type Finish = 'main' | 'panel' | 'fabric' | 'linen' | 'metal' | 'dark' | 'glass' | 'mirror' | 'leaf' | 'glow' | 'ceramic';
+export type Finish = 'main' | 'panel' | 'fabric' | 'linen' | 'metal' | 'dark' | 'glass' | 'mirror' | 'leaf' | 'glow' | 'ceramic' | 'stone' | 'hollow';
 export type Part = {
   shape: 'box' | 'cylinder' | 'sphere'; /** Centre. */ at: Vec3; size: Vec3; finish: Finish;
   /** Edge radius of a box, in metres. */ round?: number; /** Turn about x, y, z, in radians. */ turn?: Vec3; /** Top radius of a cylinder, relative to its base. */ taper?: number;
 };
-type Build = (w: number, d: number, h: number) => Part[];
+export type Build = (w: number, d: number, h: number) => Part[];
 
-const box = (finish: Finish, at: Vec3, size: Vec3, round = 0, turn?: Vec3): Part => ({ shape: 'box', at, size, finish, ...(round && { round }), ...(turn && { turn }) });
-const rod = (finish: Finish, at: Vec3, thickness: number, length: number, turn?: Vec3): Part => ({ shape: 'cylinder', at, size: [thickness, length, thickness], finish, ...(turn && { turn }) });
+export const box = (finish: Finish, at: Vec3, size: Vec3, round = 0, turn?: Vec3): Part => ({ shape: 'box', at, size, finish, ...(round && { round }), ...(turn && { turn }) });
+export const rod = (finish: Finish, at: Vec3, thickness: number, length: number, turn?: Vec3): Part => ({ shape: 'cylinder', at, size: [thickness, length, thickness], finish, ...(turn && { turn }) });
 const across: Vec3 = [0, 0, Math.PI / 2];
 const each = <T, R>(items: readonly T[], make: (item: T, i: number) => R[]) => items.flatMap(make);
 const SIDES = [-1, 1] as const;
@@ -90,6 +90,13 @@ const wallBed: Build = (w, d, h) => {
 const wardrobe: Build = (w, d, h) => [box('main', [0, h / 2, -.016], [w, h, d - .032], .004), ...fronts(Math.max(2, Math.round(w / .5)), w - .02, .06, h - .08, d / 2 - .012)];
 const slidingWardrobe: Build = (w, d, h) => [box('main', [0, h / 2, -.03], [w, h, d - .06], .004), box('panel', [-w / 4 + .01, h / 2, d / 2 - .045], [w / 2, h - .06, .02]), box('mirror', [w / 4 - .01, h / 2, d / 2 - .02], [w / 2, h - .06, .02]),
   ...SIDES.map(s => box('metal', [0, s > 0 ? h - .015 : .015, d / 2 - .03], [w, .03, .06]))];
+/** Kitchen and bathroom cabinets: a low one carries a worktop, a tall one has two rows of doors. */
+export const cabinet: Build = (w, d, h) => {
+  const count = Math.max(1, Math.round(w / .5)), low = h > .75 && h < 1.2, top = low ? TOP : 0, foot = low ? .08 : .01, body = h - top - foot, front = d / 2 - .012;
+  const rows = h > 1.5 ? [[foot, body * .55], [foot + body * .55, body * .45]] : [[foot, body]];
+  return [box('main', [0, foot + body / 2, -.016], [w, body, d - .032]), ...(low ? [box('stone', [0, h - TOP / 2, 0], [w, TOP, d], .004)] : []), box('dark', [0, foot / 2, -.03], [w, foot, d - .06]),
+    ...rows.flatMap(([bottom, height]) => fronts(count, w, bottom, height, front))];
+};
 const bedside: Build = (w, d, h) => [box('main', [0, h - .01, 0], [w, BOARD, d], .004), box('main', [0, .01, 0], [w, BOARD, d], .004), ...SIDES.map(s => box('main', [s * (w / 2 - .01), h / 2, 0], [BOARD, h, d])), box('main', [0, h - .17, 0], [w - .04, BOARD, d]), box('panel', [0, h / 2, -d / 2 + .004], [w, h, .008]),
   ...fronts(1, w - .04, h - .16, .14, d / 2 - .012, 'level')];
 const balconyTable: Build = (w, d, h) => [box('main', [0, h - .012, 0], [w, .024, d], .006), box('metal', [0, h - .2, -d / 2 + .01], [w - .06, .03, .02]), ...SIDES.map(s => { const run = d - .08, rise = .3; return box('metal', [s * (w / 2 - .05), h - .03 - rise / 2, 0], [.016, Math.hypot(run, rise) - .03, .016], 0, [Math.atan2(run, rise), 0, 0]); }), ...SIDES.map(s => box('metal', [s * (w / 2 - .02), h / 2, -d / 2 + .01], [.02, h, .02]))];
@@ -101,9 +108,22 @@ const lamp: Build = (w, d, h) => [{ shape: 'cylinder', at: [0, .01, 0], size: [w
 const plant: Build = (w, d, h) => [{ shape: 'cylinder', at: [0, h * .18, 0], size: [w * .5, h * .36, d * .5], finish: 'ceramic', taper: 1.25 },
   ...([[0, .78, 0, .44], [-.28, .62, .1, .36], [.27, .66, -.1, .38], [.06, .58, .28, .34], [-.05, .64, -.29, .34]] as const).map(([x, y, z, s]): Part => ({ shape: 'sphere', at: [x * w, y * h, z * d], size: [s * w, s * h, s * d], finish: 'leaf' }))];
 
+const mirror: Build = (w, d, h) => [box('metal', [0, h / 2, -.002], [w, h, d - .004], .004), box('mirror', [0, h / 2, d / 2 - .003], [w - .02, h - .02, .006])];
+const towelRail: Build = (w, d, h) => [rod('metal', [0, h / 2, d / 2 - .01], .02, w, across), ...SIDES.map(s => box('metal', [s * (w / 2 - .02), h / 2, 0], [.02, .02, d])), box('linen', [-w * .12, h / 2, d / 2 - .01], [w * .5, h, .02], .009)];
+const showerScreen: Build = (w, d, h) => [box('glass', [0, h / 2, 0], [w - .03, h, .008]), box('metal', [-w / 2 + .0125, h / 2, 0], [.025, h, d]), box('metal', [0, h - .01, 0], [w, .02, d])];
+const laundryBasket: Build = (w, d, h) => [box('linen', [0, h / 2 - .01, 0], [w - .02, h - .02, d - .02], .03), box('main', [0, h - .02, 0], [w, .04, d], .012), ...SIDES.map(s => box('dark', [s * (w / 2 - .004), h * .75, 0], [.008, .03, d * .35]))];
+const dryingRack: Build = (w, d, h) => {
+  const lean = Math.atan2(d - .04, h), length = Math.hypot(h, d - .04) - .03;
+  return [...each(SIDES, s => SIDES.map(t => box('metal', [s * (w / 2 - .01), h / 2, 0], [.02, length, .016], 0, [t * lean, 0, 0]))), ...Array.from({ length: 7 }, (_, i) => rod('metal', [0, h - .02, (i / 6 - .5) * (d - .03)], HANDLE, w, across)),
+    ...SIDES.map(s => box('metal', [s * (w / 2 - .01), h - .02, 0], [.016, .016, d])), box('linen', [-w * .18, h - .2, d * .17], [w * .35, .38, .012], .004)];
+};
+const shoeCabinet: Build = (w, d, h) => { const rows = Math.max(2, Math.round(h / .4)), row = (h - .08) / rows; return [box('main', [0, h / 2, -.016], [w, h, d - .032], .004), ...Array.from({ length: rows }, (_, i) => fronts(1, w - .02, .04 + i * row, row, d / 2 - .012, 'level')).flat()]; };
+const coatHooks: Build = (w, d, h) => { const count = Math.max(3, Math.round(w / .15)); return [box('main', [0, h / 2, -d / 2 + .01], [w, h, BOARD], .005), ...Array.from({ length: count }, (_, i) => (i + .5) / count * w - w / 2).flatMap(x => [box('metal', [x, h * .4, 0], [.016, .016, d]), box('metal', [x, h * .4 + .02, d / 2 - .008], [.016, .05, .016])])]; };
+const bins: Build = (w, d, h) => SIDES.flatMap((s, i) => [box(i ? 'dark' : 'leaf', [s * w / 4, (h - .05) / 2, 0], [w / 2 - .01, h - .05, d - .02], .015), box('metal', [s * w / 4, h - .025, 0], [w / 2, .05, d], .012)]);
+
 export const MODELS = {
   desk, foldingDesk, officeChair, sofa, coffeeTable, roundTable, table, dropLeafTable, chair, foldingChair, stool, shelf, sideboard, bed: bed(false), storageBed: bed(true), wallBed,
-  wardrobe, slidingWardrobe, bedside, balconyTable, wallRail, mirrorCabinet, microwave, lamp, plant,
+  wardrobe, slidingWardrobe, cabinet, mirror, towelRail, showerScreen, laundryBasket, dryingRack, shoeCabinet, coatHooks, bins, bedside, balconyTable, wallRail, mirrorCabinet, microwave, lamp, plant,
 } satisfies Record<string, Build>;
 export type ModelKind = keyof typeof MODELS;
 /** The parts of a model at a size: width, depth, height. */
