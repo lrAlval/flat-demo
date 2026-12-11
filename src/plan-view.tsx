@@ -5,6 +5,7 @@ import { footprint } from './design-check';
 import { catalogue, type Design } from './designs';
 import { isMovable, movedCorners, moveItem } from './editor-ops';
 import { newProblems, MAX_SNAP, type ItemKind, type Selection, type Snapshot } from './editor-state';
+import { isLocked } from './locks';
 import { snapPoint, toGrid, type Snapped } from './plan-snap';
 import { centreOf, frameAround, ZOOM_STEP } from './plan-frame';
 import { pushWall, stretchBetween, type Stretch } from './structure-ops';
@@ -48,8 +49,10 @@ function pointsOf(model: ReturnType<typeof createApartmentModel>, layout: Design
  * vertex handles over openings over walls over furniture over fixtures over soffits over room floors.
  * Items drag on the 1 cm grid. Every move lands; one that leaves a problem shows red meanwhile (ADR 0007).
  */
-export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, onChain, onTool, onSelect, onDraft, onCommit, onFocusRoom, onMenu, stretch, onStretch }: {
+export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, onChain, onTool, onSelect, onDraft, onCommit, onFocusRoom, onMenu, onLocked, stretch, onStretch }: {
   ref: Ref<PlanHandle>; onMenu(target: MenuTarget): void;
+  /** Someone tried to drag this locked item. */
+  onLocked(item: NonNullable<Selection>): void;
   draft: Measurements; layout: Design | null; selection: Selection; tool: Tool;
   /** Ids of items with a problem; furniture ids carry a `piece:` prefix. */
   flagged: Set<string>;
@@ -105,13 +108,14 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     return () => removeEventListener('keydown', key);
   });
   const cls = (kind: ItemKind, id: string, base: string) =>
-    `${base}${selection?.kind === kind && selection.id === id ? ' selected' : ''}${flagged.has(kind === 'piece' ? `piece:${id}` : id) ? ' flagged' : ''}`;
+    `${base}${selection?.kind === kind && selection.id === id ? ' selected' : ''}${flagged.has(kind === 'piece' ? `piece:${id}` : id) ? ' flagged' : ''}${isLocked({ draft, layout }, { kind, id }) ? ' locked' : ''}`;
   const pick = (kind: ItemKind, id: string) => (e: React.PointerEvent) => {
     if (e.button !== 0 || tool === 'wall' || tool === 'furniture') return; // these tools work anywhere, so the plan itself handles them
     e.stopPropagation();
     if (tool === 'push') {
       const wall = kind === 'opening' ? draft.openings.find(o => o.id === id)!.wall : kind === 'wall' ? id : null;
       if (!wall) return onStretch(null);
+      if (isLocked({ draft, layout }, { kind: 'wall', id: wall })) return onLocked({ kind: 'wall', id: wall });
       svg.current!.setPointerCapture(e.pointerId);
       setMarking({ wall, from: world(e) });
       return onStretch(stretchBetween(draft, wall, world(e), world(e)));
@@ -158,6 +162,7 @@ export function PlanView({ ref, draft, layout, selection, flagged, tool, chain, 
     }
     if (!drag) return;
     if (drag.held && Math.hypot(e.clientX - drag.pointer[0], e.clientY - drag.pointer[1]) < HOLD_PIXELS) return;
+    if (isLocked(drag.start, drag.item)) { setDrag(null); return onLocked(drag.item); }
     const [x, z] = world(e);
     const { snapshot, snapTo } = moveItem(drag.start, drag.item, [x - drag.origin[0], z - drag.origin[1]], { free: e.altKey, angle: e.shiftKey, snap });
     setDrag({ ...drag, held: false, snapTo, breaks: drag.corners.length > 0 && newProblems(drag.start.draft, snapshot.draft).length > 0 });

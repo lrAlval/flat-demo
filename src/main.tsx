@@ -19,6 +19,7 @@ import { keepDraft, keptDraft } from './draft-store';
 import { deleteItem, duplicateItem, editItem, rotateItem } from './editor-ops';
 import { initialEditor, isDirty, MAX_SNAP, reduceEditor, type Snapshot } from './editor-state';
 import { landEdit } from './land-edit';
+import { isLocked, lockedMessage, lockItem, lockStructure, requireUnlocked, structureLocked } from './locks';
 import { addPiece, changePiece, layoutProblems } from './layout-ops';
 import { saveDesign, saveSpace } from './save-client';
 import { centreOf, frameAround } from './plan-frame';
@@ -142,11 +143,16 @@ function App() {
     try { land(change()); return true; } catch (error) { notify((error as Error).message); return false; }
   };
   const build = (change: () => Measurements) => apply(() => ({ ...now, draft: change() }));
+  /** Build on a wall, unless it is locked. */
+  const buildOn = (wall: string, change: () => Measurements) => build(() => { requireUnlocked(now, { kind: 'wall', id: wall }); return change(); });
+  const fixed = structureLocked(editor.draft), locked = editor.selection !== null && isLocked(now, editor.selection);
+  const toggleLock = (sel = editor.selection) => { if (sel) apply(() => lockItem(now, sel, !isLocked(now, sel))); };
   const edit = (key: string, value: number) => apply(() => editItem(now, editor.selection!, key, value));
   const layoutOf = () => now.layout ?? (() => { throw new Error('Choose a Design first, then change its furniture'); })();
   const furnish = (item: string, { at, piece }: { at: XZ; piece?: string }) => {
     let id = piece;
     const done = apply(() => {
+      if (piece) requireUnlocked(now, { kind: 'piece', id: piece });
       if (piece) return { ...now, layout: changePiece(layoutOf(), piece, { item, size: undefined }, now.draft) };
       const added = addPiece(layoutOf(), item, at, now.draft);
       id = added.id;
@@ -160,13 +166,17 @@ function App() {
     let copy = sel;
     if (apply(() => { const made = duplicateItem(now, sel); copy = made.copy; return made.snapshot; })) select(copy);
   };
-  const pickTool = (next: Tool) => { setTool(next); setChain(null); setStretch(null); };
+  const pickTool = (next: Tool) => {
+    if (next === 'wall' && fixed) return notify('The structure is locked. Unlock it to draw walls');
+    setTool(next); setChain(null); setStretch(null);
+  };
   // The Wall tool chains: each wall starts where the last one ended, until one meets a wall or corner, or Esc.
   const useTool = (target: ToolTarget) => {
     if ('from' in target) {
+      if (fixed) return pickTool('wall'); // Undo can lock the structure again while the tool is on
       if (build(() => drawWall(editor.draft, target.from, target.to))) setChain(target.done ? null : target.to);
     } else if ('floor' in target) setFurnishing({ ...target, at: target.floor });
-    else if (tool === 'door' || tool === 'window') build(() => addOpening(editor.draft, target.wall, tool, target.at));
+    else if (tool === 'door' || tool === 'window') buildOn(target.wall, () => addOpening(editor.draft, target.wall, tool, target.at));
   };
   const remove = (sel = editor.selection) => {
     if (sel) apply(() => deleteItem(now, sel));
@@ -185,6 +195,7 @@ function App() {
       case 'swap': return setFurnishing({ x, y, at, piece: selection!.id });
       case 'rotate': return rotate(selection);
       case 'duplicate': return duplicate(selection);
+      case 'lock': return toggleLock(selection);
       case 'zoom': return plan.current!.zoomTo(selection);
       case 'fit-flat': return plan.current!.zoomTo(null);
       case 'delete': return remove(selection);
@@ -199,6 +210,7 @@ function App() {
       else if (k === 'delete' || k === 'backspace') remove();
       else if (k === 'contextmenu' || (k === 'f10' && e.shiftKey)) { e.preventDefault(); plan.current!.openMenu(); }
       else if (k === 'r' && !e.ctrlKey && !e.metaKey) rotate();
+      else if (k === 'l' && !e.ctrlKey && !e.metaKey) toggleLock();
       else if (k === 'd' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); duplicate(); }
       else if (!e.ctrlKey && !e.metaKey && TOOL_KEYS[k]) pickTool(TOOL_KEYS[k]);
       else if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); sendEditor({ type: e.shiftKey ? 'REDO' : 'UNDO' }); }
@@ -225,21 +237,22 @@ function App() {
           onPreview={setPreviewId} onCompare={setCompareId} onStatus={changeStatus} onMix={recipe => void mix(recipe)}
           onNotes={(id, notes) => void writeDesigns([{ ...designs.find(d => d.id === id)!, notes }])} />
         : <EditPanel draft={editor.draft} layout={editor.layout} problems={problems} selection={editor.selection} validation={validation} onSelect={select} onEdit={edit}
-          pushing={tool === 'push'} stretch={stretch} onPush={(marked, depth) => { if (build(() => pushWall(editor.draft, marked, depth))) setStretch(null); }}
+          locked={locked} onLock={editor.selection?.kind === 'vertex' ? null : () => toggleLock()}
+          pushing={tool === 'push'} stretch={stretch} onPush={(marked, depth) => { if (buildOn(marked.wall, () => pushWall(editor.draft, marked, depth))) setStretch(null); }}
           history={{ canUndo: editor.past.length > 0, canRedo: editor.future.length > 0, dirty, saving,
             onUndo: () => sendEditor({ type: 'UNDO' }), onRedo: () => sendEditor({ type: 'REDO' }), onSave: () => void save() }} />}
     </Sidebar>
     {!live && <section className="plan-pane" aria-label="Plan editor">
       <div className="plan-toolbar"><b>PLAN / EDIT</b>
         <div className="tools" role="group" aria-label="Tools">{TOOLS.map(([t, key, label]) =>
-          <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
-      <PlanView ref={plan} stretch={stretch} onStretch={setStretch} onMenu={openMenu} draft={editor.draft} layout={editor.layout} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
+          <button key={t} aria-pressed={tool === t} onClick={() => pickTool(t)}>{label} <kbd>{key}</kbd></button>)}</div><button className="lock" aria-pressed={fixed} title="Walls, doors, windows, rooms, soffits and fixtures" onClick={() => { pickTool('select'); build(() => lockStructure(editor.draft, !fixed)); }}>{fixed ? 'Structure locked' : 'Lock structure'}</button><button aria-pressed={preview} onClick={() => setPreview(p => !p)}>3D preview</button></div>
+      <PlanView ref={plan} stretch={stretch} onStretch={setStretch} onMenu={openMenu} onLocked={item => notify(lockedMessage(item))} draft={editor.draft} layout={editor.layout} selection={editor.selection} flagged={flagged} onSelect={select} tool={tool} chain={chain} onChain={setChain} onTool={useTool}
         onDraft={next => sendEditor({ type: 'SET_DRAFT', ...next })} onCommit={(from, moved) => land(moved.length ? { ...now, draft: closeRooms(from.draft, now.draft, moved) } : now, from)} onFocusRoom={focusRoom} />
       {editor.notice && <div className="plan-notice" role="alert"><span>{editor.notice.text}</span>
         {editor.notice.undoable && <button onClick={() => sendEditor({ type: 'UNDO' })}>Undo</button>}
         <button onClick={() => sendEditor({ type: 'NOTIFY', notice: null })} aria-label="Dismiss">×</button></div>}
     </section>}
-    {menu && !live && <ContextMenu key={`${menu.x},${menu.y}`} x={menu.x} y={menu.y} label="Edit" items={menuFor(menu.selection)} onPick={action => runAction(action, menu)} onClose={closeMenu} />}
+    {menu && !live && <ContextMenu key={`${menu.x},${menu.y}`} x={menu.x} y={menu.y} label="Edit" items={menuFor(menu.selection, { locked: menu.selection !== null && isLocked(now, menu.selection), structure: fixed })} onPick={action => runAction(action, menu)} onClose={closeMenu} />}
     {furnishing && !live && <ContextMenu key={`furniture ${furnishing.x},${furnishing.y}`} x={furnishing.x} y={furnishing.y} label="Furniture" items={furnitureMenu(catalogue, editor.layout?.placements.find(p => p.id === furnishing.piece)?.item)}
       onPick={item => furnish(item, furnishing)} onClose={closeFurnishing} />}
     {compared && <ComparePane design={compared} model={model} />}

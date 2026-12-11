@@ -31,6 +31,10 @@
     "frameDepth": 0.035,
     "status": "default"
   },
+  "locks": {
+    "structure": false,
+    "except": []
+  },
   "vertices": {
     "A": [
       1.12,

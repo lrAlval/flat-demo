@@ -54,7 +54,7 @@ export function addPiece(layout: Design, item: string, at: XZ, space: Measuremen
 }
 
 export function duplicatePiece(layout: Design, id: string, space: Measurements): { layout: Design; id: string } {
-  const { focal: _, ...piece } = pieceOf(layout, id), copy = freePiece(layout, piece.item), [x, z] = piece.position;
+  const { focal: _, locked: __, ...piece } = pieceOf(layout, id), copy = freePiece(layout, piece.item), [x, z] = piece.position;
   const added = { ...layout, placements: [...layout.placements, { ...structuredClone(piece), id: copy }] };
   return { layout: changePiece(added, copy, { position: [x + .2, z + .2] }, space), id: copy };
 }

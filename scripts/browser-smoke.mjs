@@ -269,6 +269,16 @@ export async function runSmoke({ url, out, headed, createClient }) {
           const centre = id => client.evaluate(`(() => { const r = document.querySelector('.plan-view [data-id="${id}"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
           const press = async ({ x, y }) => { await client.browser('mouse', 'move', String(x), String(y)); await client.browser('mouse', 'down', 'left'); };
           const notice = () => client.evaluate("document.querySelector('.plan-notice span')?.textContent ?? ''");
+          // Structure starts locked: a drag moves nothing and says why, until the one switch unlocks it all.
+          const still = await centre('B');
+          await press(still);
+          await client.browser('mouse', 'move', String(still.x), String(still.y - 30), '--steps', '5');
+          await client.browser('mouse', 'up', 'left');
+          assert.deepEqual(await centre('B'), still);
+          assert.match(await notice(), /locked/);
+          await capture('edit-locked');
+          await client.browser('find', 'role', 'button', 'click', '--name', 'Structure locked', '--exact');
+          await client.wait("!document.querySelector('.plan-view .locked')");
           // The bedroom window carries blinds, which used to make deleting it impossible.
           await press(await centre('bedroom-window')); await client.browser('mouse', 'up', 'left');
           await client.browser('press', 'Delete');

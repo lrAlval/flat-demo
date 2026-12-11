@@ -86,6 +86,8 @@ main.editing .viewport.collapsed{display:none}
 .plan-view .handle{fill:var(--raised);stroke:var(--accent);stroke-width:1.5;cursor:pointer}.plan-view .handle:hover{fill:var(--handle-hover)}
 .plan-view .selected{stroke:var(--select)}.plan-view .fixture.selected,.plan-view .piece.selected polygon{fill:var(--select-fill);stroke-width:2}.plan-view .handle.selected{fill:var(--select)}
 .plan-view .flagged{stroke:var(--bad)}.plan-view .room.flagged{fill:var(--bad-floor)}
+.plan-view .locked{cursor:pointer}.plan-view .handle.locked:not(.selected){opacity:.3}
+.plan-toolbar .lock{margin-right:4px}.inspector .lock{width:100%;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line)}.inspector input:read-only{opacity:.6}
 .plan-view .vertex-id{paint-order:stroke;stroke:var(--sheet);stroke-width:3px;vector-effect:non-scaling-stroke;fill:var(--muted);pointer-events:none}
 .status-strip{flex-wrap:wrap;display:flex;gap:12px;padding:10px;border-radius:8px;background:var(--well);font-size:12px;font-weight:600}
 .status-strip.has-errors{background:var(--bad-fill)}

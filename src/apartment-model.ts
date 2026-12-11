@@ -2,7 +2,9 @@ import raw from '../data/measurements.json' with { type: 'json' };
 
 // The Apartment model: measurements.json resolved into world-space geometry shared by
 // rendering, walk collision, overlays and validation. Pure: no three.js or React.
-export type Measurements = typeof raw;
+/** Whether structure and fixtures are locked, and the `kind:id` items that differ (ADR 0008). */
+export type StructureLocks = { structure: boolean; except: string[] };
+export type Measurements = Omit<typeof raw, 'locks'> & { locks?: StructureLocks };
 export type Room = Measurements['rooms'][number];
 export type Wall = Measurements['walls'][number];
 export type Opening = Measurements['openings'][number];
