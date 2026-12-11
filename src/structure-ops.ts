@@ -1,5 +1,5 @@
 import { createApartmentModel, polygonArea, polygonContains, segmentDistance, type Measurements, type Opening, type XZ } from './apartment-model.ts';
-import { edgesOf, EPS, freeId, freeVertex, joinAt, joinOutlines, outlines, roomsBeside, roomsOnEdge, same, stopsOn, verticesOf } from './plan-graph.ts';
+import { cleanOutline, edgesOf, EPS, freeId, freeVertex, joinAt, joinOutlines, outlines, roomsBeside, roomsOnEdge, same, stopsOn, verticesOf } from './plan-graph.ts';
 
 // Structural edits for the Wall, Door and Window tools and Delete (ADR 0007). Pure: each returns a new draft,
 // which the editor then settles. They throw only when there is nothing to do, with a message for the owner.
@@ -126,7 +126,7 @@ function divideRoom(next: Measurements, a: string, b: string) {
 }
 
 /** What lies on each side of an opening: rooms, or outside. */
-function sidesOf(draft: Measurements, o: Pick<Opening, 'wall' | 'offset' | 'width'>): string[] {
+export function sidesOf(draft: Measurements, o: Pick<Opening, 'wall' | 'offset' | 'width'>): string[] {
   const model = createApartmentModel(draft), axis = model.wallAxis(draft.walls.find(w => w.id === o.wall)!);
   const [x, z] = axis.at(o.offset + o.width / 2), [nx, nz] = [-Math.sin(axis.angle), Math.cos(axis.angle)];
   return [.2, -.2].map(k => draft.rooms.find(r => polygonContains(model.polygon(r.polygon), [x + nx * k, z + nz * k]))?.id ?? 'outside');
@@ -176,6 +176,63 @@ export function deleteWall(draft: Measurements, wallId: string): Measurements {
   }
   next.walls = next.walls.filter(w => w !== wall);
   next.openings = next.openings.filter(o => o.wall !== wallId);
+  return next;
+}
+
+/** Part of a wall, in metres from its start. */
+export type Stretch = { wall: string; start: number; width: number };
+/** The stretch a click marks, in metres, and the shortest one a drag marks. */
+const NICHE = .6, SHORTEST = .05;
+
+/** The stretch marked by a drag along a wall, or NICHE metres around a click. */
+export function stretchBetween(draft: Measurements, wallId: string, from: XZ, to: XZ): Stretch {
+  const { a, angle, length } = createApartmentModel(draft).wallAxis(draft.walls.find(w => w.id === wallId)!);
+  const along = ([x, z]: XZ) => Math.max(0, Math.min(length, (x - a[0]) * Math.cos(angle) + (z - a[1]) * Math.sin(angle)));
+  const cm = (n: number) => Number(n.toFixed(2)), [s, e] = [along(from), along(to)].sort((p, q) => p - q);
+  if (e - s >= SHORTEST) return { wall: wallId, start: cm(s), width: cm(e - s) };
+  const width = Math.min(NICHE, length);
+  return { wall: wallId, start: cm(Math.max(0, Math.min(s - width / 2, length - width))), width: cm(width) };
+}
+
+/**
+ * Push a stretch of wall sideways by `depth` metres, towards the wall's left for a positive depth (the first of
+ * `sidesOf`): a niche for one room, a built-out for the other. Short walls close its ends and every outline along it
+ * follows. Doors and windows on it move with it, so the stretch grows to hold them whole.
+ */
+export function pushWall(draft: Measurements, stretch: Stretch, depth: number): Measurements {
+  const next = structuredClone(draft), wall = next.walls.find(w => w.id === stretch.wall);
+  if (!wall) throw new Error(`No wall ${stretch.wall}`);
+  if (!Number.isFinite(depth) || Math.abs(depth) < EPS) throw new Error('Give the stretch a depth');
+  const vertices = verticesOf(next), axis = createApartmentModel(next).wallAxis(wall);
+  let from = Math.max(0, stretch.start), to = Math.min(axis.length, stretch.start + stretch.width);
+  if (!(to - from >= SHORTEST - EPS)) throw new Error('Mark a longer stretch of wall');
+  for (const o of createApartmentModel(next).openingsOf(wall)) if (o.offset < to - EPS && o.offset + o.width > from + EPS) {
+    from = Math.min(from, o.offset);
+    to = Math.max(to, o.offset + o.width);
+  }
+  const exact = ([x, z]: XZ): XZ => [Number(x.toFixed(6)), Number(z.toFixed(6))];
+  const out = ([x, z]: number[]): XZ => exact([x - Math.sin(axis.angle) * depth, z + Math.cos(axis.angle) * depth]);
+  const ends = [cornerAt(next, exact(axis.at(from))), cornerAt(next, exact(axis.at(to)))];
+  const stops = stopsOn(next, { a: ends[0], b: ends[1] }), inner = stops.slice(1, -1);
+  for (const id of stops) joinAt(next, id);
+  const moving = next.walls.filter(w => stops.includes(w.a) && stops.includes(w.b));
+  const pushed = new Map(ends.map(id => [id, cornerAt(next, out(vertices[id]))])), shifted = (id: string) => pushed.get(id) ?? id;
+
+  // Outlines that run along the stretch step out at one end and back at the other.
+  for (const ids of outlines(next)) {
+    const along = (id: string | undefined) => id !== undefined && stops.includes(id), n = ids.length;
+    ids.splice(0, n, ...cleanOutline(ids.flatMap((id, i) => {
+      if (!pushed.has(id)) return [id];
+      return [...(along(ids[(i + n - 1) % n]) ? [shifted(id)] : []), id, ...(along(ids[(i + 1) % n]) ? [shifted(id)] : [])];
+    })));
+  }
+  for (const id of inner) vertices[id] = out(vertices[id]);
+  for (const w of moving) { w.a = shifted(w.a); w.b = shifted(w.b); w.status = 'edited'; }
+  for (const [a, b] of pushed) {
+    if (next.walls.some(w => { const on = stopsOn(next, w); return on.includes(a) && on.includes(b); })) continue; // a side wall already runs there
+    const rooms = roomsBeside(next, { a, b }), { heightRooms: _, ...like } = wall;
+    next.walls.push({ ...like, id: freeId(next.walls, 'wall'), a, b, ...(rooms.length && { heightRooms: rooms }), status: 'edited' } as Measurements['walls'][number]);
+  }
   return next;
 }
 

@@ -10,7 +10,7 @@ import { validateMeasurements } from '../src/validate-measurements.ts';
 const actions = kind => menuFor(kind && { kind, id: 'x' }).map(i => i.action);
 
 test('each item offers its own actions, and only what can be deleted offers Delete', () => {
-  assert(actions('wall').includes('add-door') && actions('wall').includes('split-wall'));
+  assert(actions('wall').includes('add-door') && actions('wall').includes('split-wall') && actions('wall').includes('push-pull'));
   assert(!actions('opening').includes('add-door'));
   for (const kind of ['wall', 'opening', 'vertex', 'soffit']) assert(actions(kind).includes('delete'), kind);
   for (const kind of ['room', null]) assert(!actions(kind).includes('delete') && actions(kind).includes('start-wall'), String(kind));

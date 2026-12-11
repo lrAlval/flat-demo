@@ -2,12 +2,15 @@ import type { Measurements } from './apartment-model';
 import type { Design } from './designs';
 import { findItem, inspectorFields, type Selection } from './editor-state';
 import type { LayoutProblem } from './layout-ops';
+import { sidesOf, type Stretch } from './structure-ops';
 import type { Validation } from './validate-measurements';
 
 /** Sidebar body in Edit mode: the validation status strip and the inspector for the selection (ADR 0005). */
-export function EditPanel({ draft, layout, problems, selection, validation, onSelect, onEdit, history }: {
+export function EditPanel({ draft, layout, problems, selection, validation, onSelect, onEdit, pushing, stretch, onPush, history }: {
   draft: Measurements; layout: Design | null; /** Design rules the furniture breaks: warnings here. */ problems: LayoutProblem[]; selection: Selection; validation: Validation; onSelect(selection: Selection): void;
   onEdit(key: string, value: number): void;
+  /** The Push/pull tool is on, with the stretch it has marked; `depth` is towards the wall's left. */
+  pushing: boolean; stretch: Stretch | null; onPush(stretch: Stretch, depth: number): void;
   history: { canUndo: boolean; canRedo: boolean; dirty: boolean; saving: boolean; onUndo(): void; onRedo(): void; onSave(): void };
 }) {
   const { errors } = validation, warnings = [...validation.warnings, ...problems];
@@ -28,7 +31,7 @@ export function EditPanel({ draft, layout, problems, selection, validation, onSe
         {target ? <button onClick={() => onSelect(target)}>{message}</button> : <span>{message}</span>}
       </li>)}</ul>}
     <div className="eyebrow">EDIT / PLAN</div>
-    {inspected
+    {pushing ? <PushPullForm draft={draft} stretch={stretch} onPush={onPush} /> : inspected
       ? <section className="inspector" aria-label="Inspector">
         <h2>{inspected.title}</h2>
         {inspected.fields.map(f => <label key={f.key} className="inspector-field">
@@ -46,4 +49,24 @@ export function EditPanel({ draft, layout, problems, selection, validation, onSe
       </section>
       : <p className="inspector-empty">Select anything on the plan: a wall, corner, opening, room, soffit, fixture or piece of furniture. Esc deselects.</p>}
   </div>;
+}
+
+/** Exact numbers for the Push/pull tool: where on the wall, how wide, how deep and towards which side. */
+function PushPullForm({ draft, stretch, onPush }: { draft: Measurements; stretch: Stretch | null; onPush(stretch: Stretch, depth: number): void }) {
+  if (!stretch || !draft.walls.some(w => w.id === stretch.wall)) return <p className="inspector-empty">Drag along a wall to mark a stretch, or click for 0.60 m. Then drag the stretch in or out, or type its size here.</p>;
+  const sides = sidesOf(draft, { wall: stretch.wall, offset: stretch.start, width: stretch.width }).map(id => draft.rooms.find(r => r.id === id)?.name ?? 'Outside');
+  const names = sides[0] === sides[1] ? sides.map((s, i) => `${s}, side ${i + 1}`) : sides;
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget), value = (key: string) => Number(form.get(key));
+    onPush({ wall: stretch.wall, start: value('start'), width: value('width') }, value('depth') * (form.get('towards') === '0' ? 1 : -1));
+  };
+  return <form className="inspector" aria-label="Push or pull" key={JSON.stringify(stretch)} onSubmit={submit}>
+    <h2>Push or pull</h2>
+    {([['start', 'Start', stretch.start], ['width', 'Width', stretch.width], ['depth', 'Depth', .3]] as const).map(([name, label, value]) => <label key={name} className="inspector-field">
+      <span>{label}</span><input type="number" name={name} min={name === 'start' ? 0 : .01} step={.01} required defaultValue={value.toFixed(2)} /><small>m</small>
+    </label>)}
+    <label className="inspector-field towards"><span>Towards</span><select name="towards">{names.map((name, i) => <option key={i} value={i}>{name}</option>)}</select></label>
+    <button className="apply">Apply</button>
+  </form>;
 }
