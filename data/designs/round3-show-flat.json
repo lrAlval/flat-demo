@@ -2,7 +2,7 @@
   "id": "round3-show-flat",
   "name": "Show flat",
   "status": "proposed",
-  "notes": "Strategy: the decor of a designer's show flat of this plan, on the furniture that already works. Living: work by the glass (west desk) and by the entrance (east desk); lounge in the middle, sofa facing the TV on a 160 x 230 lattice rug; dining at the west end under two dome pendants, with a mirror panel on the bedroom wall that doubles the view of the glazing. Main path: entrance west behind the sofa to the hall, bedroom, bathroom and balcony doors. Small-space moves: the TV console and two lit shelves float, so the floor under them stays clear; the floor lamp and tall plant stand in corners nobody walks through. Dining for 4: the table extends, and 2 folding chairs hang on the bedroom wall beside the mirror for guests. A 60 x 40 oval coffee table stands off-centre at the sofa's east end, so the walk to the sofa stays open. The bench only fits in the bedroom, beside the bed on the south wall: the living room has no free wall for it.",
+  "notes": "Strategy: the decor of a designer's show flat of this plan, on the furniture that already works. Living: work by the glass (west desk) and by the entrance (east desk); lounge in the middle, sofa facing the TV on a 160 x 230 lattice rug; dining at the west end under two dome pendants, with a mirror panel on the bedroom wall that doubles the view of the glazing. Main path: entrance west behind the sofa to the hall, bedroom, bathroom and balcony doors. Small-space moves: the TV console and two lit shelves float, so the floor under them stays clear; the floor lamp and tall plant stand in corners nobody walks through. Dining for 4: the table extends, and 2 folding chairs hang on the bedroom wall beside the mirror for guests. A 60 x 40 oval coffee table stands off-centre at the sofa's east end, so the walk to the sofa stays open. The bench only fits in the bedroom, beside the bed on the south wall: the living room has no free wall for it. Soft touches: two ochre cushions on the sofa, one on the bench and a throw across the foot of the bed. Feature walls: the TV wall and the bedroom wall behind the dining table.",
   "placements": [
     {
       "id": "tv-console",
@@ -344,6 +344,54 @@
         2.9
       ],
       "rotation": 180
+    },
+    {
+      "id": "cushion-a",
+      "item": "cushion",
+      "room": "living",
+      "position": [
+        3.95,
+        1.82
+      ],
+      "rotation": 180,
+      "on": "piece:sofa",
+      "height": 0.43
+    },
+    {
+      "id": "cushion-b",
+      "item": "cushion",
+      "room": "living",
+      "position": [
+        4.85,
+        1.82
+      ],
+      "rotation": 180,
+      "on": "piece:sofa",
+      "height": 0.43
+    },
+    {
+      "id": "throw",
+      "item": "throw",
+      "room": "bedroom",
+      "position": [
+        1.5,
+        4.2
+      ],
+      "rotation": 0,
+      "on": "piece:bed-double-140-storage",
+      "height": 0.51
+    },
+    {
+      "id": "bench-cushion",
+      "item": "cushion",
+      "room": "bedroom",
+      "position": [
+        2.6,
+        5.45
+      ],
+      "rotation": 180,
+      "on": "piece:bench",
+      "height": 0.45
     }
   ],
   "style": "warm-modern",
